@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ProjectNeptuneLogo from "@/components/ProjectNeptuneLogo";
+import InstagramLink from "@/components/InstagramLink";
 import { FAQ } from "@/lib/faq";
 
 export const metadata: Metadata = {
@@ -68,13 +69,14 @@ export default function FaqPage() {
         {/* The way back. A reader who arrived from a card's "what is this"
             link has left their beach behind, and the browser's back button is
             the only other route to it. */}
-        <div className="mt-12 border-t border-gray-100 pt-6">
+        <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-gray-100 pt-6">
           <Link
             href="/"
             className="text-sm text-[#2C8487] underline hover:text-[#1f6366]"
           >
             Back to the dashboard
           </Link>
+          <InstagramLink className="text-sm text-gray-500 hover:text-[#2C8487]" />
         </div>
       </div>
     </main>
