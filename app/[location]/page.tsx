@@ -8,6 +8,7 @@ import ProjectNeptuneLogo from "@/components/ProjectNeptuneLogo";
 import AccountControl from "@/components/AccountControl";
 import BeachAlertSignup from "@/components/BeachAlertSignup";
 import FaqAccordion from "@/components/FaqAccordion";
+import InstagramLink from "@/components/InstagramLink";
 import { loadDashboardData } from "@/lib/loadData";
 import { isAlertsConfigured } from "@/lib/alerts";
 import { accountStatus, isEntitled } from "@/lib/entitlement";
@@ -248,7 +249,8 @@ export default async function LocationPage({
       <FaqAccordion />
 
       <footer className="w-full py-10">
-        <div className="mx-auto max-w-6xl px-6 sm:px-10 text-xs text-gray-400">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 text-xs text-gray-400 sm:flex-row sm:items-center sm:justify-between sm:px-10">
+          <p>
           Forecasts are estimates based on environmental data. For official
           beach advisories, consult{" "}
           <a
@@ -260,6 +262,8 @@ export default async function LocationPage({
             {(config.advisory ?? DEFAULT_ADVISORY).label}
           </a>
           .
+          </p>
+          <InstagramLink className="shrink-0 text-sm text-gray-500 hover:text-[#2C8487]" />
         </div>
       </footer>
     </main>

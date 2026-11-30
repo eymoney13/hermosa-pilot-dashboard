@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, ImageIcon } from "lucide-react";
 import ProjectNeptuneLogo from "../ProjectNeptuneLogo";
 import SandboxMenu from "./SandboxMenu";
+import InstagramLink from "../InstagramLink";
 import s from "./SandboxEditorial.module.css";
 
 export function EditorialShell({ children }: { children: ReactNode }) {
@@ -15,7 +16,7 @@ export function EditorialShell({ children }: { children: ReactNode }) {
         <SandboxMenu />
       </header>
       <main id="editorial-content" className={s.main}>{children}</main>
-      <footer className={s.footer}><Link href="/california"><ArrowLeft size={16} aria-hidden="true" />Back to Water Quality</Link><span>Neptune / California</span></footer>
+      <footer className={s.footer}><Link href="/california"><ArrowLeft size={16} aria-hidden="true" />Back to Water Quality</Link><span className={s.footerEnd}><InstagramLink /><span>Neptune / California</span></span></footer>
     </div>
   );
 }
