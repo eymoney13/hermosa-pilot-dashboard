@@ -24,10 +24,9 @@ import SandboxMenu from "./SandboxMenu";
 import CaliforniaAlertSignup, { type CaliforniaAlertSignupHandle } from "@/components/CaliforniaAlertSignup";
 import SandboxYourNeptune from "./SandboxYourNeptune";
 import s from "./SandboxDashboard.module.css";
-import type { OutlookNetwork, BeachSite, ForecastStation, OutlookStation, SiteStation } from "@/lib/outlooks/types";
+import type { OutlookNetwork, BeachSite, OutlookStation, SiteStation } from "@/lib/outlooks/types";
 import type { OutlookPin } from "../OverviewMap";
 import OutlookDetail from "../outlooks/OutlookDetail";
-import { DataAttribution, InfluenceList, OutlookPanel, ReliabilityBadge, StationList } from "../outlooks/OutlookParts";
 import o from "../outlooks/Outlooks.module.css";
 
 type Layer = "all" | "forecasts" | "outlooks";
@@ -70,10 +69,13 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
       sites.set(site.id, site);
       for (const station of site.stations) byCode.set(station.station.code, { site, station });
     }
-    // Beaches with a forecast keep their existing per-station forecast pins;
-    // only beaches without one get an outlook pin (one per beach).
+    // One pin per outlook station, including outlook stations at beaches that
+    // also have a forecast station (those forecast stations keep their own
+    // coloured pins). The list still groups by beach.
     const outlookSites = (outlooks?.sites ?? []).filter((site) => !site.hasForecast);
-    const pins: OutlookPin[] = outlookSites.map((site) => ({ id: site.id, name: site.name, latitude: site.latitude, longitude: site.longitude, stationCount: site.stations.length }));
+    const pins: OutlookPin[] = (outlooks?.sites ?? []).flatMap((site) => site.stations
+      .filter((st) => st.kind === "outlook" && Number.isFinite(st.station.latitude) && Number.isFinite(st.station.longitude))
+      .map((st) => ({ id: st.station.code, siteId: site.id, name: st.station.name, latitude: st.station.latitude, longitude: st.station.longitude })));
     return { byCode, sites, outlookSites, pins };
   }, [outlooks]);
   const activeOutlookSite = selectedOutlook ? outlookIndex.sites.get(selectedOutlook.siteId) : undefined;
@@ -89,8 +91,6 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   const beachNavigation = useRef<HTMLDivElement>(null);
   const active = beaches.find((beach) => beach.code === selected);
   const activeAdvisory = (active && ORANGE_COUNTY_STATIONS.includes(active.code)) || activeOutlookSite?.county === "Orange" ? ORANGE_COUNTY_ADVISORY : advisory;
-  const activeForecastEntry = active ? outlookIndex.byCode.get(active.code) : undefined;
-  const activeForecastStation = activeForecastEntry?.station.kind === "forecast" ? activeForecastEntry.station as ForecastStation : undefined;
   const ordered = [...beaches].sort((a, b) => b.latitude - a.latitude || a.name.localeCompare(b.name));
   const countyStations: [string, string[]][] = [
     ["Los Angeles County", ["DPH 002B", "DHS103", "DHS104", "SMB-3-5", "SMB-3-6", "DPH 122", "SMB-2-10", "SMB-2-11", "SMB-2-13", "DHS112B", "DHS113", "DHS114", "DHS115", "DHS116", "SMB-7-9"]],
@@ -127,10 +127,25 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
     setProMoment(null);
     focusHeading();
   };
-  const openStation = (station: SiteStation) => {
-    if (station.kind === "forecast") { if (beaches.some((b) => b.code === station.station.code)) openBeach(station.station.code); }
-    else openOutlook(station.station.siteId, station.station.code);
+  // North/south arrows step through every pin on the map, forecast beaches and
+  // outlook stations alike, so they work the same on both kinds of page.
+  const navPlaces = useMemo(() => {
+    const places = [
+      ...beaches.map((b) => ({ code: b.code, name: b.name, latitude: b.latitude, longitude: b.longitude })),
+      ...outlookIndex.pins.map((p) => ({ code: p.id, name: p.name, latitude: p.latitude, longitude: p.longitude })),
+    ];
+    // Several stations can share a beach name (Venice City Beach has seven);
+    // add the station code so "South: Venice City Beach" never points at itself.
+    const count = new globalThis.Map<string, number>();
+    for (const p of places) count.set(p.name, (count.get(p.name) ?? 0) + 1);
+    return places.map((p) => (count.get(p.name) ?? 0) > 1 ? { ...p, name: `${p.name} (${p.code})` } : p);
+  }, [beaches, outlookIndex]);
+  const openPlace = (code: string) => {
+    if (beaches.some((b) => b.code === code)) { openBeach(code); return; }
+    const pin = outlookIndex.pins.find((p) => p.id === code);
+    if (pin) openOutlook(pin.siteId, pin.id);
   };
+  const currentPlace = navPlaces.find((p) => p.code === (active?.code ?? activeOutlookStation?.station.code));
   const closeDetail = () => { setSelected(null); setSelectedOutlook(null); setProMoment(null); focusHeading(); };
   const mapBeaches = outlooks && layer === "outlooks" ? NO_BEACHES : beaches;
   const mapPins = outlooks && layer !== "forecasts" ? outlookIndex.pins : NO_PINS;
@@ -224,10 +239,14 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
             <div className={s.beachNav}>
               <button onClick={closeDetail}><ArrowLeft size={17} /> Back to {view === "map" ? "map" : "beaches"}</button>
             </div>
-            <div ref={beachNavigation} className={s.beachNavigation} />
-            <h2 ref={heading} tabIndex={-1} className={s.beachHeading}>{activeOutlookSite.name}{activeOutlookSite.multiStation && activeOutlookStation.station.name !== activeOutlookSite.name ? ` · ${activeOutlookStation.station.name}` : ""}</h2>
-            {activeOutlookSite.multiStation && <p className={s.supporting}>Monitoring station {activeOutlookStation.station.code} · one of {activeOutlookSite.stations.length} stations at this beach</p>}
-            <OutlookDetail key={activeOutlookStation.station.code} site={activeOutlookSite} station={activeOutlookStation} stale={outlooks?.stale ?? false} generatedAt={outlooks?.generatedAt ?? null} forecastBeaches={beaches} onSelectForecast={openBeach} onSelectStation={openStation} />
+            <div ref={beachNavigation} className={s.beachNavigation}>
+              {currentPlace && <BeachNeighborNav beach={currentPlace} beaches={navPlaces} onSelect={openPlace} />}
+            </div>
+            <div className={o.headingRow}>
+              <h2 ref={heading} tabIndex={-1} className={s.beachHeading}>{activeOutlookSite.name}{activeOutlookSite.multiStation && activeOutlookStation.station.name !== activeOutlookSite.name ? ` · ${activeOutlookStation.station.name}` : ""}</h2>
+              <span className={o.comingSoonPill}>Forecast coming soon</span>
+            </div>
+            <OutlookDetail key={activeOutlookStation.station.code} site={activeOutlookSite} station={activeOutlookStation} stale={outlooks?.stale ?? false} generatedAt={outlooks?.generatedAt ?? null} forecastBeaches={beaches} onSelectForecast={openBeach} />
           </>
         ) : active ? (
           <>
@@ -236,19 +255,10 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
               <label><span className={s.srOnly}>Choose a beach</span><select value={active.code} onChange={(event) => openBeach(event.target.value)}>{ordered.map((beach) => <option key={beach.code} value={beach.code}>{beach.name}</option>)}</select></label>
             </div>
             <div ref={beachNavigation} className={s.beachNavigation}>
-              <BeachNeighborNav beach={active} beaches={beaches} onSelect={openBeach} />
+              <BeachNeighborNav beach={currentPlace ?? active} beaches={navPlaces} onSelect={openPlace} />
             </div>
             <h2 ref={heading} tabIndex={-1} className={s.beachHeading}>{active.name}</h2>
-            <SandboxBeachDetail key={active.code} beach={active} beaches={beaches} onSelect={openBeach} onProMoment={() => setProMoment("beach_forecast_lock")} advisory={activeAdvisory} alertSignup={alertSignup}
-              reliability={activeForecastStation ? <div className={o.root}><ReliabilityBadge station={activeForecastStation} /></div> : undefined}
-              environmental={activeForecastStation && activeForecastEntry ? (
-                <div className={`${o.root} ${o.section}`}>
-                  <OutlookPanel title="Environmental outlook" outlook={activeForecastStation.outlook} stale={outlooks?.stale ?? false} generatedAt={outlooks?.generatedAt ?? null} />
-                  {activeForecastStation.outlook && <InfluenceList influences={activeForecastStation.outlook.influences} />}
-                  {activeForecastEntry.site.multiStation && <StationList stations={activeForecastEntry.site.stations} activeCode={active.code} onSelect={openStation} />}
-                  <DataAttribution />
-                </div>
-              ) : undefined} />
+            <SandboxBeachDetail key={active.code} beach={active} beaches={beaches} onSelect={openBeach} onProMoment={() => setProMoment("beach_forecast_lock")} advisory={activeAdvisory} alertSignup={alertSignup} />
           </>
         ) : beaches.length === 0 ? (
           <div className={s.empty}><h2>No readings published yet.</h2><p>The daily forecast will appear here when it is available.</p></div>
@@ -258,7 +268,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
             <div className={s.sectionHeading}><h2 ref={heading} tabIndex={-1}>Today’s water quality</h2><span>{outlooks ? listGroups.reduce((total, group) => total + group.count, 0) : beaches.length} beaches</span></div>
             <p className={s.supporting}>Click a beach for more information.{alertsEnabled && <> <button type="button" className={s.emailAlertLink} onClick={() => alertSignupRef.current?.open()}>Get email alerts</button></>}</p>
             </>}
-            {view === "map" ? <div id="beach-map" className={s.map}><OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} onSelect={openBeach} outlookPins={mapPins} onSelectOutlook={(siteId) => openOutlook(siteId)} /></div> : (
+            {view === "map" ? <div id="beach-map" className={s.map}><OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={openBeach} outlookPins={mapPins} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} /></div> : (
               <div className={s.countyGroups}>{listGroups.map((group) => <section key={group.county} aria-label={group.county}><h3 className={s.countyHeading}>{group.county}<span>{group.count} {group.count === 1 ? "beach" : "beaches"}</span></h3><ul className={s.beaches}>{group.outlookSites.map((site) => { const lead = site.stations.find((st) => st.kind === "outlook"); return <li key={site.id}><button onClick={() => openOutlook(site.id)}><span className={s.beachName}>{site.name}{lead?.outlook && <span className={o.listHeadline}>{lead.outlook.headline}</span>}</span><span className={o.listChip}><span className={o.ring} aria-hidden="true" />Outlook</span><ChevronRight size={18} aria-hidden="true" /></button></li>; })}{group.beaches.map((beach) => <li key={beach.code}><button onClick={() => openBeach(beach.code)}><span className={s.beachName}>{beach.name}</span><span className={`${s.band} ${s.listReading} ${bandClass(beach.status)}`}><span className={s.listBandLabel}><span className={s.dot} />{STATUS_BAND[beach.status].short} risk</span></span><ChevronRight size={18} aria-hidden="true" /></button></li>)}</ul></section>)}</div>
             )}
             {view === "map" && <div className={s.mapRequest}><Link href="/california/request-beach">Request your beach <ArrowRight size={16} aria-hidden="true" /></Link></div>}

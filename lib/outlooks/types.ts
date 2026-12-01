@@ -71,11 +71,21 @@ export interface LabResult {
   units: string;
 }
 
+/** Lab samples at a station over the past year, summarised under the latest sample. */
+export interface LabYear {
+  samples: number;
+  /** Samples below California's 104 MPN single-sample limit. */
+  belowLimit: number;
+  /** First day of the window (YYYY-MM-DD). */
+  since: string;
+}
+
 export interface OutlookStation {
   kind: "outlook";
   station: StationInfo;
   outlook: StationOutlook | null;
   labs: LabResult[];
+  labYear: LabYear | null;
   beach?: never;
 }
 
@@ -89,6 +99,7 @@ export interface ForecastStation {
   beach: BeachData | null;
   outlook: StationOutlook | null;
   labs: LabResult[];
+  labYear: LabYear | null;
 }
 
 export type SiteStation = OutlookStation | ForecastStation;

@@ -142,6 +142,40 @@ await check('lab history keeps the 12 newest results', () => {
   assert.equal(a1.labs[0].sampleDate, '2026-10-15');
   assert.equal(a1.labs[0].exceedsStandard, true);
 });
+await check('outlooks show only rain (past 3 days), rain today, then tidal range; waves and others are dropped', () => {
+  const all = JSON.stringify([
+    {key: 'waves', label: 'Wave height', value: 1, unit: 'm', display: '3 ft', status: 'context', detail: '', age_days: 1},
+    {key: 'tide', label: 'Tidal range today', value: 2, unit: 'm', display: '6.6 ft', status: 'notable', detail: '', age_days: 0},
+    {key: 'water_temp', label: 'Water temperature', value: 20, unit: 'C', display: '68F', status: 'context', detail: '', age_days: 0},
+    {key: 'rain_prior3', label: 'Rain, past 3 days', value: 0, unit: 'mm', display: '0 in', status: 'context', detail: '', age_days: 0},
+  ]);
+  assert.deepEqual(plain(parse.parseInfluences(all).map((i) => [i.key, i.status])), [['rain_prior3', 'context'], ['rain_today', 'unavailable'], ['tide', 'notable']]);
+  const missing = parse.parseInfluences('[]');
+  assert.deepEqual(plain(missing.map((i) => [i.key, i.status])), [['rain_prior3', 'unavailable'], ['rain_today', 'unavailable'], ['tide', 'unavailable']]);
+});
+const recentRow = (influences) => ({
+  StationCode: 'R1', headline_key: 'recent_rain', data_status: 'complete', headline: 'Recent rainfall influence',
+  explanation: 'About 0.54 in of rain fell 4 to 7 days ago. Runoff effects usually fade within a few days of rain but can persist near creek and drain outlets. The tidal range today (8.6 ft) is larger than usual here; large tides can draw water out of creek mouths, lagoons and beach sand. Waves are higher than usual for this location (5.0 ft), which can stir up sand and sediment near shore.',
+  influences: JSON.stringify(influences),
+});
+const inf = (key, status, value = 0) => ({key, label: key, value, unit: 'mm', display: 'x', status, detail: '', age_days: 0});
+await check('"Recent rainfall influence" is retired: falls through to large tide, else typical', () => {
+  const tide = parse.parseOutlook(recentRow([inf('rain_days4_7', 'notable', 14), inf('tide', 'notable', 2.6), inf('rain_prior3', 'context')]));
+  assert.equal(tide.headlineKey, 'large_tide');
+  assert.equal(tide.headline, 'Large tidal range');
+  assert.equal(tide.explanation, 'The tidal range today (8.6 ft) is larger than usual here; large tides can draw water out of creek mouths, lagoons and beach sand.');
+  const calm = parse.parseOutlook(recentRow([inf('rain_days4_7', 'notable', 14), inf('tide', 'context', 1.5)]));
+  assert.equal(calm.headlineKey, 'typical');
+  assert.ok(!/4 to 7 days|Waves/.test(calm.explanation));
+  const river = parse.parseOutlook({...recentRow([inf('river', 'notable', 900), inf('tide', 'notable')]), headline_key: 'multiple'});
+  assert.equal(river.headlineKey, 'river_discharge');
+});
+await check('past-year summary counts samples below 104 MPN, from all labs', () => {
+  assert.deepEqual(plain(a1.labYear), {samples: 15, belowLimit: 6, since: '2025-11-25'});
+  assert.equal(parse.sampleLevel(35), 'Low');
+  assert.equal(parse.sampleLevel(36), 'Moderate');
+  assert.equal(parse.sampleLevel(104), 'High');
+});
 await check('the guard rejects prediction fields at any depth', () => {
   assert.throws(() => parse.assertNoPredictionFields({probability: 0.2}));
   assert.throws(() => parse.assertNoPredictionFields({outlook: {influences: [{riskLevel: 'High'}]}}));

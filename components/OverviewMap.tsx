@@ -13,6 +13,7 @@ import {
   BASEMAP_SUBDOMAINS,
   BASEMAP_URL,
 } from "@/lib/basemap";
+import styles from "./OverviewMap.module.css";
 
 function colorFor(status: BeachData["status"]) {
   if (status === "Not recommended") return "#cc3333";
@@ -36,11 +37,35 @@ function textColorFor(status: BeachData["status"]) {
 // label placement below has one box to avoid rather than one per beach.
 const BAND_DOT: [number, number] = [64, 22];
 const PLAIN_DOT: [number, number] = [20, 20];
+// The "ring" style: a small solid dot in the band colour (thin white edge so
+// it reads on the basemap), no word. Small enough that the outlook rings beside
+// it stay visible.
+const RING_DOT: [number, number] = [18, 18];
 
-function dotIcon(beach: BeachData, binaryVerdict: boolean): L.DivIcon {
+export type MarkerStyle = "band" | "ring";
+
+function dotIcon(beach: BeachData, binaryVerdict: boolean, markerStyle: MarkerStyle = "band"): L.DivIcon {
   const verdict = binaryVerdict ? beach.verdict : null;
   const status = verdict ? VERDICT_AS_STATUS[verdict] : beach.status;
   const bg = colorFor(status);
+  if (!verdict && markerStyle === "ring") {
+    const [w, h] = RING_DOT;
+    return L.divIcon({
+      // Inline styles, like outlookIcon: they travel with the marker and don't
+      // depend on the shared global stylesheet being current.
+      // A pulsing halo behind the dot marks it as today's live prediction,
+      // unlike the static dots other sites use for old lab samples.
+      html:
+        `<div class="${styles.pulseWrap}">` +
+        `<span class="${styles.halo}" style="background:${bg}"></span>` +
+        `<div class="nb-overview-ring ${styles.dot}" style="box-sizing:border-box;width:${w}px;height:${h}px;` +
+        `border-radius:9999px;border:2px solid #ffffff;background:${bg};` +
+        `box-shadow:0 1px 3px rgba(0,0,0,0.3);cursor:pointer"></div></div>`,
+      className: "nb-overview-icon",
+      iconSize: [w, h],
+      iconAnchor: [w / 2, h / 2],
+    });
+  }
   const fg = textColorFor(status);
   // The band, not the number. A pin is read at a glance and from a distance,
   // and "Moderate" answers "should I swim here" without the reader first
@@ -64,11 +89,12 @@ function dotIcon(beach: BeachData, binaryVerdict: boolean): L.DivIcon {
  * forecast pills and can never be mistaken for a green/yellow/red reading.
  */
 export interface OutlookPin {
+  /** Station code: one pin per outlook monitoring station. */
   id: string;
+  siteId: string;
   name: string;
   latitude: number;
   longitude: number;
-  stationCount: number;
 }
 
 const OUTLOOK_DOT: [number, number] = [16, 16];
@@ -85,9 +111,11 @@ function outlookIcon(): L.DivIcon {
     // Preview builds, leaving these pins 0px tall. Inline styles travel with
     // the marker itself.
     html:
+      // A small solid blue dot, centred in a 16px box so it stays easy to tap.
       '<div class="nb-outlook-dot" style="box-sizing:border-box;width:16px;height:16px;' +
-      'border-radius:9999px;border:3px solid #2f6fb3;background:#ffffff;' +
-      'box-shadow:0 1px 3px rgba(0,0,0,0.25);cursor:pointer"></div>',
+      'display:flex;align-items:center;justify-content:center;cursor:pointer">' +
+      '<span style="display:block;width:10px;height:10px;border-radius:9999px;' +
+      'background:#2f6fb3;box-shadow:0 1px 2px rgba(0,0,0,0.3)"></span></div>',
     className: "nb-overview-icon",
     iconSize: [w, h],
     iconAnchor: [w / 2, h / 2],
@@ -539,6 +567,79 @@ function MapInteractionAnalytics() {
   return null;
 }
 
+// ---------------------------------------------------------------------------
+// One-time tap hint
+// ---------------------------------------------------------------------------
+
+const TAP_HINT_KEY = "neptune.mapTapHintSeen";
+const TAP_HINT_TEXT = "Tap a beach to see today’s forecast and what’s driving it.";
+
+function readHintSeen(): boolean {
+  try {
+    return window.localStorage.getItem(TAP_HINT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeHintSeen() {
+  try {
+    window.localStorage.setItem(TAP_HINT_KEY, "1");
+  } catch {
+    // Storage blocked: the hint still goes away for this page load.
+  }
+}
+
+const HINT_ICON = L.divIcon({
+  // A 1px anchor box sitting just above the dot; the bubble hangs off its
+  // bottom edge so its arrow points at the dot below.
+  html:
+    `<div class="${styles.hint}" role="note">` +
+    `<span>${TAP_HINT_TEXT}</span>` +
+    `<button type="button" class="${styles.hintClose}" data-hint-close aria-label="Dismiss tip">×</button>` +
+    `</div>`,
+  className: styles.hintIcon,
+  iconSize: [1, 1],
+  iconAnchor: [0, 20],
+});
+
+/**
+ * Points at the forecast dot nearest the middle of the current view, and moves
+ * with the map until the reader taps a beach or closes it.
+ */
+function TapHint({ beaches, onDismiss }: { beaches: BeachData[]; onDismiss: () => void }) {
+  const map = useMap();
+  const [target, setTarget] = useState<BeachData | null>(null);
+  useEffect(() => {
+    const place = () => {
+      const bounds = map.getBounds();
+      const center = map.getCenter();
+      let best: BeachData | null = null;
+      let bestDistance = Infinity;
+      for (const b of beaches) {
+        if (!Number.isFinite(b.latitude) || !Number.isFinite(b.longitude)) continue;
+        if (!bounds.contains([b.latitude, b.longitude])) continue;
+        const d = map.distance(center, [b.latitude, b.longitude]);
+        if (d < bestDistance) { best = b; bestDistance = d; }
+      }
+      setTarget(best);
+    };
+    place();
+    map.on("moveend", place);
+    return () => { map.off("moveend", place); };
+  }, [map, beaches]);
+  if (!target) return null;
+  return (
+    <Marker
+      position={[target.latitude, target.longitude]}
+      icon={HINT_ICON}
+      zIndexOffset={2000}
+      keyboard={false}
+      eventHandlers={{ click: onDismiss }}
+    />
+  );
+}
+
 function NearbyLocation({ beaches, extras = NO_POINTS }: { beaches: MapPoint[]; extras?: MapPoint[] }) {
   const map = useMap();
   const interacted = useRef(false);
@@ -601,6 +702,8 @@ export default function OverviewMap({
   onSelect,
   outlookPins = NO_OUTLOOKS,
   onSelectOutlook,
+  markerStyle = "band",
+  tapHint = false,
 }: {
   beaches: BeachData[];
   fallbackCenter: [number, number];
@@ -608,9 +711,13 @@ export default function OverviewMap({
   labelMinZoom?: number;
   locateNearby?: boolean;
   onSelect: (code: string) => void;
+  /** "band" (default): pill with the risk word. "ring": small coloured ring, no word. */
+  markerStyle?: MarkerStyle;
+  /** Show the one-time "tap a beach" tip until the reader taps or closes it. */
+  tapHint?: boolean;
   /** Water Quality Outlook beaches. Empty unless the outlooks flag is on. */
   outlookPins?: OutlookPin[];
-  onSelectOutlook?: (siteId: string) => void;
+  onSelectOutlook?: (siteId: string, code: string) => void;
 }) {
   const points = useMemo<MapPoint[]>(() => [...beaches, ...outlookPins], [beaches, outlookPins]);
   const center = useMemo<[number, number]>(() => {
@@ -620,6 +727,14 @@ export default function OverviewMap({
     return [avgLat, avgLon];
   }, [points, fallbackCenter]);
   const outlookDot = useMemo(() => outlookIcon(), []);
+  // The map is client-only (ssr: false), so storage can be read up front.
+  const [hintOpen, setHintOpen] = useState(() => tapHint && !readHintSeen());
+  const dismissHint = (method: "close" | "beach_tap") => {
+    if (!hintOpen) return;
+    setHintOpen(false);
+    writeHintSeen();
+    posthog.capture("map_tap_hint_dismissed", { method });
+  };
 
   return (
     <MapContainer
@@ -636,6 +751,7 @@ export default function OverviewMap({
       />
       <FitAll beaches={points} />
       <MapInteractionAnalytics />
+      {hintOpen && beaches.length > 0 && <TapHint beaches={beaches} onDismiss={() => dismissHint("close")} />}
       {locateNearby && <NearbyLocation beaches={beaches} extras={outlookPins} />}
       {/* Outlooks first and pushed down the stack: forecasts stay on top. */}
       {outlookPins.map((p) => (
@@ -644,19 +760,21 @@ export default function OverviewMap({
           position={[p.latitude, p.longitude]}
           icon={outlookDot}
           zIndexOffset={-1000}
-          eventHandlers={{ click: () => onSelectOutlook?.(p.id) }}
+          eventHandlers={{ click: () => { dismissHint("beach_tap"); onSelectOutlook?.(p.siteId, p.id); } }}
           keyboard
-          title={`${p.name}: Water Quality Outlook${p.stationCount > 1 ? ` (${p.stationCount} stations)` : ""}`}
+          title={`${p.name} (station ${p.id}): Water Quality Outlook`}
         />
       ))}
       {beaches.map((b) => (
         <Marker
           key={b.code}
           position={[b.latitude, b.longitude]}
-          icon={dotIcon(b, binaryVerdict)}
-          eventHandlers={{ click: () => onSelect(b.code) }}
+          icon={dotIcon(b, binaryVerdict, markerStyle)}
+          eventHandlers={{ click: () => { dismissHint("beach_tap"); onSelect(b.code); } }}
           keyboard
-          title={b.name}
+          // The ring carries no word, so the risk band goes in the title for
+          // hover and screen readers.
+          title={markerStyle === "ring" && !binaryVerdict ? `${b.name}: ${STATUS_BAND[b.status].short} risk` : b.name}
         />
       ))}
       {/* Labels are a separate layer so they can be positioned around the dots
@@ -668,6 +786,8 @@ export default function OverviewMap({
         dotHalf={
           binaryVerdict
             ? { x: PLAIN_DOT[0] / 2, y: PLAIN_DOT[1] / 2 }
+            : markerStyle === "ring"
+            ? { x: RING_DOT[0] / 2, y: RING_DOT[1] / 2 }
             : { x: BAND_DOT[0] / 2, y: BAND_DOT[1] / 2 }
         }
         onSelect={onSelect}

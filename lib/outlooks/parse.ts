@@ -3,6 +3,7 @@ import type {
   BeachSite,
   GrandfatherReason,
   LabResult,
+  LabYear,
   OutlookHeadlineKey,
   OutlookInfluence,
   OutlookNetwork,
@@ -27,6 +28,22 @@ export type CsvRow = Record<string, string | undefined>;
 export const STALE_AFTER_HOURS = 36;
 /** Recent lab results sent with the page; the full history can be fetched per beach later. */
 export const LABS_PER_STATION = 12;
+
+/**
+ * Plain-language level for a lab result: Low 0–35, Moderate 36–103, High 104+
+ * (104 MPN is California's single-sample Enterococcus standard).
+ */
+export function sampleLevel(mpn: number): "Low" | "Moderate" | "High" {
+  return mpn >= 104 ? "High" : mpn > 35 ? "Moderate" : "Low";
+}
+
+/** How many of a station's samples in the year before `now` came back below 104 MPN. */
+export function labYear(labs: LabResult[], now: Date): LabYear | null {
+  const since = new Date(now.getTime() - 365 * 86_400_000).toISOString().slice(0, 10);
+  const year = labs.filter((l) => l.sampleDate >= since);
+  if (year.length === 0) return null;
+  return { samples: year.length, belowLimit: year.filter((l) => l.resultMpn < 104).length, since };
+}
 
 const HEADLINE_KEYS: ReadonlySet<string> = new Set<OutlookHeadlineKey>([
   "data_unavailable", "runoff_today", "post_storm", "recent_rain", "river_discharge",
@@ -60,7 +77,75 @@ export function cleanStationName(code: string, cedenName: string): string {
   return n || code;
 }
 
+/**
+ * The standard outlook variables, in display order. Every outlook shows exactly
+ * these; anything else the pipeline sends (waves, water temperature, rain today,
+ * older rain) is dropped. A variable that didn't arrive is shown as unavailable,
+ * never left out, so every beach reads the same way.
+ */
+export const OUTLOOK_VARIABLES = [
+  { key: "rain_prior3", label: "Rain in the past 3 days" },
+  // Today's rain is mostly a weather forecast when the update runs. It backs
+  // the "Elevated runoff potential" headline, so it is shown alongside it.
+  { key: "rain_today", label: "Rain today (estimated)" },
+  { key: "tide", label: "Tidal range today" },
+] as const;
+
 export function parseInfluences(json: string): OutlookInfluence[] {
+  return standardInfluences(parseRawInfluences(json));
+}
+
+function standardInfluences(raw: OutlookInfluence[]): OutlookInfluence[] {
+  const byKey = new Map(raw.map((i) => [i.key, i]));
+  return OUTLOOK_VARIABLES.map(({ key, label }) => {
+    const found = byKey.get(key);
+    return found ? { ...found, label } : {
+      key, label, value: null, unit: "", display: "", status: "unavailable", detail: "Not received today", ageDays: null,
+    };
+  });
+}
+
+/**
+ * Explanation sentences about factors the site no longer shows. The pipeline
+ * still writes them; they are cut here so the text only talks about what the
+ * reader can see on the page.
+ */
+const RETIRED_SENTENCES = [
+  /About (?:less than )?[0-9.]+ in of rain fell 4 to 7 days ago\. Runoff effects usually fade within a few days of rain but can persist near creek and drain outlets\.\s*/,
+  /Waves are higher than usual for this location \([^)]*\), which can stir up sand and sediment near shore\.\s*/,
+  /Sunlight was below what is usual here for this month\.[^.]*\.[^.]*\.\s*/,
+];
+
+/**
+ * "Recent rainfall influence" (rain 4–7 days ago) is retired. Such a day falls
+ * through to the next headline the pipeline's rules would pick: a high river,
+ * then a large tide, else typical. "Dry" can't apply: that rain was at least
+ * 0.1 in within the week. Mirrors `outlook_rules.py` in project-neptune.
+ */
+function retireRecentRain(
+  key: OutlookHeadlineKey, headline: string, explanation: string, raw: OutlookInfluence[],
+): { key: OutlookHeadlineKey; headline: string; explanation: string } {
+  const notable = (k: string) => raw.some((i) => i.key === k && i.status === "notable");
+  let text = explanation;
+  for (const re of RETIRED_SENTENCES) text = text.replace(re, "");
+  text = text.trim();
+  // "Multiple" means rain plus a high river; without the old rain it is the river alone.
+  if (key !== "recent_rain" && key !== "multiple") return { key, headline, explanation: text };
+  const rainDriven = raw.some((i) => (i.key === "rain_today" || i.key === "rain_prior3") && i.value !== null && i.value >= 2.54);
+  if (key === "multiple" && rainDriven) return { key, headline, explanation: text };
+  if (notable("river")) return { key: "river_discharge", headline: "Increased river discharge", explanation: text };
+  if (key === "multiple") return { key, headline, explanation: text };
+  if (notable("tide")) return { key: "large_tide", headline: "Large tidal range", explanation: text };
+  const p3 = raw.find((i) => i.key === "rain_prior3");
+  const light = p3 && p3.value !== null && p3.value >= 0.25 ? `; there was light rain (${p3.display}) over the past 3 days` : "";
+  return {
+    key: "typical",
+    headline: "Typical seasonal conditions",
+    explanation: `No unusual environmental conditions stand out today${light}. Sources not reflected in weather data, such as drain flow, birds or sewage spills, can still affect water quality.`,
+  };
+}
+
+function parseRawInfluences(json: string): OutlookInfluence[] {
   let raw: unknown;
   try {
     raw = JSON.parse(json);
@@ -90,14 +175,16 @@ export function parseOutlook(row: CsvRow): StationOutlook | null {
   const key = str(row.headline_key);
   const status = str(row.data_status);
   if (!HEADLINE_KEYS.has(key) || !DATA_STATUS.has(status)) return null;
+  const raw = parseRawInfluences(row.influences ?? "[]");
+  const h = retireRecentRain(key as OutlookHeadlineKey, str(row.headline), str(row.explanation), raw);
   return {
     inputsDate: str(row.inputs_date) || null,
     generatedAt: str(row.generated_at),
     dataStatus: status as StationOutlook["dataStatus"],
-    headlineKey: key as OutlookHeadlineKey,
-    headline: str(row.headline),
-    explanation: str(row.explanation),
-    influences: parseInfluences(row.influences ?? "[]"),
+    headlineKey: h.key,
+    headline: h.headline,
+    explanation: h.explanation,
+    influences: standardInfluences(raw),
     disclaimer: str(row.disclaimer),
   };
 }
@@ -175,7 +262,9 @@ export function assembleNetwork(input: AssembleInput): OutlookNetwork {
       siteId,
     };
     const outlook = outlookBy.get(code) ?? null;
-    const labs = (labsBy.get(code) ?? []).slice(0, LABS_PER_STATION);
+    const allLabs = labsBy.get(code) ?? [];
+    const labs = allLabs.slice(0, LABS_PER_STATION);
+    const year = labYear(allLabs, input.now);
     let entry: SiteStation;
     if (cls === "forecast") {
       const rel = str(r.reliability);
@@ -189,9 +278,10 @@ export function assembleNetwork(input: AssembleInput): OutlookNetwork {
         beach: beachBy.get(code) ?? null,
         outlook,
         labs,
+        labYear: year,
       };
     } else {
-      entry = { kind: "outlook", station, outlook, labs };
+      entry = { kind: "outlook", station, outlook, labs, labYear: year };
       assertNoPredictionFields(entry, `station ${code}`);
     }
     const site = sites.get(siteId) ?? {

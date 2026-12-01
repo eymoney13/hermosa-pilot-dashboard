@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import type { BeachData } from "@/lib/data";
-import type { OutlookPin } from "./OverviewMap";
+import type { MarkerStyle, OutlookPin } from "./OverviewMap";
 
 const OverviewMap = dynamic(() => import("./OverviewMap"), {
   ssr: false,
@@ -20,6 +20,8 @@ export default function OverviewMapClient({
   onSelect,
   outlookPins,
   onSelectOutlook,
+  markerStyle,
+  tapHint,
 }: {
   beaches: BeachData[];
   fallbackCenter: [number, number];
@@ -28,7 +30,9 @@ export default function OverviewMapClient({
   locateNearby?: boolean;
   onSelect: (code: string) => void;
   outlookPins?: OutlookPin[];
-  onSelectOutlook?: (siteId: string) => void;
+  onSelectOutlook?: (siteId: string, code: string) => void;
+  markerStyle?: MarkerStyle;
+  tapHint?: boolean;
 }) {
   return (
     <div className="h-[460px] w-full sm:h-[560px]">
@@ -41,6 +45,8 @@ export default function OverviewMapClient({
         onSelect={onSelect}
         outlookPins={outlookPins}
         onSelectOutlook={onSelectOutlook}
+        markerStyle={markerStyle}
+        tapHint={tapHint}
       />
     </div>
   );

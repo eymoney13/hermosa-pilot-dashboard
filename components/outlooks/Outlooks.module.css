@@ -5,7 +5,7 @@
 .panel { border: 1px solid #cfdcec; border-left: 4px solid var(--o-blue); background: var(--o-blue-bg); border-radius: 4px; padding: 22px 24px; }
 .eyebrowRow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-items: baseline; font-size: 12px; color: var(--o-muted); }
 .label { display: inline-flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; font-size: 11px; color: var(--o-blue); }
-.ring { width: 10px; height: 10px; border-radius: 999px; border: 2.5px solid #2f6fb3; background: #fff; display: inline-block; flex-shrink: 0; }
+.ring { width: 10px; height: 10px; border-radius: 999px; background: #2f6fb3; display: inline-block; flex-shrink: 0; }
 .headline { margin-top: 12px; font-size: 24px; line-height: 1.25; font-weight: 700; }
 .explanation { margin-top: 10px; font-size: 15px; line-height: 1.6; }
 .notice { margin-top: 14px; padding: 10px 12px; background: #fff; border: 1px dashed #b9c8da; border-radius: 4px; font-size: 13px; line-height: 1.5; color: #3d4b5c; }
@@ -36,6 +36,10 @@
 .labs td { padding: 10px 8px 10px 0; border-bottom: 1px solid var(--o-line); font-variant-numeric: tabular-nums; }
 .labs td:last-child, .labs th:last-child { text-align: right; padding-right: 0; }
 .above { font-weight: 700; }
+/* Lab reading levels, in the site's band text tones (dark enough to read on white). */
+.levelLow { color: #3c6435; font-weight: 700; }
+.levelModerate { color: #786016; font-weight: 700; }
+.levelHigh { color: #a63d36; font-weight: 700; }
 
 .links { margin-top: 12px; display: grid; gap: 8px; }
 .links a { display: inline-flex; align-items: center; gap: 6px; color: #246f72; font-weight: 600; font-size: 14px; min-height: 32px; }
@@ -53,12 +57,6 @@
 .attribution { margin-top: 8px; font-size: 11px; color: var(--o-muted); }
 .attribution a { text-decoration: underline; text-underline-offset: 2px; }
 
-.reliability { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
-.reliabilityBadge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px; border: 1px solid #c7d3de; background: #f3f6f9; color: #34495e; font-weight: 700; font-size: 12px; }
-.reliability details { font-size: 12px; color: var(--o-muted); }
-.reliability summary { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-.reliability details p { margin-top: 6px; line-height: 1.5; max-width: 52ch; }
-.footnote { width: 100%; font-size: 12px; color: var(--o-muted); line-height: 1.5; }
 
 .legend { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 12px; color: var(--o-muted); align-items: center; }
 .legend > span { display: inline-flex; align-items: center; gap: 7px; }
@@ -76,3 +74,35 @@
   .headline { font-size: 21px; }
   .labs { font-size: 13px; }
 }
+
+/* Info icon on the latest-sample row, and the explanation it opens. */
+.infoButton { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: -4px 0 -4px 4px; border-radius: 999px; color: var(--o-blue); vertical-align: middle; cursor: pointer; }
+.infoButton:hover, .infoButton[aria-expanded="true"] { background: var(--o-blue-bg); }
+.infoPanel { grid-column: 1 / -1; margin-top: 6px; padding: 10px 12px; border-radius: 6px; background: var(--o-blue-bg); font-size: 13px; line-height: 1.55; }
+.infoPanel p + p { margin-top: 6px; }
+.infoScale { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; }
+
+/* The latest sample inside the blue outlook panel: date, then the reading under it. */
+.panelSample { display: grid; gap: 2px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #cfdcec; }
+.panelSampleValue { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.panelSample .infoPanel { background: #fff; }
+.panelSample + .panelSample { margin-top: 10px; padding-top: 0; border-top: none; }
+.panelStandard { font-size: 15px; line-height: 1.5; }
+.panelStandard b { font-size: 18px; }
+
+
+/* Outlook beach name with its "Forecast coming soon" pill beside it. */
+.headingRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 24px 0; }
+.headingRow > h2 { margin: 0; }
+.comingSoonPill { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; border: 1px solid #c9d1d5; background: #f1f3f4; color: #46535a; font-size: 12px; font-weight: 700; white-space: nowrap; }
+
+/* "Request a forecast at this beach" form. */
+.requestForm { margin-top: 14px; }
+.requestForm label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+.requestRow { display: flex; flex-wrap: wrap; gap: 8px; }
+.requestRow input { flex: 1 1 200px; min-height: 44px; padding: 8px 12px; border: 1px solid #b9c6c2; border-radius: 4px; font-size: 15px; background: #fff; }
+.requestSubmit { min-height: 44px; padding: 10px 16px; border-radius: 4px; background: var(--o-blue); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+.requestSubmit:disabled { opacity: .7; cursor: wait; }
+.requestError { color: #a63d36 !important; font-weight: 600; }
+.requestDone { margin-top: 14px !important; padding: 10px 12px; border-radius: 4px; background: var(--o-blue-bg); color: var(--o-ink) !important; font-weight: 600; }
+.trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }

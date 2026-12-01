@@ -32,6 +32,8 @@ const nextConfig: NextConfig = {
   // tracer has to be told to ship them with the location page.
   outputFileTracingIncludes: {
     "/\\[location\\]": ["./data/outlooks/**/*"],
+    // The forecast-request API checks station codes against the registry.
+    "/api/forecast-requests": ["./data/outlooks/station_registry.csv"],
   },
   // PostHog API paths use trailing slashes; don't redirect them away.
   skipTrailingSlashRedirect: true,

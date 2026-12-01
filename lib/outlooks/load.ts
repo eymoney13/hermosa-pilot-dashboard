@@ -59,3 +59,19 @@ export async function loadOutlookNetwork(opts: LoadOptions): Promise<OutlookNetw
     return null;
   }
 }
+
+/**
+ * Outlook stations a forecast can be requested for: station code → beach site.
+ * Read from the same registry the pages use, so a hand-posted request can't
+ * record a station that isn't on the site.
+ */
+export async function loadOutlookStationSites(root: string = process.cwd()): Promise<Map<string, string>> {
+  const rows = await readRows("station_registry.csv", root);
+  const out = new Map<string, string>();
+  for (const r of rows) {
+    const code = (r.StationCode ?? "").trim();
+    const site = (r.site_id ?? "").trim();
+    if ((r.classification ?? "").trim() === "outlook" && code && site) out.set(code, site);
+  }
+  return out;
+}

@@ -18,7 +18,8 @@
     "test:stripe-revenue": "node scripts/test-stripe-revenue.mjs",
     "test:promo-redemption": "node scripts/test-promo-redemption.mjs",
     "test:cron-auth": "node scripts/test-cron-auth.mjs",
-    "test:outlooks": "node scripts/test-outlooks.mjs"
+    "test:outlooks": "node scripts/test-outlooks.mjs",
+    "test:forecast-requests": "node scripts/test-forecast-requests.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.9.7",
