@@ -18,7 +18,10 @@ function load(relative) {
   const compiled = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true } }).outputText;
   const native = createRequire(file);
   const require = (name) => name === '@neondatabase/serverless'
-    ? { neon: () => async (strings, ...values) => (await db.query(strings.reduce((sql, part, i) => sql + (i ? '$' + i : '') + part, ''), values)).rows }
+    ? { neon: () => Object.assign(
+        async (strings, ...values) => (await db.query(strings.reduce((sql, part, i) => sql + (i ? '$' + i : '') + part, ''), values)).rows,
+        { query: async (text, params) => (await db.query(text, params)).rows },
+      ) }
     : name === 'server-only' ? {}
     : name.startsWith('@/') ? load(name.slice(2) + '.ts')
     : name.startsWith('.') ? load(path.join(path.dirname(relative), name) + '.ts')
@@ -72,6 +75,19 @@ try {
     process.env.NEPTUNE_OUTLOOKS_ENABLED = 'true';
     delete process.env.DATABASE_URL;
     assert.equal((await send({ ...req, email: 'new@example.com' })).status, 503);
+  });
+  await check('creates the table on a database branch that lacks it, then saves', async () => {
+    process.env.DATABASE_URL = 'test';
+    await db.exec('DROP TABLE forecast_requests');
+    const res = await send({ email: 'branch@example.com', stationCode: 'MDRH-1' });
+    assert.equal(res.status, 200);
+    assert.equal((await rows()).length, 1);
+  });
+  await check('the API schema matches scripts/forecast-requests-schema.sql', () => {
+    const norm = (t) => t.replace(/--[^\n]*\n/g, '').replace(/\s+/g, ' ').trim();
+    const fileStatements = fs.readFileSync('scripts/forecast-requests-schema.sql', 'utf8').split(';').map(norm).filter(Boolean);
+    const { FORECAST_REQUESTS_SCHEMA } = load('lib/forecastRequestSchema.ts');
+    assert.deepEqual(FORECAST_REQUESTS_SCHEMA.map(norm), fileStatements);
   });
   console.log(`${n} forecast request checks passed.`);
 } finally {

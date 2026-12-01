@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { parseForecastRequest } from "@/lib/forecastRequest";
+import { FORECAST_REQUESTS_SCHEMA } from "@/lib/forecastRequestSchema";
 import { loadOutlookStationSites, outlooksEnabled } from "@/lib/outlooks/load";
 
 /** Requests allowed per email per day. One per beach, so this only stops scripted spam. */
@@ -40,8 +41,8 @@ export async function POST(request: Request) {
   if (!siteId) return Response.json({ error: "This beach can't be requested." }, { status: 400 });
   if (!process.env.DATABASE_URL) return Response.json({ error: "Requests are temporarily unavailable. Please try again later." }, { status: 503 });
 
-  try {
-    const sql = neon(process.env.DATABASE_URL);
+  const sql = neon(process.env.DATABASE_URL);
+  const save = async () => {
     const existing = await sql`SELECT 1 FROM forecast_requests WHERE email = ${parsed.email} AND station_code = ${parsed.stationCode}`;
     if (existing.length) return Response.json({ ok: true, alreadyRequested: true });
     const rows = await sql`
@@ -53,8 +54,20 @@ export async function POST(request: Request) {
     `;
     if (!rows.length) return Response.json({ error: "You’ve sent a lot of requests today. Please try again tomorrow." }, { status: 429 });
     return Response.json({ ok: true, alreadyRequested: false });
-  } catch {
-    console.error("[forecast-requests] Could not save request");
+  };
+  try {
+    try {
+      return await save();
+    } catch (err) {
+      // 42P01: the table doesn't exist on this database branch yet. Create it and retry once.
+      if ((err as { code?: string })?.code !== "42P01") throw err;
+      for (const statement of FORECAST_REQUESTS_SCHEMA) await sql.query(statement);
+      return await save();
+    }
+  } catch (err) {
+    const e = err as { code?: string; message?: string };
+    // Code and message only: never the submitted email.
+    console.error(`[forecast-requests] Could not save request: ${e?.code ?? "no code"} ${e?.message ?? ""}`);
     return Response.json({ error: "We couldn’t save your request. Please try again." }, { status: 503 });
   }
 }
