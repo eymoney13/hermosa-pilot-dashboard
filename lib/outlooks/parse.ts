@@ -113,7 +113,7 @@ function standardInfluences(raw: OutlookInfluence[]): OutlookInfluence[] {
 const RETIRED_SENTENCES = [
   /About (?:less than )?[0-9.]+ in of rain fell 4 to 7 days ago\. Runoff effects usually fade within a few days of rain but can persist near creek and drain outlets\.\s*/,
   /Waves are higher than usual for this location \([^)]*\), which can stir up sand and sediment near shore\.\s*/,
-  /Sunlight was below what is usual here for this month\.[^.]*\.[^.]*\.\s*/,
+  /Sunlight was below what is usual here for this month\.(?: Sunlight helps break down bacteria[^.]*\.)?\s*/,
 ];
 
 /**

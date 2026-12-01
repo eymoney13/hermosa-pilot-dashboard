@@ -32,7 +32,9 @@ const keysDeep = (v, out = new Set()) => { if (Array.isArray(v)) v.forEach((x) =
 const PREDICTIONISH = /prob|predict|risk|index|mpn_?label|threshold|shap|factor|verdict|band|accuracy|forecast/i;
 
 // ── Committed review data (live branch run 2026-11-25) ────────────────────
-const net = await loader.loadOutlookNetwork({forecastBeaches: coverage.map(forecastBeach), displayNames: {DHS115: 'Hermosa Beach - Herondo St'}, env: ON, now: NOW});
+// A frozen copy, so the daily publish to data/outlooks/ can't change what these checks see.
+const FIXTURE = path.resolve('scripts/fixtures/outlooks');
+const net = await loader.loadOutlookNetwork({forecastBeaches: coverage.map(forecastBeach), displayNames: {DHS115: 'Hermosa Beach - Herondo St'}, env: ON, now: NOW, root: FIXTURE});
 await check('loads 119 released stations at 38 beaches', () => {
   assert.ok(net);
   assert.deepEqual({...net.counts}, {stations: 119, forecastStations: 19, outlookStations: 100, beaches: 38});
@@ -84,7 +86,7 @@ await check('every station has an outlook and lab results are recent-first, capp
 });
 await check('freshness: same day is fresh, two days later is stale', async () => {
   assert.equal(net.stale, false);
-  const later = await loader.loadOutlookNetwork({forecastBeaches: [], displayNames: {}, env: ON, now: new Date('2026-11-27T12:00:00Z')});
+  const later = await loader.loadOutlookNetwork({forecastBeaches: [], displayNames: {}, env: ON, now: new Date('2026-11-27T12:00:00Z'), root: FIXTURE});
   assert.equal(later.stale, true);
 });
 
@@ -169,6 +171,13 @@ await check('"Recent rainfall influence" is retired: falls through to large tide
   assert.ok(!/4 to 7 days|Waves/.test(calm.explanation));
   const river = parse.parseOutlook({...recentRow([inf('river', 'notable', 900), inf('tide', 'notable')]), headline_key: 'multiple'});
   assert.equal(river.headlineKey, 'river_discharge');
+});
+await check('the sunlight sentences are cut, including when they end the explanation', () => {
+  const rain = 'About 3.63 in of rain is forecast for today. Rain falling on streets and hillsides can carry runoff and contaminants to the coast through storm drains and creeks.';
+  const sun = 'Sunlight was below what is usual here for this month. Sunlight helps break down bacteria in surface water, so cloudy conditions may let them persist longer.';
+  const row = (explanation) => ({StationCode: 'S1', headline_key: 'runoff_today', data_status: 'complete', headline: 'Elevated runoff potential', explanation, influences: '[]'});
+  assert.equal(parse.parseOutlook(row(`${rain} ${sun}`)).explanation, rain);
+  assert.equal(parse.parseOutlook(row(`${sun} ${rain}`)).explanation, rain);
 });
 await check('past-year summary counts samples below 104 MPN, from all labs', () => {
   assert.deepEqual(plain(a1.labYear), {samples: 15, belowLimit: 6, since: '2025-11-25'});
