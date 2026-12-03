@@ -491,3 +491,35 @@
 .overview:has(.mapRequest):has(+ :global(#sandbox-pro)) { padding-bottom: 0; }
 .overview:has(+ :global(#sandbox-pro)) .mapRequest { padding-bottom: 12px; }
 .overview:has(.mapRequest) + :global(#sandbox-pro) { margin-top: 0; }
+
+/* Landing layout: a sidebar of white cards beside a map that fills the rest of
+   the width, on a light grey page. Map view only, before a beach is opened. */
+.root:has(.split) { background: #f1f3f2; }
+.root:has(.split) .header { max-width: 1440px; }
+.split { max-width: 1440px; margin: 0 auto; padding: 8px 32px 40px; display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); gap: 32px; align-items: start; }
+.sidebar { display: grid; gap: 32px; }
+.card { background: #fff; padding: 30px 30px 28px; box-shadow: 0 1px 2px rgba(23,58,60,.06), 0 1px 0 rgba(23,58,60,.04); }
+/* Same treatment as the live headline (.mapIntroduction h1), sized for the card. */
+.cardTitle { font-size: 34px; line-height: 1.03; font-weight: 650; letter-spacing: -.045em; }
+.cardTitle > span { color: #438d94; }
+.cardSubtitle { font-size: 18px; font-weight: 600; letter-spacing: -.015em; }
+.cardText { margin-top: 16px; font-size: 15px; line-height: 1.7; color: #2c3d3f; }
+.cardHeadingRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.cardHeadingRow h2 { font-size: 16px; font-weight: 650; letter-spacing: -.015em; }
+.card .mapRequest { padding: 18px 0 0; }
+.card .guideAlert { padding: 12px 0 0; }
+.mapPanel { position: sticky; top: 16px; overflow: hidden; isolation: isolate; background: #e4e9e7; box-shadow: 0 1px 2px rgba(23,58,60,.08); }
+.mapPanel > div { height: clamp(520px, calc(100svh - 120px), 860px); }
+.split + .content { padding-top: 8px; }
+@media (max-width: 900px) {
+  .split { grid-template-columns: 1fr; gap: 16px; padding: 4px 18px 24px; }
+  /* One column: the map first, then the intro card, then the request card. */
+  .sidebar { display: contents; }
+  .mapPanel { order: 1; position: static; }
+  .sidebar > :first-child { order: 2; }
+  .sidebar > :last-child { order: 3; }
+  .mapPanel > div { height: clamp(320px, 60svh, 520px); }
+  .card { padding: 22px 20px; }
+  .cardTitle { font-size: clamp(27px, 6vw, 34px); }
+  .cardText { font-size: 14px; }
+}

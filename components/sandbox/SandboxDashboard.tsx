@@ -170,6 +170,26 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   const alertSignupRef = useRef<CaliforniaAlertSignupHandle>(null);
   const alertSignup = alertsEnabled && view !== "news" ? <CaliforniaAlertSignup ref={alertSignupRef} key={active?.code ?? view} beaches={beaches.map(b => ({code:b.code,name:b.name}))} beach={active?.code} pro={entitled} onSaved={() => setAlertsRevision(value => value + 1)} source={active ? "california_beach" : `california_${view}`} /> : null;
 
+  // The landing view: a sidebar of cards on the left, the map filling the
+  // right. Only the map view before a beach is opened; the list, a beach page
+  // and News keep the single-column layout.
+  const splitLanding = view === "map" && !inDetail && beaches.length > 0;
+  const viewToggle = (
+    <nav className={s.mapViewToggle} aria-label="Dashboard views">
+      <button aria-current={view === "map" ? "page" : undefined} onClick={() => switchView("map")}><Map size={14} /> Map</button>
+      <button aria-current={view === "list" ? "page" : undefined} onClick={() => switchView("list")}><List size={14} /> List</button>
+    </nav>
+  );
+  const outlookLegend = outlooks && !active && !activeOutlookStation ? (
+    <div className={`${o.legend} ${o.root}`}>
+      <div className={o.filter} role="group" aria-label="Show beaches">
+        {(["all", "forecasts", "outlooks"] as const).map((value) => <button key={value} type="button" aria-pressed={layer === value} onClick={() => setLayer(value)}>{value === "all" ? "All beaches" : value === "forecasts" ? "Forecasts" : "Outlooks"}</button>)}
+      </div>
+      <span><span className={o.legendPills} aria-hidden="true"><i style={{ background: "#2d8a4e" }} /><i style={{ background: "#D5C82E" }} /><i style={{ background: "#cc3333" }} /></span>Bacteria forecast: today&apos;s predicted risk</span>
+      <span><span className={o.ring} aria-hidden="true" />Water Quality Outlook: environmental conditions only, no bacteria prediction</span>
+    </div>
+  ) : null;
+
   return (
     <main className={s.root}>
       <TrustWelcome />
@@ -186,9 +206,37 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
           });
         }}>Get Pro</a>}{signedIn && <UserButton />}<SandboxMenu account={account} /></div>
       </header>
+      {splitLanding && (
+        <div className={s.split}>
+          <aside className={s.sidebar}>
+            <section className={s.card} aria-label="Beach water quality forecast">
+              <h1 className={s.cardTitle}>Beach water quality.<br /><span>Predicted like the weather.</span></h1>
+              <p className={s.cardText}>Project Neptune publishes a bacteria risk forecast for beaches across California every morning, so you can check the water before you go in, the same way you check the weather.</p>
+              <p className={s.cardText}>Each forecast comes from a model trained on historical water quality data and live environmental inputs: rainfall, wave conditions, river and storm-drain flow, tides, and ocean data.</p>
+              <div className={s.cardHeadingRow}>
+                <div>
+                  <h2 ref={heading} tabIndex={-1}>Today’s bacteria risk</h2>
+                  {predictionDate && <time className={s.mapPredictionDate} dateTime={predictionDate}>{formatMonthDayYear(predictionDate)}</time>}
+                </div>
+                {viewToggle}
+              </div>
+              {outlookLegend}
+            </section>
+            <section className={s.card} aria-label="Get more from Neptune">
+              <h2 className={s.cardSubtitle}>Don’t see your beach?</h2>
+              <p className={s.cardText}>Tell us where you swim, surf or take the kids, and help decide where we forecast next.</p>
+              <div className={s.mapRequest}><Link href="/california/request-beach">Request your beach <ArrowRight size={16} aria-hidden="true" /></Link></div>
+              {alertSignup && <div className={s.guideAlert}>{alertSignup}</div>}
+            </section>
+          </aside>
+          <section id="beach-map" className={s.mapPanel} aria-label="Beach map">
+            <OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={openBeach} outlookPins={mapPins} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} />
+          </section>
+        </div>
+      )}
       <div className={s.content}>
         {accountState?.kind === "lapsed" && accountState.endedAt && <ProLapsedNotice endedAt={accountState.endedAt} promo={accountState.promo} onInterest={() => setProMoment("lapsed_notice")} properties={{ page_context: active ? "beach_page" : view, ...(active ? beachProperties(active, "southbay") : {}) }} />}
-        {(view === "map" || view === "list") ? (
+        {splitLanding ? null : (view === "map" || view === "list") ? (
           <section className={s.mapIntroduction} aria-label="Beach water quality forecast">
             <h1>Beach water quality.<br /><span>Predicted like the weather.</span></h1>
             <p className={s.mapDescription}>Find your beach. Read the risk. Make your next beach day more informed.</p>
@@ -197,20 +245,9 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
                 <h2 ref={heading} tabIndex={-1}>Today’s bacteria risk at your beach</h2>
                 {predictionDate && <time className={s.mapPredictionDate} dateTime={predictionDate}>{formatMonthDayYear(predictionDate)}</time>}
               </div>
-              <nav className={s.mapViewToggle} aria-label="Dashboard views">
-                <button aria-current={view === "map" ? "page" : undefined} onClick={() => switchView("map")}><Map size={14} /> Map</button>
-                <button aria-current={view === "list" ? "page" : undefined} onClick={() => switchView("list")}><List size={14} /> List</button>
-              </nav>
+              {viewToggle}
             </div>
-            {outlooks && !active && !activeOutlookStation && (
-              <div className={`${o.legend} ${o.root}`}>
-                <div className={o.filter} role="group" aria-label="Show beaches">
-                  {(["all", "forecasts", "outlooks"] as const).map((value) => <button key={value} type="button" aria-pressed={layer === value} onClick={() => setLayer(value)}>{value === "all" ? "All beaches" : value === "forecasts" ? "Forecasts" : "Outlooks"}</button>)}
-                </div>
-                <span><span className={o.legendPills} aria-hidden="true"><i style={{ background: "#2d8a4e" }} /><i style={{ background: "#D5C82E" }} /><i style={{ background: "#cc3333" }} /></span>Bacteria forecast: today&apos;s predicted risk</span>
-                <span><span className={o.ring} aria-hidden="true" />Water Quality Outlook: environmental conditions only, no bacteria prediction</span>
-              </div>
-            )}
+            {outlookLegend}
           </section>
         ) : <>
         <div className={s.masthead}>
@@ -263,7 +300,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
           </>
         ) : beaches.length === 0 ? (
           <div className={s.empty}><h2>No readings published yet.</h2><p>The daily forecast will appear here when it is available.</p></div>
-        ) : view === "news" ? <NewsTab items={news} /> : (
+        ) : splitLanding ? null : view === "news" ? <NewsTab items={news} /> : (
           <section className={s.overview}>
             {view !== "map" && <>
             <div className={s.sectionHeading}><h2 ref={heading} tabIndex={-1}>Today’s water quality</h2><span>{outlooks ? listGroups.reduce((total, group) => total + group.count, 0) : beaches.length} beaches</span></div>
@@ -279,7 +316,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
         {!inDetail && view !== "map" && alertSignup}
         {!entitled && !activeOutlookStation && <SandboxProOffer promoReady={promoReady} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} ctaLocation={proMoment ?? "california_bottom"} pageContext={active ? "beach_page" : view} beach={active} />}
         {!inDetail && view === "map" && <ScrollOnboarding />}
-        {!inDetail && view === "map" && alertSignup && <div className={s.guideAlert}>{alertSignup}</div>}
+        {!inDetail && view === "map" && !splitLanding && alertSignup && <div className={s.guideAlert}>{alertSignup}</div>}
         {!inDetail && (view === "map" || view === "list") && <div id="behind-the-forecast"><ForecastComparison /></div>}
         {/* List and map only. Inside a beach card the reader is looking at one
             beach, and a list of every beach they follow is a different job; on
