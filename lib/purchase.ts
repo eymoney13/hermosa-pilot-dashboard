@@ -122,7 +122,7 @@ export async function startPurchase(plan: ProPlan, rawEmail: string, rawPosthogI
       ...(noCardPromo ? { promo_no_card: "1" } : {}),
       ...(promotion ? { redeem_promotion_id: promotion } : {}),
       ...(/^[\w$.:-]{1,200}$/.test(rawPosthogId) ? { posthog_distinct_id: rawPosthogId } : {}) },
-    custom_text: { submit: { message: (promotion ? "Free month of Neptune Pro. No card required. Access ends automatically after one month." : noCardPromo ? "Eligible free monthly promos end automatically unless you choose Keep Pro. Paid subscriptions renew until canceled." : "Renews automatically until canceled.") + " After checkout, activate your account using the same email. Full refund within 7 days of your first purchase; contact ethan@projectneptune.co." } },
+    custom_text: { submit: { message: (promotion ? "Free month of Neptune Pro. No card required, and you won't be charged. Your free month ends automatically, and no $2.00 charge will follow." : noCardPromo ? "Eligible free monthly promos end automatically unless you choose Keep Pro. Paid subscriptions renew until canceled." : "Renews automatically until canceled.") + " After checkout, activate your account using the same email. Full refund within 7 days of your first purchase; contact ethan@projectneptune.co." } },
     subscription_data: { metadata: { flow: "payment_first_v1", plan: attempt.plan } },
     line_items: [{ quantity: 1, price: prices[attempt.plan] }],
     success_url: `${siteUrl()}/pro/activate?session_id={CHECKOUT_SESSION_ID}`,
