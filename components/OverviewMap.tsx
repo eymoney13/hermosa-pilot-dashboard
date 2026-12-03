@@ -37,10 +37,10 @@ function textColorFor(status: BeachData["status"]) {
 // label placement below has one box to avoid rather than one per beach.
 const BAND_DOT: [number, number] = [64, 22];
 const PLAIN_DOT: [number, number] = [20, 20];
-// The "ring" style: a small solid dot in the band colour (thin white edge so
-// it reads on the basemap), no word. Small enough that the outlook rings beside
-// it stay visible.
-const RING_DOT: [number, number] = [18, 18];
+// The "ring" style: a solid dot in the band colour (thin white edge so it
+// reads on the basemap) holding today's risk percentage. Sized to fit "100%"
+// and no bigger, so the outlook rings beside it stay visible.
+const RING_DOT: [number, number] = [32, 32];
 
 export type MarkerStyle = "band" | "ring";
 
@@ -50,6 +50,9 @@ function dotIcon(beach: BeachData, binaryVerdict: boolean, markerStyle: MarkerSt
   const bg = colorFor(status);
   if (!verdict && markerStyle === "ring") {
     const [w, h] = RING_DOT;
+    // Same rounding as the beach page's headline figure, so the two agree.
+    const pct = Math.round(Math.max(0, Math.min(1, beach.probability)) * 100);
+    const fg = textColorFor(status);
     return L.divIcon({
       // Inline styles, like outlookIcon: they travel with the marker and don't
       // depend on the shared global stylesheet being current.
@@ -59,8 +62,11 @@ function dotIcon(beach: BeachData, binaryVerdict: boolean, markerStyle: MarkerSt
         `<div class="${styles.pulseWrap}">` +
         `<span class="${styles.halo}" style="background:${bg}"></span>` +
         `<div class="nb-overview-ring ${styles.dot}" style="box-sizing:border-box;width:${w}px;height:${h}px;` +
-        `border-radius:9999px;border:2px solid #ffffff;background:${bg};` +
-        `box-shadow:0 1px 3px rgba(0,0,0,0.3);cursor:pointer"></div></div>`,
+        `border-radius:9999px;border:2px solid #ffffff;background:${bg};color:${fg};` +
+        `display:flex;align-items:center;justify-content:center;` +
+        `font-size:${pct >= 100 ? 9.5 : 11}px;font-weight:700;line-height:1;letter-spacing:-0.03em;` +
+        `font-variant-numeric:tabular-nums;` +
+        `box-shadow:0 1px 3px rgba(0,0,0,0.3);cursor:pointer">${pct}%</div></div>`,
       className: "nb-overview-icon",
       iconSize: [w, h],
       iconAnchor: [w / 2, h / 2],
@@ -772,9 +778,9 @@ export default function OverviewMap({
           icon={dotIcon(b, binaryVerdict, markerStyle)}
           eventHandlers={{ click: () => { dismissHint("beach_tap"); onSelect(b.code); } }}
           keyboard
-          // The ring carries no word, so the risk band goes in the title for
-          // hover and screen readers.
-          title={markerStyle === "ring" && !binaryVerdict ? `${b.name}: ${STATUS_BAND[b.status].short} risk` : b.name}
+          // The ring carries only the number, so the risk band goes in the
+          // title for hover and screen readers.
+          title={markerStyle === "ring" && !binaryVerdict ? `${b.name}: ${Math.round(Math.max(0, Math.min(1, b.probability)) * 100)}%, ${STATUS_BAND[b.status].short} risk` : b.name}
         />
       ))}
       {/* Labels are a separate layer so they can be positioned around the dots
