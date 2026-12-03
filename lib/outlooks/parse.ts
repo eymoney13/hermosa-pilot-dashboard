@@ -217,6 +217,78 @@ export function assertNoPredictionFields(value: unknown, path = "outlook"): void
   }
 }
 
+/**
+ * A forecast's reliability cell: "" is a forecast released with no label
+ * (null); a known label is itself; anything else (a typo, a new label this
+ * site doesn't know) is undefined and the station is not shown.
+ */
+export function parseReliability(raw: string | undefined): Reliability | null | undefined {
+  const rel = str(raw);
+  if (rel === "") return null;
+  return RELIABILITY.has(rel) ? (rel as Reliability) : undefined;
+}
+
+type RegistryRow =
+  | { kind: "outlook"; station: StationInfo }
+  | { kind: "forecast"; station: StationInfo; reliability: Reliability | null };
+
+/**
+ * One registry row as the public site sees it, or null when it must not be
+ * shown: unreleased, no beach site, no coordinates, or a forecast whose label
+ * is not one we know. The single gate for both the outlook network and the
+ * /california forecast roster, so the two can't disagree about what is public.
+ */
+function registryRow(r: CsvRow, displayNames: Record<string, string>): RegistryRow | null {
+  const code = str(r.StationCode);
+  const cls = str(r.classification);
+  const siteId = str(r.site_id);
+  const lat = num(r.Latitude);
+  const lon = num(r.Longitude);
+  if (!code || !siteId || lat === null || lon === null) return null;
+  if (cls !== "forecast" && cls !== "outlook") return null;   // unreleased never leaves the server
+  const station: StationInfo = {
+    code,
+    name: displayNames[code] ?? cleanStationName(code, str(r.StationName)),
+    latitude: lat,
+    longitude: lon,
+    county: str(r.county),
+    siteId,
+  };
+  if (cls === "outlook") return { kind: "outlook", station };
+  const reliability = parseReliability(r.reliability);
+  if (reliability === undefined) {
+    // Loud in the logs, absent from the page: a mistyped label must not
+    // quietly turn into a forecast with no label.
+    console.error(`[outlooks] forecast ${code} has unknown reliability "${str(r.reliability)}"; not shown`);
+    return null;
+  }
+  return { kind: "forecast", station, reliability };
+}
+
+/** A registry forecast station, as the /california roster needs it. */
+export interface RegistryForecast {
+  code: string;
+  name: string;
+  county: string;
+  siteId: string;
+}
+
+/**
+ * Every forecast station the registry has released, in registry order. The
+ * prediction itself still comes from the board's published nowcast: a station
+ * listed here with no nowcast row today is simply not drawn.
+ */
+export function registryForecasts(registry: CsvRow[], displayNames: Record<string, string>): RegistryForecast[] {
+  const out: RegistryForecast[] = [];
+  for (const r of registry) {
+    const row = registryRow(r, displayNames);
+    if (row?.kind !== "forecast") continue;
+    const { code, name, county, siteId } = row.station;
+    out.push({ code, name, county, siteId });
+  }
+  return out;
+}
+
 export interface AssembleInput {
   registry: CsvRow[];
   outlooks: CsvRow[];
@@ -246,35 +318,23 @@ export function assembleNetwork(input: AssembleInput): OutlookNetwork {
 
   const sites = new Map<string, { name: string; county: string; verified: boolean; stations: SiteStation[] }>();
   for (const r of input.registry) {
-    const code = str(r.StationCode);
-    const cls = str(r.classification);
-    const siteId = str(r.site_id);
-    const lat = num(r.Latitude);
-    const lon = num(r.Longitude);
-    if (!code || !siteId || lat === null || lon === null) continue;
-    if (cls !== "forecast" && cls !== "outlook") continue;   // unreleased never leaves the server
-    const station: StationInfo = {
-      code,
-      name: input.displayNames[code] ?? cleanStationName(code, str(r.StationName)),
-      latitude: lat,
-      longitude: lon,
-      county: str(r.county),
-      siteId,
-    };
+    const row = registryRow(r, input.displayNames);
+    if (!row) continue;
+    const { station } = row;
+    const code = station.code;
+    const siteId = station.siteId;
     const outlook = outlookBy.get(code) ?? null;
     const allLabs = labsBy.get(code) ?? [];
     const labs = allLabs.slice(0, LABS_PER_STATION);
     const year = labYear(allLabs, input.now);
     let entry: SiteStation;
-    if (cls === "forecast") {
-      const rel = str(r.reliability);
+    if (row.kind === "forecast") {
       const why = str(r.reliability_reason);
-      if (!RELIABILITY.has(rel)) continue;   // a forecast without a valid label is not shown
       entry = {
         kind: "forecast",
         station,
-        reliability: rel as Reliability,
-        reliabilityReason: rel === "grandfathered" && REASONS.has(why) ? (why as GrandfatherReason) : null,
+        reliability: row.reliability,
+        reliabilityReason: row.reliability === "grandfathered" && REASONS.has(why) ? (why as GrandfatherReason) : null,
         beach: beachBy.get(code) ?? null,
         outlook,
         labs,

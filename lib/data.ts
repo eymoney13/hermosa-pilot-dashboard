@@ -43,6 +43,14 @@ export interface LocationConfig {
   // are not the real thing — an experiment showing another board's data under
   // a different name is exactly what should not turn up in a search for it.
   noindex?: boolean;
+  // Optional: also show every FORECAST station that data/outlooks/
+  // station_registry.csv has released (project-neptune's publish_outlooks.py
+  // writes it), on top of `stations`. The registry decides which stations are
+  // public forecasts; the board's own published nowcast still supplies the
+  // prediction, so a released station with no nowcast row is not drawn. Only
+  // read while NEPTUNE_OUTLOOKS_ENABLED is on; off, the board is exactly
+  // `stations`. See loadRegistryForecasts in lib/outlooks/load.ts.
+  registryForecasts?: boolean;
 }
 
 /** Where a board's published files live. See LocationConfig.dataSlug. */
@@ -309,6 +317,7 @@ LOCATIONS.california = {
   slug: "california",
   displayName: "California",
   dataSlug: "southbay",
+  registryForecasts: true,
 };
 
 export function getLocation(slug: string): LocationConfig | undefined {

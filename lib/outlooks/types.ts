@@ -12,7 +12,12 @@ import type { BeachData } from "../data";
 
 export type Classification = "forecast" | "outlook";
 
-/** Public reliability label (decision D1). Metrics are never shipped to the client. */
+/**
+ * Public reliability label (decision D1). Metrics are never shipped to the client.
+ * A forecast may also carry no label at all (`null` on ForecastStation): the
+ * registry leaves `reliability` empty for stations the owner released without
+ * one, and those show as a plain forecast with no badge or grandfathered wording.
+ */
 export type Reliability = "strong" | "fair" | "grandfathered";
 export type GrandfatherReason = "insufficient_exceedances" | "below_requirements";
 
@@ -92,7 +97,8 @@ export interface OutlookStation {
 export interface ForecastStation {
   kind: "forecast";
   station: StationInfo;
-  reliability: Reliability;
+  /** null: released with no label (registry `reliability` is empty). Show no badge. */
+  reliability: Reliability | null;
   /** Set only for grandfathered stations; drives the asterisk explanation. */
   reliabilityReason: GrandfatherReason | null;
   /** Today's forecast from the existing pipeline; null if it is missing today (never downgraded to an outlook). */

@@ -28,6 +28,7 @@ import type { OutlookNetwork, BeachSite, OutlookStation, SiteStation } from "@/l
 import type { OutlookPin } from "../OverviewMap";
 import OutlookDetail from "../outlooks/OutlookDetail";
 import o from "../outlooks/Outlooks.module.css";
+import { groupByCounty, outlookListSites, registryCounties } from "@/lib/outlooks/board";
 
 type Layer = "all" | "forecasts" | "outlooks";
 const NO_BEACHES: BeachData[] = [];
@@ -71,13 +72,14 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
     }
     // One pin per outlook station, including outlook stations at beaches that
     // also have a forecast station (those forecast stations keep their own
-    // coloured pins). The list still groups by beach.
-    const outlookSites = (outlooks?.sites ?? []).filter((site) => !site.hasForecast);
+    // coloured pins). The list still groups by beach; a beach is listed as an
+    // outlook unless one of its forecasts is actually on the board today.
+    const outlookSites = outlookListSites(outlooks, new globalThis.Set(beaches.map((b) => b.code)));
     const pins: OutlookPin[] = (outlooks?.sites ?? []).flatMap((site) => site.stations
       .filter((st) => st.kind === "outlook" && Number.isFinite(st.station.latitude) && Number.isFinite(st.station.longitude))
       .map((st) => ({ id: st.station.code, siteId: site.id, name: st.station.name, latitude: st.station.latitude, longitude: st.station.longitude })));
-    return { byCode, sites, outlookSites, pins };
-  }, [outlooks]);
+    return { byCode, sites, outlookSites, pins, counties: registryCounties(outlooks) };
+  }, [outlooks, beaches]);
   const activeOutlookSite = selectedOutlook ? outlookIndex.sites.get(selectedOutlook.siteId) : undefined;
   const activeOutlookStation = activeOutlookSite?.stations.find((st): st is OutlookStation => st.kind === "outlook" && st.station.code === selectedOutlook?.code);
   useEffect(() => {
@@ -90,7 +92,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   const heading = useRef<HTMLHeadingElement>(null);
   const beachNavigation = useRef<HTMLDivElement>(null);
   const active = beaches.find((beach) => beach.code === selected);
-  const activeAdvisory = (active && ORANGE_COUNTY_STATIONS.includes(active.code)) || activeOutlookSite?.county === "Orange" ? ORANGE_COUNTY_ADVISORY : advisory;
+  const activeAdvisory = (active && (ORANGE_COUNTY_STATIONS.includes(active.code) || outlookIndex.counties.get(active.code) === "Orange")) || activeOutlookSite?.county === "Orange" ? ORANGE_COUNTY_ADVISORY : advisory;
   const ordered = [...beaches].sort((a, b) => b.latitude - a.latitude || a.name.localeCompare(b.name));
   const countyStations: [string, string[]][] = [
     ["Los Angeles County", ["DPH 002B", "DHS103", "DHS104", "SMB-3-5", "SMB-3-6", "DPH 122", "SMB-2-10", "SMB-2-11", "SMB-2-13", "DHS112B", "DHS113", "DHS114", "DHS115", "DHS116", "SMB-7-9"]],
@@ -102,10 +104,9 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
     ["Ventura County", ["13000"]],
     ["San Diego County", ["CSD_S8"]],
   ];
-  const knownCodes = new Set(countyStations.flatMap(([, codes]) => codes));
-  const countyGroups = countyStations.map(([county, codes]) => ({ county, beaches: ordered.filter((beach) => codes.includes(beach.code)) })).filter((group) => group.beaches.length > 0);
-  const unassigned = ordered.filter((beach) => !knownCodes.has(beach.code));
-  if (unassigned.length) countyGroups.push({ county: "Other beaches", beaches: unassigned });
+  // Stations released through the registry (outside the lists above) go under
+  // their registry county; see groupByCounty.
+  const countyGroups = groupByCounty(ordered, countyStations, outlookIndex.counties);
   const focusHeading = () => requestAnimationFrame(() => {
     heading.current?.focus({ preventScroll: true });
     (beachNavigation.current ?? heading.current)?.scrollIntoView({ block: "start" });

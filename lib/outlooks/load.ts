@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import Papa from "papaparse";
 import type { BeachData } from "../data";
-import { assembleNetwork, type CsvRow } from "./parse";
+import { assembleNetwork, registryForecasts, type CsvRow, type RegistryForecast } from "./parse";
 import type { OutlookNetwork } from "./types";
 
 /**
@@ -57,6 +57,26 @@ export async function loadOutlookNetwork(opts: LoadOptions): Promise<OutlookNetw
   } catch (err) {
     console.error("[outlooks] could not load outlook network:", err);
     return null;
+  }
+}
+
+/**
+ * Forecast stations the registry has released, for a board that takes its
+ * forecast roster from it (LocationConfig.registryForecasts). Empty when the
+ * feature is off or the registry can't be read, so the board falls back to its
+ * hand-listed stations exactly as before. Never throws into the page.
+ */
+export async function loadRegistryForecasts(opts: {
+  displayNames: Record<string, string>;
+  env?: NodeJS.ProcessEnv;
+  root?: string;
+}): Promise<RegistryForecast[]> {
+  if (!outlooksEnabled(opts.env)) return [];
+  try {
+    return registryForecasts(await readRows("station_registry.csv", opts.root ?? process.cwd()), opts.displayNames);
+  } catch (err) {
+    console.error("[outlooks] could not read the forecast registry:", err);
+    return [];
   }
 }
 

@@ -25,6 +25,7 @@ import {
 } from "./data";
 import { factorLabel, isEnvironmentalFactor, isListedFactor } from "./factors";
 import { normalizeInsight } from "./insight";
+import { loadRegistryForecasts } from "./outlooks/load";
 
 interface NowcastRow {
   StationCode: string;
@@ -204,6 +205,36 @@ async function resolveRoster(config: LocationConfig): Promise<RosterEntry[]> {
     const name = config.beachNames[code] ?? code;
     return { code, name, proseName: name };
   });
+}
+
+// The roster a board renders, plus the station codes the registry released as
+// forecasts for it (see LocationConfig.registryForecasts). Released stations
+// not already in the roster are appended; where two names would read the same
+// ("Newport Bay" has six stations) the station code is added, so a list row
+// and a picker entry are never ambiguous. Hand-picked names are not touched.
+async function boardRoster(
+  config: LocationConfig
+): Promise<{ roster: RosterEntry[]; released: Set<string> }> {
+  const [base, registry] = await Promise.all([
+    resolveRoster(config),
+    config.registryForecasts
+      ? loadRegistryForecasts({ displayNames: config.beachNames })
+      : Promise.resolve([]),
+  ]);
+  const known = new Set(base.map((b) => b.code));
+  const added = registry.filter((f) => !known.has(f.code));
+  const uses = new Map<string, number>();
+  for (const name of [...base.map((b) => b.name), ...added.map((f) => f.name)]) {
+    uses.set(name, (uses.get(name) ?? 0) + 1);
+  }
+  const roster = [
+    ...base,
+    ...added.map((f) => {
+      const name = (uses.get(f.name) ?? 0) > 1 ? `${f.name} (${f.code})` : f.name;
+      return { code: f.code, name, proseName: name };
+    }),
+  ];
+  return { roster, released: new Set(registry.map((f) => f.code)) };
 }
 
 async function loadThresholds(slug: string): Promise<Record<string, number>> {
@@ -397,14 +428,14 @@ export async function loadDashboardData(
   // that never ships a given file — not every model produces a 3-day forecast)
   // loads as an empty dashboard rather than throwing ENOENT and 500-ing the page.
   const [
-    roster,
+    { roster, released },
     nowcastRows,
     forecastRows,
     historyRows,
     accuracyRows,
     thresholdMap,
   ] = await Promise.all([
-    resolveRoster(config),
+    boardRoster(config),
     readCsvOptional<NowcastRow>(data, "nowcast_latest.csv"),
     readCsvOptional<ForecastRow>(data, "forecast_3day.csv"),
     readCsvOptional<ForecastRow>(data, "history_3day.csv"),
@@ -595,7 +626,7 @@ export async function loadDashboardData(
       ? generatedAtRaw.toISOString()
       : String(generatedAtRaw ?? "").trim() || null;
 
-  return { beaches: beaches.filter(beach => isCoveredStation(config.slug, beach.code)), predictionDate, generatedAt };
+  return { beaches: beaches.filter(beach => released.has(beach.code) || isCoveredStation(config.slug, beach.code)), predictionDate, generatedAt };
 }
 
 // The station codes a location currently renders — the same roster
@@ -605,5 +636,6 @@ export async function loadDashboardData(
 export async function loadStationCodes(
   config: LocationConfig
 ): Promise<string[]> {
-  return (await resolveRoster(config)).map((b) => b.code).filter(code => isCoveredStation(config.slug, code));
+  const { roster, released } = await boardRoster(config);
+  return roster.map((b) => b.code).filter(code => released.has(code) || isCoveredStation(config.slug, code));
 }
