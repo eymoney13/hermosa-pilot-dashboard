@@ -93,7 +93,13 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onProMome
       .sort((a, b) => distanceScore(beach, a) - distanceScore(beach, b) || a.code.localeCompare(b.code)).slice(0, 3)
     : [];
 
-  return <div className={s.detail}>
+  // Two columns on a wide screen (see .detail in the CSS): the reading, the
+  // next days, accuracy, alerts and nearby beaches on the left; what is
+  // driving the reading (factors, latest lab sample, outlook) on the right.
+  // On a phone the slots are re-ordered back to a single column with the
+  // explanation straight after the next days.
+  return <div className={`${s.detail} ${bandClass(beach.status)}`}>
+    <div className={s.detailMain}>
     <section className={`${s.predictionHero} ${bandClass(day.status)}`} aria-label="Selected forecast">
       <div className={s.predictionHeader}>
         <p className={s.eyebrow}>{isToday ? "Today’s prediction" : "Forecast"}</p>
@@ -140,6 +146,10 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onProMome
       </> : <p className={s.supporting}>The next three days’ forecasts are not available yet.</p>}
     </section>
 
+    </div>
+
+    <aside className={s.detailSide} aria-label="What is affecting the water">
+    <div className={s.slotWhy}>
     <WhyPrediction
       key={day.date}
       alwaysExpanded
@@ -153,10 +163,18 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onProMome
       hidePercent={false}
       showAccuracy={false}
     />
+    </div>
+    {/* Small, under the latest lab result: the natural next step after
+        reading why the water is the way it is. */}
+    {alertSignup && <div className={s.slotAlert}>{alertSignup}</div>}
+    {environmental && <div className={s.slotEnvironmental}>{environmental}</div>}
+    </aside>
 
-    {environmental}
-    <ForecastAccuracy accuracy={beach.accuracy} hidePercent={false} showOverallPercent />
-    {alertSignup}
-    {nearby.length > 0 && <section className={s.nearbySection}><h3>Nearby beaches</h3><ul className={s.beaches}>{nearby.map((neighbor) => <li key={neighbor.code}><button onClick={() => onSelect(neighbor.code)}><span className={s.neighborInfo}><span className={s.beachName}>{neighbor.name}</span><span className={s.neighborMeta}>{(3958.8 * 2 * Math.asin(Math.sqrt(Math.min(1, distanceScore(beach, neighbor))))).toFixed(1)} mi away · {neighbor.probability < beach.probability ? "Lower" : neighbor.probability > beach.probability ? "Higher" : "Same"} predicted risk</span></span><span className={`${s.band} ${s.listReading} ${bandClass(neighbor.status)}`}><span>{STATUS_BAND[neighbor.status].short} risk</span></span><ArrowRight size={16} aria-hidden="true" /></button></li>)}</ul></section>}
+    {/* Full width under both columns, split in half: accuracy beside the
+        nearby beaches. */}
+    <div className={s.detailRow}>
+    <div className={s.slotAccuracy}><ForecastAccuracy accuracy={beach.accuracy} hidePercent={false} showOverallPercent /></div>
+    {nearby.length > 0 && <section className={`${s.nearbySection} ${s.slotNearby}`}><h3>Nearby beaches</h3><ul className={s.beaches}>{nearby.map((neighbor) => <li key={neighbor.code}><button onClick={() => onSelect(neighbor.code)}><span className={s.neighborInfo}><span className={s.beachName}>{neighbor.name}</span><span className={s.neighborMeta}>{(3958.8 * 2 * Math.asin(Math.sqrt(Math.min(1, distanceScore(beach, neighbor))))).toFixed(1)} mi away · {neighbor.probability < beach.probability ? "Lower" : neighbor.probability > beach.probability ? "Higher" : "Same"} predicted risk</span></span><span className={`${s.band} ${s.listReading} ${bandClass(neighbor.status)}`}><span>{STATUS_BAND[neighbor.status].short} risk</span></span><ArrowRight size={16} aria-hidden="true" /></button></li>)}</ul></section>}
+    </div>
   </div>;
 }

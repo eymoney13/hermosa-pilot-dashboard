@@ -221,7 +221,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
     <main className={s.root}>
       <TrustWelcome />
 
-      <header className={`${s.header} ${splitLanding ? s.headerWide : ""}`}>
+      <header className={`${s.header} ${splitLanding ? s.headerWide : ""} ${inDetail ? s.headerFull : ""}`}>
         {/* The homepage header carries the short name; the sub-pages keep the
             Project Neptune wordmark. */}
         <a href="https://projectneptune.co" aria-label="Neptune home" className={s.brand}><NeptuneMark className={s.brandMark} /><span>NEPTUNE</span></a>
@@ -284,9 +284,10 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
           <SandboxProOffer compact promoReady={promoReady} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} ctaLocation={proMoment ?? "california_bottom"} pageContext={view} />
         </div>
       )}
-      <div className={s.content}>
+      <div className={`${s.content} ${inDetail ? s.contentWide : ""}`}>
         {accountState?.kind === "lapsed" && accountState.endedAt && <ProLapsedNotice endedAt={accountState.endedAt} promo={accountState.promo} onInterest={() => setProMoment("lapsed_notice")} properties={{ page_context: active ? "beach_page" : view, ...(active ? beachProperties(active, "southbay") : {}) }} />}
-        {splitLanding ? null : (view === "map" || view === "list") ? (
+        {/* Not on a beach page: there the beach itself is the heading. */}
+        {splitLanding || inDetail ? null : (view === "map" || view === "list") ? (
           <section className={s.mapIntroduction} aria-label="Beach water quality forecast">
             <h1>Beach water quality.<br /><span>Predicted like the weather.</span></h1>
             <p className={s.mapDescription}>Find your beach. Read the risk. Make your next beach day more informed.</p>
@@ -345,7 +346,11 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
             <div ref={beachNavigation} className={s.beachNavigation}>
               <BeachNeighborNav beach={currentPlace ?? active} beaches={navPlaces} onSelect={openPlace} />
             </div>
-            <h2 ref={heading} tabIndex={-1} className={s.beachHeading}>{active.name}</h2>
+            {/* The name, then the county. */}
+            <div className={s.beachTitleRow}>
+              <h2 ref={heading} tabIndex={-1} className={s.beachHeading}>{active.name}</h2>
+            </div>
+            {countyOf.get(active.code) && <p className={s.beachSub}>{countyOf.get(active.code)}, California</p>}
             <SandboxBeachDetail key={active.code} beach={active} beaches={beaches} onSelect={openBeach} onProMoment={() => setProMoment("beach_forecast_lock")} advisory={activeAdvisory} alertSignup={alertSignup} />
           </>
         ) : beaches.length === 0 ? (
@@ -364,7 +369,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
           </section>
         )}
         {!inDetail && view !== "map" && alertSignup}
-        {!entitled && !activeOutlookStation && !splitLanding && <SandboxProOffer promoReady={promoReady} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} ctaLocation={proMoment ?? "california_bottom"} pageContext={active ? "beach_page" : view} beach={active} />}
+        {!entitled && !activeOutlookStation && !splitLanding && <SandboxProOffer promoReady={promoReady} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} ctaLocation={proMoment ?? "california_bottom"} pageContext={active ? "beach_page" : view} beach={active} compact={inDetail} />}
         {!inDetail && view === "map" && !splitLanding && alertSignup && <div className={s.guideAlert}>{alertSignup}</div>}
         {/* List and map only. Inside a beach card the reader is looking at one
             beach, and a list of every beach they follow is a different job; on

@@ -594,3 +594,85 @@
 .mapExpand:hover { background: #f9fafb; }
 .mapExpanded { position: fixed; inset: 0; z-index: 5000; border-radius: 0; }
 .mapExpanded > div:first-child { height: 100%; }
+
+/* Beach page on a wide screen: the same 1440px frame as the homepage, and the
+   beach laid out in two columns so the reading, the next days, what drives
+   it, accuracy and nearby beaches are mostly on the first screen. */
+.headerFull { max-width: 1440px; }
+@media (min-width: 1100px) {
+  .contentWide { max-width: 1440px; }
+  .contentWide .beachHeading { margin: 8px 0 16px; }
+  .contentWide .beachNav { padding: 6px 0; }
+  .contentWide .beachNavigation { margin-top: 8px; }
+  .contentWide .predictionHero { padding: 22px 26px; }
+  .contentWide .heroReading { margin: 14px 0 10px; }
+  .contentWide .predictionNote { margin-top: 16px; }
+  .contentWide .futureSection { padding-top: 14px; }
+  .contentWide .futureDay { padding: 14px 16px; }
+  .detail { max-width: none; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr); gap: 0 36px; align-items: start; padding-bottom: 32px; }
+  .detailMain, .detailSide { min-width: 0; }
+  .detailSide { display: grid; gap: 20px; }
+  .detailSide > * { margin-top: 0; }
+}
+
+/* Below the two-column width the beach page is one column again, in its
+   original order: reading, next days, what is driving it, outlook, accuracy,
+   alerts, nearby beaches. The column wrappers step aside (display: contents)
+   so the slots can be ordered across them. */
+@media (max-width: 1099px) {
+  .detail { display: flex; flex-direction: column; }
+  .detailMain, .detailSide, .detailRow { display: contents; }
+  .detail .predictionHero { order: 1; }
+  .detail .futureSection { order: 2; }
+  .slotWhy { order: 3; }
+  .slotAlert { order: 4; }
+  .slotEnvironmental { order: 5; }
+  .slotAccuracy { order: 6; }
+  .detail .slotNearby { order: 7; }
+}
+
+/* The beach page's email-alert button: a small pill under the latest lab
+   result, not a full-width banner. */
+.slotAlert > section { padding: 0; margin: 0; border: 0; }
+.slotAlert > section > button:first-child { display: inline-flex; align-items: center; gap: 8px; width: auto; min-height: 38px; padding: 8px 16px 8px 14px; border: 1px solid #2c8487; border-radius: 999px; background: #fff; color: #246f72; font-size: 13px; font-weight: 600; box-shadow: none; filter: none; transition: background .15s, color .15s; }
+/* A bell, drawn with a mask so it takes the button's text colour. */
+.slotAlert > section > button:first-child::before { content: ""; width: 15px; height: 15px; flex-shrink: 0; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/%3E%3Cpath d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/%3E%3Cpath d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/%3E%3C/svg%3E") center / contain no-repeat; }
+.slotAlert > section > button:first-child:hover { transform: none; box-shadow: none; filter: none; background: #2c8487; color: #fff; }
+.slotAlert > section > button:first-child:active { transform: none; box-shadow: none; }
+
+/* Beach page colour and depth: the homepage's grey ground, white cards for
+   each panel, and today's risk colour (--tone, set on .detail) as the accent. */
+.root:has(.contentWide) { background: #f1f3f2; }
+.root:has(.contentWide) .beachNav { background: #f1f3f2; }
+.beachTitleRow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.beachTitleRow .beachHeading { margin-bottom: 0; }
+.beachSub { margin: 4px 0 18px; font-size: 14px; color: var(--muted); }
+.slotAccuracy, .slotNearby, .slotEnvironmental { background: #fff; border: 1px solid #e3e9e6; border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 2px rgba(23,58,60,.05); }
+.slotNearby h3 { font-size: 16px; font-weight: 650; }
+.slotNearby .beaches { margin-top: 10px; border-top: 0; }
+.slotNearby .beaches li:last-child { border-bottom: 0; }
+.detail .futureLocked { background: #fff; }
+.slotAlert { padding: 2px 0; }
+@media (min-width: 1100px) {
+  .detailRow { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; margin-top: 20px; }
+  .detailRow > .slotNearby { margin-top: 0; }
+  .detailSide { gap: 14px; }
+}
+@media (max-width: 1099px) {
+  .detail { gap: 14px; }
+}
+/* The explanation panel brings its own top rule and spacing; inside a card
+   the card edge does that job. */
+.slotWhy > :first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+/* The accuracy panel has its own outline; inside the card that would be a
+   box in a box, so the card supplies the edge and the panel goes flat. */
+.slotAccuracy { padding: 6px 8px; }
+.slotAccuracy > div { border: 0; }
+
+/* Top contributing factors and the latest lab sample sit straight on the
+   page, in black. The Raises/Lowers risk tags keep their own colours. */
+.slotWhy :global(:is(.text-gray-400, .text-gray-500, .text-gray-600, .text-gray-700, .text-gray-900)) { color: #111; }
+
+/* Beach pages use the homepage's flat Pro comparison; give it the same
+   breathing room above it that the homepage's map row does. */
+.contentWide > :global(#sandbox-pro) { margin-top: 36px; margin-bottom: 40px; }
