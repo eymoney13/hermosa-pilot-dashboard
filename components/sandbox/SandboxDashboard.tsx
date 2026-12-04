@@ -21,6 +21,7 @@ import SandboxMenu from "./SandboxMenu";
 import CaliforniaAlertSignup, { type CaliforniaAlertSignupHandle } from "@/components/CaliforniaAlertSignup";
 import SandboxYourNeptune from "./SandboxYourNeptune";
 import NearbyBeaches from "./NearbyBeaches";
+import { advisoryForCounty } from "@/lib/advisories";
 import NearestBeachCard from "./NearestBeachCard";
 import { useBeachOrigin } from "./useBeachOrigin";
 import BeachSearch from "./BeachSearch";
@@ -39,7 +40,6 @@ const NO_PINS: OutlookPin[] = [];
 const NO_TICKER: TickerItem[] = [];
 
 const ORANGE_COUNTY_STATIONS = ["OSB04", "0", "BNB05", "DSB4Z"];
-const ORANGE_COUNTY_ADVISORY = { label: "OC Beach Info", href: "https://ocbeachinfo.com/" };
 
 export default function SandboxDashboard({ beaches, predictionDate, fallbackCenter, listTopStations, entitled, alertsEnabled, checkoutReady, promoReady = false, openForecast = false, signedIn = entitled, accountState, account, faq, news, newsEnabled, advisory, outlooks = null, tickerItems = NO_TICKER }: {
   beaches: BeachData[];
@@ -98,7 +98,6 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   const heading = useRef<HTMLHeadingElement>(null);
   const beachNavigation = useRef<HTMLDivElement>(null);
   const active = beaches.find((beach) => beach.code === selected);
-  const activeAdvisory = (active && (ORANGE_COUNTY_STATIONS.includes(active.code) || outlookIndex.counties.get(active.code) === "Orange")) || activeOutlookSite?.county === "Orange" ? ORANGE_COUNTY_ADVISORY : advisory;
   const ordered = [...beaches].sort((a, b) => b.latitude - a.latitude || a.name.localeCompare(b.name));
   const countyStations: [string, string[]][] = [
     ["Los Angeles County", ["DPH 002B", "DHS103", "DHS104", "SMB-3-5", "SMB-3-6", "DPH 122", "SMB-2-10", "SMB-2-11", "SMB-2-13", "DHS112B", "DHS113", "DHS114", "DHS115", "DHS116", "SMB-7-9"]],
@@ -114,6 +113,10 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   // their registry county; see groupByCounty.
   const countyGroups = groupByCounty(ordered, countyStations, outlookIndex.counties);
   const countyOf = new globalThis.Map(countyGroups.flatMap((group) => group.county === "Other beaches" ? [] : group.beaches.map((beach) => [beach.code, group.county] as const)));
+  // The official advisory for the beach on screen: its county's environmental
+  // health agency (lib/advisories.ts), or the state page if the county is
+  // unknown.
+  const activeAdvisory = active ? advisoryForCounty(countyOf.get(active.code)) : activeOutlookSite ? advisoryForCounty(activeOutlookSite.county) : advisory;
   const focusHeading = () => requestAnimationFrame(() => {
     heading.current?.focus({ preventScroll: true });
     (beachNavigation.current ?? heading.current)?.scrollIntoView({ block: "start" });
@@ -379,7 +382,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
         )}
       </div>
       <div className={s.faq}>{faq}</div>
-      <footer className={s.footer}><p>Know what you’re getting into. Enjoy the ocean.</p><small>Forecasts are estimates based on environmental data. For official beach advisories, consult <a href={activeAdvisory.href} target="_blank" rel="noopener noreferrer">{activeAdvisory.label}</a>.</small><SandboxSupportLinks /></footer>
+      <footer className={s.footer}><p>Know what you’re getting into. Enjoy the ocean.</p><small>Forecasts are estimates based on environmental data. For official beach advisories, check your local or state public health agency.</small><SandboxSupportLinks /></footer>
     </main>
   );
 }

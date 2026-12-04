@@ -16,7 +16,7 @@ export function EditorialShell({ children }: { children: ReactNode }) {
         <SandboxMenu />
       </header>
       <main id="editorial-content" className={s.main}>{children}</main>
-      <footer className={s.footer}><Link href="/california"><ArrowLeft size={16} aria-hidden="true" />Back to Water Quality</Link><span className={s.footerEnd}><InstagramLink /><span>Neptune / California</span></span></footer>
+      <footer className={s.footer}><p className={s.footerNote}>Forecasts are estimates based on environmental data. For official beach advisories, check your local or state public health agency.</p><Link href="/california"><ArrowLeft size={16} aria-hidden="true" />Back to Water Quality</Link><span className={s.footerEnd}><InstagramLink /><span>Neptune / California</span></span></footer>
     </div>
   );
 }

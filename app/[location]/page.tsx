@@ -31,7 +31,7 @@ export const dynamic = "force-dynamic";
 // via LocationConfig.advisory.
 const DEFAULT_ADVISORY = {
   label: "LA County Department of Public Health",
-  href: "http://publichealth.lacounty.gov/phcommon/public/media/mediapubOdisplay.cfm",
+  href: "https://publichealth.lacounty.gov/beach/",
 };
 
 export function generateStaticParams() {
@@ -275,17 +275,7 @@ export default async function LocationPage({
       <footer className="w-full py-10">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 text-xs text-gray-400 sm:flex-row sm:items-center sm:justify-between sm:px-10">
           <p>
-          Forecasts are estimates based on environmental data. For official
-          beach advisories, consult{" "}
-          <a
-            href={(config.advisory ?? DEFAULT_ADVISORY).href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline hover:text-gray-600"
-          >
-            {(config.advisory ?? DEFAULT_ADVISORY).label}
-          </a>
-          .
+          Forecasts are estimates based on environmental data. For official beach advisories, check your local or state public health agency.
           </p>
           <InstagramLink className="shrink-0 text-sm text-gray-500 hover:text-[#2C8487]" />
         </div>
