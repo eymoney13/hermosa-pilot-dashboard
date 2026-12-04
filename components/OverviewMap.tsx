@@ -775,6 +775,8 @@ export default function OverviewMap({
   tapHint?: boolean;
   /** Called with the reader's precise location after they press the locate button. */
   onLocated?: (latitude: number, longitude: number) => void;
+  /** Touch screens: one finger scrolls the page, two fingers move the map. */
+  cooperativeGestures?: boolean;
   /** Water Quality Outlook beaches. Empty unless the outlooks flag is on. */
   outlookPins?: OutlookPin[];
   onSelectOutlook?: (siteId: string, code: string) => void;
