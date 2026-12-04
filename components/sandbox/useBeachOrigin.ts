@@ -41,6 +41,27 @@ export function useBeachOrigin(fallbackCenter: [number, number]): BeachOrigin {
     return () => controller.abort();
   }, []);
 
+  // A reader who has already let this site use their location gets the blue
+  // dot and the nearby list straight away, without pressing anything. Only
+  // when permission is already "granted": asking on page load would throw a
+  // permission prompt at every first-time visitor, which browsers discourage
+  // and some block outright. Everyone else still has the Center on me button.
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation || !navigator.permissions?.query) return;
+    let cancelled = false;
+    navigator.permissions.query({ name: "geolocation" as PermissionName })
+      .then((status) => {
+        if (cancelled || status.state !== "granted") return;
+        navigator.geolocation.getCurrentPosition(
+          (position) => { if (!cancelled) setOrigin({ latitude: position.coords.latitude, longitude: position.coords.longitude, source: "device" }); },
+          () => {},
+          { timeout: 10000, maximumAge: 300000 },
+        );
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
   const locate = useCallback(() => {
     posthog.capture("nearby_beaches_locate_clicked", { board_location: "California" });
     if (!navigator.geolocation) { setError("Location is unavailable in this browser."); return; }
