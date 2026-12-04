@@ -17,7 +17,6 @@ import BeachNeighborNav from "@/components/BeachNeighborNav";
 import SandboxBeachDetail, { bandClass } from "./SandboxBeachDetail";
 import SandboxProOffer from "./SandboxProOffer";
 import TrustWelcome from "./TrustWelcome";
-import ForecastComparison from "./ForecastComparison";
 import SandboxMenu from "./SandboxMenu";
 import CaliforniaAlertSignup, { type CaliforniaAlertSignupHandle } from "@/components/CaliforniaAlertSignup";
 import SandboxYourNeptune from "./SandboxYourNeptune";
@@ -335,7 +334,6 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
         {!inDetail && view !== "map" && alertSignup}
         {!entitled && !activeOutlookStation && !splitLanding && <SandboxProOffer promoReady={promoReady} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} ctaLocation={proMoment ?? "california_bottom"} pageContext={active ? "beach_page" : view} beach={active} />}
         {!inDetail && view === "map" && !splitLanding && alertSignup && <div className={s.guideAlert}>{alertSignup}</div>}
-        {!inDetail && (view === "map" || view === "list") && <div id="behind-the-forecast"><ForecastComparison /></div>}
         {/* List and map only. Inside a beach card the reader is looking at one
             beach, and a list of every beach they follow is a different job; on
             News it has nothing to do with what is on screen. */}
