@@ -168,3 +168,22 @@ check("Only city, county and state sites count; news articles are ignored", () =
   assert.equal(spills.isOfficialSource("https://notgov.com/x"), false);
   assert.equal(spills.isOfficialSource("https://gov.example.com/x"), false);
 });
+
+check("An official beach closure counts even when the text never says 'sewage'", () => {
+  const malibuCity = item(
+    "BEACHES CLOSED FROM EL MATADOR NORTH TO ENTIRE VENTURA COUNTY DUE ...",
+    "... beach or call the beach advisory hotline at 800-525-5662. For Ventura County beach water quality information, visit https://rma.venturacounty.gov ...",
+    "2026-12-04T10:31:57Z", "https://www.malibucity.org/CivicAlerts.aspx?AID=2194");
+  const r = classifyNewsItem(malibuCity);
+  assert.equal(r.kind, "spill");
+  assert.ok(r.places.includes("el-matador"));
+  assert.equal(spillImpacts(activeSpills([r]), [surfrider])["DPH 002B"].tier, "nearby");
+  // Not the water: a road or parking closure on an official site is ignored.
+  for (const t of ["Pacific Coast Highway closed near Zuma for repairs", "Hermosa Beach pier parking lot closure this weekend", "Manhattan Beach Strand closed for construction"]) {
+    assert.equal(classifyNewsItem(item(t, "", "2026-12-04T10:00:00Z", "https://www.malibucity.org/x")), null, t);
+  }
+  // A water closure that also mentions the pier still counts.
+  assert.ok(classifyNewsItem(item("Ocean water closure at Hermosa Beach", "Avoid water contact within 100 yards of the pier.", "2026-12-04T10:00:00Z", "https://www.hermosabeach.gov/x")));
+  // The same closure wording from a news site still does not count.
+  assert.equal(classifyNewsItem({ ...malibuCity, url: "https://ktla.com/x" }), null);
+});
