@@ -230,3 +230,5 @@
 .headerAccount > a:hover { background: #edf5f3; color: #173a3c; text-decoration: none; }
 .headerAccount a:focus-visible { outline: 3px solid #368a8c; outline-offset: 4px; }
 @media (max-width: 600px) { .headerAccount > a { padding: 0 10px; } }
+/* The forecast disclaimer, on its own line above the footer links. */
+.footerNote { flex-basis: 100%; margin: 0; line-height: 1.7; }

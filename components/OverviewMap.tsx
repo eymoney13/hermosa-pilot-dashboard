@@ -37,10 +37,10 @@ function textColorFor(status: BeachData["status"]) {
 // label placement below has one box to avoid rather than one per beach.
 const BAND_DOT: [number, number] = [64, 22];
 const PLAIN_DOT: [number, number] = [20, 20];
-// The "ring" style: a small solid dot in the band colour (thin white edge so
-// it reads on the basemap), no word. Small enough that the outlook rings beside
-// it stay visible.
-const RING_DOT: [number, number] = [18, 18];
+// The "ring" style: a solid dot in the band colour (thin white edge so it
+// reads on the basemap) holding today's risk percentage. Sized to fit "100%"
+// and no bigger, so the outlook rings beside it stay visible.
+const RING_DOT: [number, number] = [32, 32];
 
 export type MarkerStyle = "band" | "ring";
 
@@ -50,6 +50,9 @@ function dotIcon(beach: BeachData, binaryVerdict: boolean, markerStyle: MarkerSt
   const bg = colorFor(status);
   if (!verdict && markerStyle === "ring") {
     const [w, h] = RING_DOT;
+    // Same rounding as the beach page's headline figure, so the two agree.
+    const pct = Math.round(Math.max(0, Math.min(1, beach.probability)) * 100);
+    const fg = textColorFor(status);
     return L.divIcon({
       // Inline styles, like outlookIcon: they travel with the marker and don't
       // depend on the shared global stylesheet being current.
@@ -59,8 +62,11 @@ function dotIcon(beach: BeachData, binaryVerdict: boolean, markerStyle: MarkerSt
         `<div class="${styles.pulseWrap}">` +
         `<span class="${styles.halo}" style="background:${bg}"></span>` +
         `<div class="nb-overview-ring ${styles.dot}" style="box-sizing:border-box;width:${w}px;height:${h}px;` +
-        `border-radius:9999px;border:2px solid #ffffff;background:${bg};` +
-        `box-shadow:0 1px 3px rgba(0,0,0,0.3);cursor:pointer"></div></div>`,
+        `border-radius:9999px;border:2px solid #ffffff;background:${bg};color:${fg};` +
+        `display:flex;align-items:center;justify-content:center;` +
+        `font-size:${pct >= 100 ? 9.5 : 11}px;font-weight:700;line-height:1;letter-spacing:-0.03em;` +
+        `font-variant-numeric:tabular-nums;` +
+        `box-shadow:0 1px 3px rgba(0,0,0,0.3);cursor:pointer">${pct}%</div></div>`,
       className: "nb-overview-icon",
       iconSize: [w, h],
       iconAnchor: [w / 2, h / 2],
@@ -640,12 +646,14 @@ function TapHint({ beaches, onDismiss }: { beaches: BeachData[]; onDismiss: () =
   );
 }
 
-function NearbyLocation({ beaches, extras = NO_POINTS }: { beaches: MapPoint[]; extras?: MapPoint[] }) {
+function NearbyLocation({ beaches, extras = NO_POINTS, onLocated }: { beaches: MapPoint[]; extras?: MapPoint[]; onLocated?: (latitude: number, longitude: number) => void }) {
   const map = useMap();
   const interacted = useRef(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const focus = useCallback((latitude: number, longitude: number) => {
+  // includeSelf: also keep the reader's own position in view (the Center on
+  // me button). Not for the approximate IP location, which can be miles off.
+  const focus = useCallback((latitude: number, longitude: number, includeSelf = false) => {
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return false;
     const closest = (list: MapPoint[], n: number) => list.filter(b => Number.isFinite(b.latitude) && Number.isFinite(b.longitude))
       .map(b => ({ beach: b, distance: map.distance([latitude, longitude], [b.latitude, b.longitude]) }))
@@ -655,7 +663,9 @@ function NearbyLocation({ beaches, extras = NO_POINTS }: { beaches: MapPoint[]; 
     const nearest = [...closest(beaches, 3), ...closest(extras, 2).filter(x => x.distance <= 300000)]
       .sort((a, b) => a.distance - b.distance);
     if (!nearest.length || nearest[0].distance > 300000) return false;
-    map.fitBounds(L.latLngBounds(nearest.map(({ beach }) => [beach.latitude, beach.longitude] as [number, number])), { padding: [56, 56], maxZoom: 14 });
+    const points = nearest.map(({ beach }) => [beach.latitude, beach.longitude] as [number, number]);
+    if (includeSelf) points.push([latitude, longitude]);
+    map.fitBounds(L.latLngBounds(points), { padding: [56, 56], maxZoom: 14 });
     return true;
   }, [beaches, extras, map]);
   useEffect(() => {
@@ -684,13 +694,148 @@ function NearbyLocation({ beaches, extras = NO_POINTS }: { beaches: MapPoint[]; 
     setBusy(true);
     navigator.geolocation.getCurrentPosition(position => {
       setBusy(false);
-      setMessage(focus(position.coords.latitude, position.coords.longitude) ? "Showing your closest monitored beaches." : "No monitored beaches nearby. Browse the California map.");
+      onLocated?.(position.coords.latitude, position.coords.longitude);
+      setMessage(focus(position.coords.latitude, position.coords.longitude, true) ? "Showing your closest monitored beaches." : "No monitored beaches nearby. Browse the California map.");
     }, () => { setBusy(false); setMessage("Couldn’t access your location. You can browse the map manually."); }, { timeout: 10000, maximumAge: 300000 });
   };
   return <div className="absolute right-3 top-3 z-[1000]" onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}>
-    <button type="button" disabled={busy} onClick={locate} aria-label={busy ? "Finding your location" : "Use my location"} aria-busy={busy} className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-60">{busy ? <LoaderCircle size={22} className="animate-spin" aria-hidden="true" /> : <LocateFixed size={22} aria-hidden="true" />}</button>
+    <button type="button" disabled={busy} onClick={locate} aria-label={busy ? "Finding your location" : "Center on me"} title="Center on me" aria-busy={busy} className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-60">{busy ? <LoaderCircle size={22} className="animate-spin" aria-hidden="true" /> : <LocateFixed size={22} aria-hidden="true" />}</button>
     {message && <p role="status" className="sr-only">{message}</p>}
   </div>;
+}
+
+/**
+ * Two-finger map, one-finger page. On a touch screen a map that fills the
+ * screen otherwise swallows every swipe, and the reader cannot scroll past it.
+ * With dragging off, Leaflet drops its .leaflet-touch-drag class, so the
+ * container's touch-action becomes "pan-x pan-y": one finger scrolls the
+ * page, while a two-finger gesture still reaches Leaflet's pinch handler,
+ * which pans and zooms together. A one-finger swipe over the map shows a hint
+ * instead. Taps still reach the markers; a tap is not a drag. Touch screens
+ * only: a mouse keeps normal dragging.
+ */
+function CooperativeGestures() {
+  const map = useMap();
+  const [hint, setHint] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia("(pointer: coarse)").matches) return;
+    map.dragging.disable();
+    const container = map.getContainer();
+    let start: { x: number; y: number } | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onStart = (event: TouchEvent) => {
+      start = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
+      if (event.touches.length > 1) setHint(false);
+    };
+    const onMove = (event: TouchEvent) => {
+      if (!start || event.touches.length !== 1) return;
+      const dx = event.touches[0].clientX - start.x;
+      const dy = event.touches[0].clientY - start.y;
+      if (dx * dx + dy * dy < 100) return;
+      start = null;
+      setHint(true);
+      clearTimeout(timer);
+      timer = setTimeout(() => setHint(false), 1400);
+    };
+    container.addEventListener("touchstart", onStart, { passive: true });
+    container.addEventListener("touchmove", onMove, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      container.removeEventListener("touchstart", onStart);
+      container.removeEventListener("touchmove", onMove);
+      map.dragging.enable();
+    };
+  }, [map]);
+  return (
+    <div className={`${styles.gestureHint} ${hint ? styles.gestureHintShown : ""}`} aria-hidden="true">
+      <span>Use two fingers to move the map</span>
+    </div>
+  );
+}
+
+/**
+ * Trackpad pinch zooms the map on desktop. Browsers report a pinch as a wheel
+ * event with ctrlKey set (Ctrl + mouse wheel looks the same), so only those
+ * are taken, and their default (zooming the whole page) is stopped. A plain
+ * two-finger scroll is left alone and still scrolls the page, which is why
+ * Leaflet's own scrollWheelZoom stays off. A pinch fires many small events;
+ * they are summed and applied one zoom level at a time around the pointer.
+ */
+function TrackpadPinchZoom() {
+  const map = useMap();
+  useEffect(() => {
+    const container = map.getContainer();
+    let pending = 0;
+    let last = 0;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      pending += event.deltaY;
+      const now = performance.now();
+      if (Math.abs(pending) < 24 || now - last < 140) return;
+      const step = pending > 0 ? -1 : 1;
+      pending = 0;
+      last = now;
+      map.setZoomAround(map.mouseEventToContainerPoint(event as unknown as MouseEvent), map.getZoom() + step);
+    };
+    container.addEventListener("wheel", onWheel, { passive: false });
+    return () => container.removeEventListener("wheel", onWheel);
+  }, [map]);
+  return null;
+}
+
+// The reader's own position: a blue dot with a soft halo, the convention
+// every maps app uses. Not interactive, so it never steals a tap on a beach.
+const USER_LOCATION_ICON = L.divIcon({
+  html:
+    '<div style="position:relative;width:22px;height:22px">' +
+    '<span style="position:absolute;inset:0;border-radius:9999px;background:rgba(37,99,235,0.18)"></span>' +
+    '<span style="position:absolute;left:5px;top:5px;width:12px;height:12px;border-radius:9999px;' +
+    'background:#2563eb;border:2px solid #ffffff;box-sizing:border-box;box-shadow:0 1px 3px rgba(0,0,0,0.35)"></span>' +
+    "</div>",
+  className: "nb-user-location",
+  iconSize: [22, 22],
+  iconAnchor: [11, 11],
+});
+
+/**
+ * The blue dot, drawn above the beach markers so it is never buried in a
+ * cluster (it is not interactive, so taps pass through to the beach beneath).
+ * When the position first arrives or changes, the map frames the reader and
+ * their three nearest beaches, the same view the locate button gives.
+ */
+function UserLocation({ position, beaches }: { position: [number, number]; beaches: MapPoint[] }) {
+  const map = useMap();
+  const [latitude, longitude] = position;
+  useEffect(() => {
+    const nearest = beaches
+      .filter((b) => Number.isFinite(b.latitude) && Number.isFinite(b.longitude))
+      .map((b) => ({ b, d: map.distance([latitude, longitude], [b.latitude, b.longitude]) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 3)
+      .filter((x) => x.d <= 300000);
+    const points: [number, number][] = [[latitude, longitude], ...nearest.map(({ b }) => [b.latitude, b.longitude] as [number, number])];
+    map.fitBounds(L.latLngBounds(points), { padding: [56, 56], maxZoom: 14 });
+    // Re-frame only when the position itself changes, not when the beach
+    // list re-renders.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, latitude, longitude]);
+  return <Marker position={position} icon={USER_LOCATION_ICON} interactive={false} keyboard={false} zIndexOffset={1000} />;
+}
+
+/**
+ * Leaflet only re-measures on window resize. When the container changes size
+ * on its own (the homepage's Expand map), tell it, or the tiles stop short.
+ */
+function TrackContainerSize() {
+  const map = useMap();
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
 }
 
 export default function OverviewMap({
@@ -704,6 +849,10 @@ export default function OverviewMap({
   onSelectOutlook,
   markerStyle = "band",
   tapHint = false,
+  onLocated,
+  cooperativeGestures = false,
+  trackpadPinchZoom = false,
+  userLocation = null,
 }: {
   beaches: BeachData[];
   fallbackCenter: [number, number];
@@ -715,6 +864,14 @@ export default function OverviewMap({
   markerStyle?: MarkerStyle;
   /** Show the one-time "tap a beach" tip until the reader taps or closes it. */
   tapHint?: boolean;
+  /** Called with the reader's precise location after they press the locate button. */
+  onLocated?: (latitude: number, longitude: number) => void;
+  /** Touch screens: one finger scrolls the page, two fingers move the map. */
+  cooperativeGestures?: boolean;
+  /** Desktop: a trackpad pinch zooms the map; a plain two-finger scroll still scrolls the page. */
+  trackpadPinchZoom?: boolean;
+  /** The reader's precise position, shown as a blue dot. null hides it. */
+  userLocation?: [number, number] | null;
   /** Water Quality Outlook beaches. Empty unless the outlooks flag is on. */
   outlookPins?: OutlookPin[];
   onSelectOutlook?: (siteId: string, code: string) => void;
@@ -752,7 +909,11 @@ export default function OverviewMap({
       <FitAll beaches={points} />
       <MapInteractionAnalytics />
       {hintOpen && beaches.length > 0 && <TapHint beaches={beaches} onDismiss={() => dismissHint("close")} />}
-      {locateNearby && <NearbyLocation beaches={beaches} extras={outlookPins} />}
+      {locateNearby && <NearbyLocation beaches={beaches} extras={outlookPins} onLocated={onLocated} />}
+      {cooperativeGestures && <CooperativeGestures />}
+      <TrackContainerSize />
+      {trackpadPinchZoom && <TrackpadPinchZoom />}
+      {userLocation && <UserLocation position={userLocation} beaches={beaches} />}
       {/* Outlooks first and pushed down the stack: forecasts stay on top. */}
       {outlookPins.map((p) => (
         <Marker
@@ -772,9 +933,9 @@ export default function OverviewMap({
           icon={dotIcon(b, binaryVerdict, markerStyle)}
           eventHandlers={{ click: () => { dismissHint("beach_tap"); onSelect(b.code); } }}
           keyboard
-          // The ring carries no word, so the risk band goes in the title for
-          // hover and screen readers.
-          title={markerStyle === "ring" && !binaryVerdict ? `${b.name}: ${STATUS_BAND[b.status].short} risk` : b.name}
+          // The ring carries only the number, so the risk band goes in the
+          // title for hover and screen readers.
+          title={markerStyle === "ring" && !binaryVerdict ? `${b.name}: ${Math.round(Math.max(0, Math.min(1, b.probability)) * 100)}%, ${STATUS_BAND[b.status].short} risk` : b.name}
         />
       ))}
       {/* Labels are a separate layer so they can be positioned around the dots

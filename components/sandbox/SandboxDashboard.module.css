@@ -491,3 +491,223 @@
 .overview:has(.mapRequest):has(+ :global(#sandbox-pro)) { padding-bottom: 0; }
 .overview:has(+ :global(#sandbox-pro)) .mapRequest { padding-bottom: 12px; }
 .overview:has(.mapRequest) + :global(#sandbox-pro) { margin-top: 0; }
+
+/* Landing layout: a sidebar of white cards beside a map that fills the rest of
+   the width, on a light grey page. Map view only, before a beach is opened. */
+.root:has(.split) { background: #f1f3f2; }
+.root:has(.split) .header { max-width: 1440px; }
+.split { max-width: 1440px; margin: 0 auto; padding: 24px 32px 0; display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); gap: 32px; align-items: stretch; }
+.sidebar { display: grid; align-content: start; gap: 16px; }
+.card { background: #fff; padding: 30px 30px 28px; box-shadow: 0 1px 2px rgba(23,58,60,.06), 0 1px 0 rgba(23,58,60,.04); }
+/* Same treatment as the live headline (.mapIntroduction h1), sized for the card. */
+.cardTitle { font-size: 34px; line-height: 1.03; font-weight: 650; letter-spacing: -.045em; }
+.cardTitle > span { color: #438d94; }
+.cardSubtitle { font-size: 18px; font-weight: 600; letter-spacing: -.015em; }
+.cardText { margin-top: 16px; font-size: 15px; line-height: 1.7; color: #2c3d3f; }
+.card .mapRequest { padding: 18px 0 0; }
+.card .guideAlert { padding: 12px 0 0; }
+.mapPanel { position: relative; overflow: hidden; isolation: isolate; background: #e4e9e7; box-shadow: 0 1px 2px rgba(23,58,60,.08); }
+/* The sidebar sets the row height and the map is cut to it, so the map's
+   bottom edge lines up with the Request your beach button. */
+.mapPanel > div:first-child { height: 100%; }
+.split + .content { padding-top: 8px; }
+@media (max-width: 900px) {
+  .split { grid-template-columns: 1fr; gap: 16px; padding: 4px 18px 24px; }
+  /* One column: the title, then the map, then the nearby list and the
+     request block. */
+  .sidebar { display: contents; }
+  .sidebarIntro { order: 1; }
+  .mapPanel { order: 2; position: relative; }
+  .sidebarNearby { order: 3; }
+  .sidebar > :last-child { order: 4; }
+  .mapPanel > div:first-child { height: clamp(320px, 60svh, 520px); }
+  .card { padding: 22px 20px; }
+  .cardTitle { font-size: clamp(27px, 6vw, 34px); }
+  .cardText { font-size: 14px; }
+}
+
+/* The nearby-beaches panel sits on the page itself, like the reference: the
+   list is the white surface, not a card around it. */
+.cardPlain { background: transparent; box-shadow: none; padding: 0; }
+.cardLead { margin-top: 10px; font-size: 15px; line-height: 1.55; color: #2c3d3f; max-width: 36ch; }
+@media (max-width: 900px) { .cardPlain { padding: 4px 2px 0; } .cardLead { font-size: 14px; } }
+
+/* Homepage header: the short Neptune name, a beach search, then the account
+   controls. */
+.header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+.headerWide { max-width: 1440px; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-family: var(--font-poppins), sans-serif; font-weight: 700; font-size: 20px; letter-spacing: .06em; color: #2c8487; }
+.brandMark { width: 30px; height: auto; color: #2c8487; flex-shrink: 0; }
+.headerSearch { display: flex; justify-content: flex-start; padding-left: 28px; min-width: 0; }
+@media (max-width: 640px) {
+  .header { grid-template-columns: auto auto; row-gap: 8px; padding-bottom: 10px; }
+  .headerSearch { grid-column: 1 / -1; grid-row: 2; padding-left: 0; }
+  .headerSearch > div { max-width: none; }
+  .brand { font-size: 17px; }
+  .brandMark { width: 26px; }
+}
+
+/* The request block sits on the page under the nearby list, no card. */
+.requestPlain { padding: 4px 2px 0; }
+.requestPlain .cardSubtitle { font-size: 16px; }
+.requestPlain .cardText { margin-top: 4px; font-size: 13.5px; line-height: 1.5; }
+.requestPlain .mapRequest { padding: 12px 0 0; }
+.requestPlain .mapRequest a { min-height: 40px; padding: 8px 14px; }
+.requestPlain .guideAlert { padding: 8px 0 0; }
+.requestPlain .guideAlert > section > button { min-height: 40px; padding: 8px 14px; font-size: 12.5px; }
+.cardPlain .cardTitle { font-size: 30px; }
+.cardPlain .cardLead { margin-top: 8px; font-size: 14px; }
+
+/* Under the split, same width and gutters, so the page reads as one flow. */
+.splitFollow { max-width: 1440px; margin: 0 auto; padding: 32px 32px 0; }
+.split + .content, .splitFollow + .content { padding-top: 8px; }
+@media (max-width: 900px) { .split { padding-bottom: 0; } .splitFollow { padding: 24px 18px 0; } }
+
+/* The nearby list sits straight under the title; the sidebar gap does the spacing. */
+.sidebarNearby > section { margin-top: 0; }
+
+/* Phones, landing view: the search floats on the top of the map beside the
+   map's own locate button, and the nearest beach card sits on its bottom. The
+   header drops its search row there, so everything moves up. */
+.mapSearch, .mapNearest { display: none; }
+@media (max-width: 900px) {
+  .headerWide .headerSearch { display: none; }
+  .mapPanel { border-radius: 18px; }
+  .mapPanel > div:first-child { height: clamp(440px, 70svh, 620px); }
+  .mapSearch { display: block; position: absolute; z-index: 1000; top: 12px; left: 12px; right: 68px; }
+  .mapSearch > div { max-width: none; }
+  .mapSearch input { background: #fff; border-color: #fff; box-shadow: 0 4px 14px -6px rgba(23,58,60,.35); }
+  .mapNearest { display: block; position: absolute; z-index: 1000; left: 12px; right: 12px; bottom: 12px; }
+  /* Pinch zooms on a phone; the +/- buttons would sit under the search. */
+  .mapPanel :global(.leaflet-control-zoom) { display: none; }
+  /* The card covers the bottom edge, so the credits move under the search. */
+  .mapPanel :global(.leaflet-bottom.leaflet-right) { top: 60px; bottom: auto; right: 60px; }
+  .mapPanel :global(.leaflet-control-attribution) { background: transparent; font-size: 10px; }
+}
+@media (max-width: 640px) {
+  .headerWide { padding-bottom: 6px; }
+}
+
+/* Expand map: a round button under the map's Center on me button (top 12px,
+   44px tall), and the full-screen state it toggles. */
+.mapExpand { position: absolute; z-index: 1000; top: 64px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #e5e7eb; border-radius: 9999px; background: #fff; color: #374151; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 1px 2px rgba(0,0,0,.06); }
+.mapExpand:hover { background: #f9fafb; }
+.mapExpanded { position: fixed; inset: 0; z-index: 5000; border-radius: 0; }
+.mapExpanded > div:first-child { height: 100%; }
+
+/* Beach page on a wide screen: the same 1440px frame as the homepage, and the
+   beach laid out in two columns so the reading, the next days, what drives
+   it, accuracy and nearby beaches are mostly on the first screen. */
+.headerFull { max-width: 1440px; }
+@media (min-width: 1100px) {
+  .contentWide { max-width: 1440px; }
+  .contentWide .beachHeading { margin: 8px 0 16px; }
+  .contentWide .beachNav { padding: 6px 0; }
+  .contentWide .beachNavigation { margin-top: 8px; }
+  .contentWide .predictionHero { padding: 22px 26px; }
+  .contentWide .heroReading { margin: 14px 0 10px; }
+  .contentWide .predictionNote { margin-top: 16px; }
+  .contentWide .futureSection { padding-top: 14px; }
+  .contentWide .futureDay { padding: 14px 16px; }
+  .detail { max-width: none; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr); gap: 0 36px; align-items: start; padding-bottom: 32px; }
+  .detailMain, .detailSide { min-width: 0; }
+  .detailSide { display: grid; gap: 20px; }
+  .detailSide > * { margin-top: 0; }
+}
+
+/* Below the two-column width the beach page is one column again, in its
+   original order: reading, next days, what is driving it, outlook, accuracy,
+   alerts, nearby beaches. The column wrappers step aside (display: contents)
+   so the slots can be ordered across them. */
+@media (max-width: 1099px) {
+  .detail { display: flex; flex-direction: column; }
+  .detailMain, .detailSide, .detailRow { display: contents; }
+  .detail .predictionHero { order: 1; }
+  .detail .futureSection { order: 2; }
+  .slotWhy { order: 3; }
+  .slotAlert { order: 4; }
+  .slotEnvironmental { order: 5; }
+  .slotAccuracy { order: 6; }
+  .detail .slotNearby { order: 7; }
+}
+
+/* The beach page's email-alert button: a small pill under the latest lab
+   result, not a full-width banner. */
+.slotAlert > section { padding: 0; margin: 0; border: 0; }
+.slotAlert > section > button:first-child { display: inline-flex; align-items: center; justify-content: center; text-align: center; width: auto; min-height: 38px; padding: 8px 18px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #edf9bd 0%, #dfeead 52%, #cadf95 100%); color: #12332c; font-size: 13px; font-weight: 650; box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -1px 0 rgba(18,51,44,.10); filter: none; transition: filter .15s; }
+.slotAlert > section > button:first-child:hover { transform: none; filter: brightness(.97); background: linear-gradient(180deg, #edf9bd 0%, #dfeead 52%, #cadf95 100%); color: #12332c; box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -1px 0 rgba(18,51,44,.10); }
+.slotAlert > section > button:first-child:active { transform: none; box-shadow: none; }
+
+/* Beach page colour and depth: the homepage's grey ground, white cards for
+   each panel, and today's risk colour (--tone, set on .detail) as the accent. */
+.root:has(.contentWide) { background: #f1f3f2; }
+.root:has(.contentWide) .beachNav { background: #f1f3f2; }
+.beachTitleRow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.beachTitleRow .beachHeading { margin-bottom: 0; }
+.beachSub { margin: 4px 0 18px; font-size: 14px; color: var(--muted); }
+.slotAccuracy, .slotNearby, .slotEnvironmental { background: #fff; border: 1px solid #e3e9e6; border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 2px rgba(23,58,60,.05); }
+.slotNearby h3 { font-size: 16px; font-weight: 650; }
+.slotNearby .beaches { margin-top: 10px; border-top: 0; }
+.slotNearby .beaches li:last-child { border-bottom: 0; }
+.detail .futureLocked { background: #fff; }
+.slotAlert { padding: 2px 0; }
+@media (min-width: 1100px) {
+  .detailRow { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; margin-top: 20px; }
+  .detailRow > .slotNearby { margin-top: 0; }
+  .detailSide { gap: 14px; }
+}
+@media (max-width: 1099px) {
+  .detail { gap: 14px; }
+}
+/* The explanation panel brings its own top rule and spacing; inside a card
+   the card edge does that job. */
+.slotWhy > :first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+/* The accuracy panel has its own outline; inside the card that would be a
+   box in a box, so the card supplies the edge and the panel goes flat. */
+.slotAccuracy { padding: 6px 8px; }
+.slotAccuracy > div { border: 0; }
+
+/* Top contributing factors and the latest lab sample sit straight on the
+   page, in black. The Raises/Lowers risk tags keep their own colours. */
+.slotWhy :global(:is(.text-gray-400, .text-gray-500, .text-gray-600, .text-gray-700, .text-gray-900)) { color: #111; }
+
+/* Beach pages use the homepage's flat Pro comparison; give it the same
+   breathing room above it that the homepage's map row does. */
+.contentWide > :global(#sandbox-pro) { margin-top: 36px; margin-bottom: 40px; }
+
+/* Phones and narrow screens: one even rhythm down the beach page. The column
+   gap (14px) does the spacing; the padding and margins each block brought
+   from its old standalone layout stacked on top of it (58px before the
+   factors, 42px before nearby beaches, 76px before Pro). */
+@media (max-width: 1099px) {
+  .detail .futureSection { padding-top: 0; padding-bottom: 2px; }
+  .detail .slotNearby { margin-top: 0; }
+  .slotWhy > :first-child > :first-child { margin-top: 0; padding-top: 0; }
+  .root .contentWide > :global(#sandbox-pro) { margin-top: 28px; margin-bottom: 28px; }
+  .contentWide > :global(#sandbox-pro) h2 { margin-top: 0; }
+  .detail { padding-bottom: 0; }
+  /* The factors panel's own top padding sits two levels down. */
+  .slotWhy :global(.pt-5) { padding-top: 0; }
+}
+
+/* North / South live in the top bar beside the back link at every width.
+   The .beachNavigation wrapper below stays (empty) as the scroll target when
+   a beach opens. */
+.navNeighbors { display: block; flex: 1; min-width: 0; }
+.navNeighbors > nav { margin-bottom: 0; }
+.beachNavigation { margin-top: 0; }
+.backShort { display: none; }
+@media (min-width: 1100px) {
+  .navNeighbors { max-width: 620px; margin: 0 auto; }
+}
+/* Phones: one row of "← Map · North · South", the beach picker on the line
+   below. */
+@media (max-width: 640px) {
+  .backFull { display: none; }
+  .backShort { display: inline; }
+  .beachNav { gap: 4px 12px; padding: 8px 0 10px; }
+  .beachNav > button { min-height: 40px; }
+  .beachNav label { order: 3; }
+  .navNeighbors > nav { gap: 8px; }
+  .navNeighbors > nav span span { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+}

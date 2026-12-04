@@ -22,6 +22,10 @@ export default function OverviewMapClient({
   onSelectOutlook,
   markerStyle,
   tapHint,
+  onLocated,
+  cooperativeGestures,
+  trackpadPinchZoom,
+  userLocation,
 }: {
   beaches: BeachData[];
   fallbackCenter: [number, number];
@@ -33,6 +37,10 @@ export default function OverviewMapClient({
   onSelectOutlook?: (siteId: string, code: string) => void;
   markerStyle?: MarkerStyle;
   tapHint?: boolean;
+  onLocated?: (latitude: number, longitude: number) => void;
+  cooperativeGestures?: boolean;
+  trackpadPinchZoom?: boolean;
+  userLocation?: [number, number] | null;
 }) {
   return (
     <div className="h-[460px] w-full sm:h-[560px]">
@@ -47,6 +55,10 @@ export default function OverviewMapClient({
         onSelectOutlook={onSelectOutlook}
         markerStyle={markerStyle}
         tapHint={tapHint}
+        onLocated={onLocated}
+        cooperativeGestures={cooperativeGestures}
+        trackpadPinchZoom={trackpadPinchZoom}
+        userLocation={userLocation}
       />
     </div>
   );

@@ -31,7 +31,7 @@ export const dynamic = "force-dynamic";
 // via LocationConfig.advisory.
 const DEFAULT_ADVISORY = {
   label: "LA County Department of Public Health",
-  href: "http://publichealth.lacounty.gov/phcommon/public/media/mediapubOdisplay.cfm",
+  href: "https://publichealth.lacounty.gov/beach/",
 };
 
 export function generateStaticParams() {
@@ -118,6 +118,20 @@ export default async function LocationPage({
     const outlooks = outlooksEnabled()
       ? await loadOutlookNetwork({ forecastBeaches: [], displayNames: config.beachNames })
       : null;
+    // The today-vs-yesterday ticker. A DELIBERATE, NARROW EXCEPTION to the
+    // paywall boundary above: it reads `allBeaches` (unredacted) so that
+    // yesterday's headline percentage is public. Only that one number per
+    // beach crosses, as a plain integer; every past day on `beaches` stays
+    // locked, and earlier days and the forecast stay Pro-only.
+    const tickerItems = allBeaches.flatMap((beach) => {
+      const before = new Date(`${beach.predictionDate}T12:00:00Z`);
+      before.setUTCDate(before.getUTCDate() - 1);
+      const yesterdayDate = before.toISOString().slice(0, 10);
+      const yesterday = beach.pastDays.find((day) => day.date === yesterdayDate);
+      if (!yesterday || !Number.isFinite(beach.probability) || !Number.isFinite(yesterday.probability)) return [];
+      const pct = (p: number) => Math.round(Math.max(0, Math.min(1, p)) * 100);
+      return [{ code: beach.code, name: beach.name, today: pct(beach.probability), yesterday: pct(yesterday.probability) }];
+    });
     return (
       <SandboxDashboard
         beaches={beaches}
@@ -137,6 +151,7 @@ export default async function LocationPage({
         newsEnabled={newsEnabled}
         advisory={config.advisory ?? DEFAULT_ADVISORY}
         outlooks={outlooks}
+        tickerItems={tickerItems}
       />
     );
   }
@@ -260,17 +275,7 @@ export default async function LocationPage({
       <footer className="w-full py-10">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 text-xs text-gray-400 sm:flex-row sm:items-center sm:justify-between sm:px-10">
           <p>
-          Forecasts are estimates based on environmental data. For official
-          beach advisories, consult{" "}
-          <a
-            href={(config.advisory ?? DEFAULT_ADVISORY).href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline hover:text-gray-600"
-          >
-            {(config.advisory ?? DEFAULT_ADVISORY).label}
-          </a>
-          .
+          Forecasts are estimates based on environmental data. For official beach advisories, check your local or state public health agency.
           </p>
           <InstagramLink className="shrink-0 text-sm text-gray-500 hover:text-[#2C8487]" />
         </div>

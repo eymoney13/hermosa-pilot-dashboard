@@ -20,10 +20,14 @@ export default function CaliforniaAlertSignup({ beaches, beach, pro, source, onS
   const [verified, setVerified] = useState(false);
   const [message, setMessage] = useState("");
   const [done, setDone] = useState(false);
+  // A free address follows one beach, so saving a different one replaces the
+  // old one (set_california_free_alert returns "changed"). Say so, rather than
+  // a bare "saved" that reads as if both beaches are now covered.
+  const [replaced, setReplaced] = useState(false);
   const [pending, start] = useTransition();
   const track = (event:string, station=selected) => posthog.capture(event, {page_source:source, selected_beach:station || null, subscriber_plan:pro ? "pro" : "free"});
   const openSignup = () => {
-    setSelected(beach ?? "");setDone(false);setMessage("");
+    setSelected(beach ?? "");setDone(false);setMessage("");setReplaced(false);
     track("alert_cta_clicked", beach ?? "");track("alert_signup_started", beach ?? "");
     dialog.current?.showModal();
   };
@@ -48,7 +52,9 @@ export default function CaliforniaAlertSignup({ beaches, beach, pro, source, onS
     if ("changed" in result && result.changed) track("alert_beach_changed");
     else track("alert_signup_completed");
     onSaved?.();
-    setDone(true);setMessage("Your beach alert is saved.");
+    const changed = "changed" in result && !!result.changed;
+    setReplaced(!pro && changed);
+    setDone(true);setMessage(!pro && changed ? "" : "Your beach alert is saved.");
   });
   return <section className={styles.signup}>
     <button className={s.primary} onClick={openSignup}>{beach ? "Email me when this beach has elevated bacteria levels" : "Email me when my beach has elevated bacteria levels"}</button>
@@ -65,7 +71,8 @@ export default function CaliforniaAlertSignup({ beaches, beach, pro, source, onS
         <button className={s.primary} disabled={pending} type="submit">{pending ? "Saving…" : pro || verified ? "Save beach alert" : challenge ? "Verify and save alert" : "Keep me updated"}</button>
       </form>}
       {message && <p role="status">{message}</p>}
-      {!pro && <p>Want alerts for multiple beaches? <a href="#sandbox-pro" onClick={()=>{track("alert_upgrade_clicked");dialog.current?.close();}}>Explore Neptune Pro</a></p>}
+      {replaced && <p role="status"><strong>You&apos;ll now get alerts for {beaches.find(b => b.code === selected)?.name ?? "this beach"}.</strong> Free alerts cover one beach, so this replaced the beach you followed before. <a href="#sandbox-pro" onClick={()=>{track("alert_upgrade_clicked");dialog.current?.close();}}>Get Neptune Pro</a> to follow as many beaches as you like.</p>}
+      {!pro && !replaced && <p>Want alerts for multiple beaches? <a href="#sandbox-pro" onClick={()=>{track("alert_upgrade_clicked");dialog.current?.close();}}>Explore Neptune Pro</a></p>}
     </dialog>
   </section>;
 }
