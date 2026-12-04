@@ -47,7 +47,7 @@ export default function RiskTicker({ items, onSelect }: { items: TickerItem[]; o
 
   return (
     <section className={s.root} aria-label="Bacteria risk today compared with yesterday">
-      <span className={s.label}>Today vs. yesterday</span>
+      <span className={s.label}>Today</span>
       <div className={s.viewport} data-paused={paused || undefined}>
         <div className={s.track} style={{ "--duration": `${ordered.length * SECONDS_PER_ITEM}s` } as CSSProperties}>
           <ul>{renderItems(false)}</ul>
