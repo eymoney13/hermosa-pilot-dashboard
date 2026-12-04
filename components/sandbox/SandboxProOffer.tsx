@@ -64,7 +64,7 @@ export default function SandboxProOffer({ checkoutReady, promoReady = false, ale
   return (
     <section id="sandbox-pro" className={`${card.wrapper} ${compact ? card.compact : ""}`} aria-labelledby="pro-comparison-title">
       <div className={card.offer}>
-      <h2 id="pro-comparison-title" className={card.headline}>Don’t just check today.{compact ? " " : <br />}<span>Check the future.</span></h2>
+      <h2 id="pro-comparison-title" className={card.headline}>Don’t just know today.{compact ? " " : <br />}<span>Know the future.</span></h2>
       <div className={card.comparison}>
         <article className={card.free} aria-label="Neptune Free">
           <header className={card.planHeader}>{!compact && <p className={card.eyebrow}>The everyday check</p>}<h3>Neptune</h3></header>
