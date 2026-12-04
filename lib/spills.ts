@@ -154,6 +154,20 @@ const SEWAGE_RE = /\bsewage\b|\bwastewater\b|\bsewer\s+(spill|overflow|release|d
 // not a spill. The text must also describe something getting into the water.
 const EVENT_RE = /\bspill(s|ed|ing)?\b|\breleas(e|es|ed|ing)\b|\bdischarg(e|es|ed|ing)\b|\boverflow(s|ed|ing)?\b|\bleak(s|ed|ing)?\b|\bcontaminat|\bclos(ure|ed|es|ing)\b/i;
 const CLOSURE_RE = /\bclos(ure|ed|es|ing)\b|\bshut\b|\bavoid (water )?contact\b/i;
+
+// The water itself closed: beaches, ocean water, shoreline or swimming areas
+// named within a few words of a closure. Not a road, lot or pier-parking
+// closure. Only trusted from an official source (see classifyNewsItem).
+const WATER_CLOSED_RE = /\b(beach(es)?|ocean water|shoreline|coastline|swimming areas?)\b[\w\s,'-]{0,40}?\b(clos(ed|es|ing)|closure)\b|\b(clos(ed|es|ing)|closure)\b[\w\s,'-]{0,40}?\b(beach(es)?|ocean water|shoreline|coastline|swimming areas?)\b|\bavoid (water|ocean water) contact\b/i;
+// Many beach towns are named "... Beach", so "Hermosa Beach parking lot
+// closure" matches the pattern above. When the text is about roads, parking or
+// facilities, the closure only counts if it plainly concerns the water.
+const LAND_RE = /\b(parking|lots?|roads?|streets?|highway|pch|lanes?|traffic|ramps?|trails?|restrooms?|bike path|boardwalk|strand|construction|repairs?|pier)\b/i;
+const PLAINLY_WATER_RE = /\bocean water\b|\bwater contact\b|\bswimming\b|\bwet sand\b|\bbeaches\s+(are\s+)?closed\b|\bbeach(es)? closures?\b/i;
+function waterClosed(text: string): boolean {
+  return WATER_CLOSED_RE.test(text) && (!LAND_RE.test(text) || PLAINLY_WATER_RE.test(text));
+}
+
 const REOPEN_RE = /\breopen(s|ed|ing)?\b|\bre-open(s|ed|ing)?\b|\bclosures?\s+(is\s+|are\s+|has been\s+|have been\s+)?(lifted|ended|rescinded|cancell?ed)\b|\blift(s|ed)?\s+(the\s+)?(ocean water\s+)?closures?\b/i;
 
 // "Remain closed until it can reopen" is a closure, not a reopening. A reopen
@@ -236,7 +250,11 @@ export function isOfficialSource(url: string): boolean {
 export function classifyNewsItem(item: NewsItem): SpillReport | null {
   if (!isOfficialSource(item.url)) return null;
   const text = `${item.title} ${item.snippet ?? ""}`;
-  const sewage = SEWAGE_RE.test(text) && EVENT_RE.test(text);
+  // An official closure of the water counts even without the word "sewage":
+  // LA County closes (rather than posts an advisory for) ocean water only when
+  // sewage has reached it, and Google often cuts a notice's title off right
+  // before the cause ("BEACHES CLOSED FROM EL MATADOR ... DUE ...").
+  const sewage = (SEWAGE_RE.test(text) && EVENT_RE.test(text)) || waterClosed(text);
   const reopen = saysReopened(text) && (sewage || CLOSURE_RE.test(text));
   if (!sewage && !reopen) return null;
   const places = extractPlaces(text);
