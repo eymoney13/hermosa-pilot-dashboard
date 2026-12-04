@@ -646,7 +646,7 @@ function TapHint({ beaches, onDismiss }: { beaches: BeachData[]; onDismiss: () =
   );
 }
 
-function NearbyLocation({ beaches, extras = NO_POINTS }: { beaches: MapPoint[]; extras?: MapPoint[] }) {
+function NearbyLocation({ beaches, extras = NO_POINTS, onLocated }: { beaches: MapPoint[]; extras?: MapPoint[]; onLocated?: (latitude: number, longitude: number) => void }) {
   const map = useMap();
   const interacted = useRef(false);
   const [message, setMessage] = useState("");
@@ -690,6 +690,7 @@ function NearbyLocation({ beaches, extras = NO_POINTS }: { beaches: MapPoint[]; 
     setBusy(true);
     navigator.geolocation.getCurrentPosition(position => {
       setBusy(false);
+      onLocated?.(position.coords.latitude, position.coords.longitude);
       setMessage(focus(position.coords.latitude, position.coords.longitude) ? "Showing your closest monitored beaches." : "No monitored beaches nearby. Browse the California map.");
     }, () => { setBusy(false); setMessage("Couldn’t access your location. You can browse the map manually."); }, { timeout: 10000, maximumAge: 300000 });
   };
@@ -710,6 +711,7 @@ export default function OverviewMap({
   onSelectOutlook,
   markerStyle = "band",
   tapHint = false,
+  onLocated,
 }: {
   beaches: BeachData[];
   fallbackCenter: [number, number];
@@ -721,6 +723,8 @@ export default function OverviewMap({
   markerStyle?: MarkerStyle;
   /** Show the one-time "tap a beach" tip until the reader taps or closes it. */
   tapHint?: boolean;
+  /** Called with the reader's precise location after they press the locate button. */
+  onLocated?: (latitude: number, longitude: number) => void;
   /** Water Quality Outlook beaches. Empty unless the outlooks flag is on. */
   outlookPins?: OutlookPin[];
   onSelectOutlook?: (siteId: string, code: string) => void;
@@ -758,7 +762,7 @@ export default function OverviewMap({
       <FitAll beaches={points} />
       <MapInteractionAnalytics />
       {hintOpen && beaches.length > 0 && <TapHint beaches={beaches} onDismiss={() => dismissHint("close")} />}
-      {locateNearby && <NearbyLocation beaches={beaches} extras={outlookPins} />}
+      {locateNearby && <NearbyLocation beaches={beaches} extras={outlookPins} onLocated={onLocated} />}
       {/* Outlooks first and pushed down the stack: forecasts stay on top. */}
       {outlookPins.map((p) => (
         <Marker

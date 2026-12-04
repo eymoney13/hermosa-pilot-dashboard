@@ -509,7 +509,7 @@
 .mapPanel { position: relative; overflow: hidden; isolation: isolate; background: #e4e9e7; box-shadow: 0 1px 2px rgba(23,58,60,.08); }
 /* The sidebar sets the row height and the map is cut to it, so the map's
    bottom edge lines up with the Request your beach button. */
-.mapPanel > div { height: 100%; }
+.mapPanel > div:first-child { height: 100%; }
 .split + .content { padding-top: 8px; }
 @media (max-width: 900px) {
   .split { grid-template-columns: 1fr; gap: 16px; padding: 4px 18px 24px; }
@@ -517,11 +517,10 @@
      request block. */
   .sidebar { display: contents; }
   .sidebarIntro { order: 1; }
-  .mobileSearch { order: 2; }
-  .mapPanel { order: 3; position: static; }
-  .sidebarNearby { order: 4; }
-  .sidebar > :last-child { order: 5; }
-  .mapPanel > div { height: clamp(320px, 60svh, 520px); }
+  .mapPanel { order: 2; position: relative; }
+  .sidebarNearby { order: 3; }
+  .sidebar > :last-child { order: 4; }
+  .mapPanel > div:first-child { height: clamp(320px, 60svh, 520px); }
   .card { padding: 22px 20px; }
   .cardTitle { font-size: clamp(27px, 6vw, 34px); }
   .cardText { font-size: 14px; }
@@ -567,13 +566,23 @@
 /* The nearby list sits straight under the title; the sidebar gap does the spacing. */
 .sidebarNearby > section { margin-top: 0; }
 
-/* The landing view's phone search sits above the map, so the header drops its
-   own search row there and everything below moves up. */
-.mobileSearch { display: none; }
+/* Phones, landing view: the search floats on the top of the map beside the
+   map's own locate button, and the nearest beach card sits on its bottom. The
+   header drops its search row there, so everything moves up. */
+.mapSearch, .mapNearest { display: none; }
 @media (max-width: 900px) {
-  .mobileSearch { display: block; }
-  .mobileSearch > div { max-width: none; }
   .headerWide .headerSearch { display: none; }
+  .mapPanel { border-radius: 18px; }
+  .mapPanel > div:first-child { height: clamp(440px, 70svh, 620px); }
+  .mapSearch { display: block; position: absolute; z-index: 1000; top: 12px; left: 12px; right: 68px; }
+  .mapSearch > div { max-width: none; }
+  .mapSearch input { background: #fff; border-color: #fff; box-shadow: 0 4px 14px -6px rgba(23,58,60,.35); }
+  .mapNearest { display: block; position: absolute; z-index: 1000; left: 12px; right: 12px; bottom: 12px; }
+  /* Pinch zooms on a phone; the +/- buttons would sit under the search. */
+  .mapPanel :global(.leaflet-control-zoom) { display: none; }
+  /* The card covers the bottom edge, so the credits move under the search. */
+  .mapPanel :global(.leaflet-bottom.leaflet-right) { top: 60px; bottom: auto; }
+  .mapPanel :global(.leaflet-control-attribution) { background: transparent; font-size: 10px; }
 }
 @media (max-width: 640px) {
   .headerWide { padding-bottom: 6px; }

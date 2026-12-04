@@ -1,77 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import posthog from "posthog-js";
 import { LoaderCircle, MapPin } from "lucide-react";
 import { STATUS_BAND, type BeachData } from "@/lib/data";
 import { riskPercent, riskTone } from "./riskTone";
+import { formatMiles, useNearestBeaches, type BeachOrigin } from "./useBeachOrigin";
 import s from "./NearbyBeaches.module.css";
-
-type Origin = { latitude: number; longitude: number; source: "default" | "approximate" | "device" };
 
 const COUNT = 5;
 
-// Great-circle distance in miles.
-function milesBetween(a: [number, number], b: [number, number]) {
-  const rad = Math.PI / 180;
-  const dLat = (b[0] - a[0]) * rad;
-  const dLon = (b[1] - a[1]) * rad;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLon / 2) ** 2;
-  return 3958.8 * 2 * Math.asin(Math.sqrt(h));
-}
-
-function formatMiles(miles: number) {
-  return miles < 10 ? `${miles.toFixed(1)} mi away` : `${Math.round(miles)} mi away`;
-}
-
 /**
- * The five forecast beaches closest to the reader. Starts from the visitor's
- * approximate (IP) location when the platform supplies one, otherwise the
- * board's default centre; the browser's precise location is only asked for
- * when the reader presses the button.
+ * The five forecast beaches closest to the reader. The browser's precise
+ * location is only asked for when the reader presses the button.
  */
-export default function NearbyBeaches({ beaches, fallbackCenter, counties, onSelect }: {
+export default function NearbyBeaches({ beaches, location, counties, onSelect }: {
   beaches: BeachData[];
-  fallbackCenter: [number, number];
+  /** Shared with the phone map's nearest-beach card; see useBeachOrigin. */
+  location: BeachOrigin;
   /** Station code to county name, e.g. "Los Angeles County". */
   counties: ReadonlyMap<string, string>;
   onSelect: (code: string) => void;
 }) {
-  const [origin, setOrigin] = useState<Origin>({ latitude: fallbackCenter[0], longitude: fallbackCenter[1], source: "default" });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/map-location", { cache: "no-store", signal: controller.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((location) => {
-        if (location && Number.isFinite(location.latitude) && Number.isFinite(location.longitude)) {
-          // Never replace a precise location the reader already shared.
-          setOrigin((current) => current.source === "device" ? current : { latitude: location.latitude, longitude: location.longitude, source: "approximate" });
-        }
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
-
-  const nearest = useMemo(() => beaches
-    .filter((b) => Number.isFinite(b.latitude) && Number.isFinite(b.longitude))
-    .map((beach) => ({ beach, miles: milesBetween([origin.latitude, origin.longitude], [beach.latitude, beach.longitude]) }))
-    .sort((a, b) => a.miles - b.miles)
-    .slice(0, COUNT), [beaches, origin]);
-
-  const locate = () => {
-    posthog.capture("nearby_beaches_locate_clicked", { board_location: "California" });
-    if (!navigator.geolocation) { setError("Location is unavailable in this browser."); return; }
-    setBusy(true);
-    setError("");
-    navigator.geolocation.getCurrentPosition(
-      (position) => { setBusy(false); setOrigin({ latitude: position.coords.latitude, longitude: position.coords.longitude, source: "device" }); },
-      () => { setBusy(false); setError("Couldn’t access your location."); },
-      { timeout: 10000, maximumAge: 300000 },
-    );
-  };
+  const { origin, busy, error, locate } = location;
+  const nearest = useNearestBeaches(beaches, origin, COUNT);
 
   const place = origin.source === "default" ? "South Bay, Los Angeles" : nearest[0] ? `Near ${nearest[0].beach.name}` : "Near you";
 
@@ -98,7 +48,7 @@ export default function NearbyBeaches({ beaches, fallbackCenter, counties, onSel
                 <span className={s.badge} aria-hidden="true">{riskPercent(beach.probability)}%</span>
                 <span className={s.info}>
                   <span className={s.name}>{beach.name}</span>
-                  <span className={s.meta}>{formatMiles(miles)}{county ? ` · ${county}` : ""}</span>
+                  <span className={s.meta}>{formatMiles(miles)} away{county ? ` · ${county}` : ""}</span>
                 </span>
                 <span className={s.risk}>{STATUS_BAND[beach.status].short} risk</span>
               </button>

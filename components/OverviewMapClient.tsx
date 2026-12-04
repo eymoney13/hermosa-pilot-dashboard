@@ -22,6 +22,7 @@ export default function OverviewMapClient({
   onSelectOutlook,
   markerStyle,
   tapHint,
+  onLocated,
 }: {
   beaches: BeachData[];
   fallbackCenter: [number, number];
@@ -33,6 +34,7 @@ export default function OverviewMapClient({
   onSelectOutlook?: (siteId: string, code: string) => void;
   markerStyle?: MarkerStyle;
   tapHint?: boolean;
+  onLocated?: (latitude: number, longitude: number) => void;
 }) {
   return (
     <div className="h-[460px] w-full sm:h-[560px]">
@@ -47,6 +49,7 @@ export default function OverviewMapClient({
         onSelectOutlook={onSelectOutlook}
         markerStyle={markerStyle}
         tapHint={tapHint}
+        onLocated={onLocated}
       />
     </div>
   );

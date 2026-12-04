@@ -21,6 +21,8 @@ import SandboxMenu from "./SandboxMenu";
 import CaliforniaAlertSignup, { type CaliforniaAlertSignupHandle } from "@/components/CaliforniaAlertSignup";
 import SandboxYourNeptune from "./SandboxYourNeptune";
 import NearbyBeaches from "./NearbyBeaches";
+import NearestBeachCard from "./NearestBeachCard";
+import { useBeachOrigin } from "./useBeachOrigin";
 import BeachSearch from "./BeachSearch";
 import RiskTicker, { type TickerItem } from "./RiskTicker";
 import NeptuneMark from "./NeptuneMark";
@@ -173,6 +175,10 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   const switchView = (next: typeof view) => { setView(next); setSelected(null); setSelectedOutlook(null); setProMoment(null); posthog.capture("dashboard_view_selected", { board_location: "California", region: "southbay", view: next }); };
 
   const alertSignupRef = useRef<CaliforniaAlertSignupHandle>(null);
+  // Where "near you" is measured from: shared by the nearby list and the
+  // phone map's nearest-beach card.
+  const beachOrigin = useBeachOrigin(fallbackCenter);
+  const yesterdayByCode = useMemo(() => new globalThis.Map(tickerItems.map((item) => [item.code, item] as const)), [tickerItems]);
   const alertSignup = alertsEnabled && view !== "news" ? <CaliforniaAlertSignup ref={alertSignupRef} key={active?.code ?? view} beaches={beaches.map(b => ({code:b.code,name:b.name}))} beach={active?.code} pro={entitled} onSaved={() => setAlertsRevision(value => value + 1)} source={active ? "california_beach" : `california_${view}`} /> : null;
 
   // The landing view: a sidebar of cards on the left, the map filling the
@@ -226,13 +232,8 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
               <h1 ref={heading} tabIndex={-1} className={s.cardTitle}>How’s the water quality?</h1>
               <p className={s.cardLead}>Neptune is the Air Quality Index of the ocean. Daily bacteria forecasts for your beach.</p>
             </div>
-            {/* Phones only: on the landing view the search moves out of the
-                header to sit directly above the map. */}
-            <div className={s.mobileSearch}>
-              <BeachSearch beaches={beaches} counties={countyOf} outlookSites={outlookIndex.outlookSites} onSelectBeach={openBeach} onSelectOutlook={(siteId) => openOutlook(siteId)} />
-            </div>
             <div className={s.sidebarNearby}>
-              <NearbyBeaches beaches={beaches} fallbackCenter={fallbackCenter} counties={countyOf} onSelect={openBeach} />
+              <NearbyBeaches beaches={beaches} location={beachOrigin} counties={countyOf} onSelect={openBeach} />
             </div>
             <section className={s.requestPlain} aria-label="Get more from Neptune">
               <h2 className={s.cardSubtitle}>Don’t see your beach?</h2>
@@ -241,7 +242,15 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
             </section>
           </aside>
           <section id="beach-map" className={s.mapPanel} aria-label="Beach map">
-            <OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={openBeach} outlookPins={mapPins} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} />
+            <OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={openBeach} outlookPins={mapPins} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} onLocated={beachOrigin.setDevice} />
+            {/* Phones only: the search floats on the top of the map (beside the
+                map's locate button) and the nearest beach sits on its bottom. */}
+            <div className={s.mapSearch}>
+              <BeachSearch beaches={beaches} counties={countyOf} outlookSites={outlookIndex.outlookSites} onSelectBeach={openBeach} onSelectOutlook={(siteId) => openOutlook(siteId)} />
+            </div>
+            <div className={s.mapNearest}>
+              <NearestBeachCard beaches={beaches} origin={beachOrigin.origin} yesterday={yesterdayByCode} onSelect={openBeach} />
+            </div>
           </section>
         </div>
       )}
