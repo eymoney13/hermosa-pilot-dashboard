@@ -496,20 +496,20 @@
    the width, on a light grey page. Map view only, before a beach is opened. */
 .root:has(.split) { background: #f1f3f2; }
 .root:has(.split) .header { max-width: 1440px; }
-.split { max-width: 1440px; margin: 0 auto; padding: 24px 32px 40px; display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); gap: 32px; align-items: start; }
-.sidebar { display: grid; gap: 32px; }
+.split { max-width: 1440px; margin: 0 auto; padding: 24px 32px 40px; display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); gap: 32px; align-items: stretch; }
+.sidebar { display: grid; align-content: start; gap: 16px; }
 .card { background: #fff; padding: 30px 30px 28px; box-shadow: 0 1px 2px rgba(23,58,60,.06), 0 1px 0 rgba(23,58,60,.04); }
 /* Same treatment as the live headline (.mapIntroduction h1), sized for the card. */
 .cardTitle { font-size: 34px; line-height: 1.03; font-weight: 650; letter-spacing: -.045em; }
 .cardTitle > span { color: #438d94; }
 .cardSubtitle { font-size: 18px; font-weight: 600; letter-spacing: -.015em; }
 .cardText { margin-top: 16px; font-size: 15px; line-height: 1.7; color: #2c3d3f; }
-.cardHeadingRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
-.cardHeadingRow h2 { font-size: 16px; font-weight: 650; letter-spacing: -.015em; }
 .card .mapRequest { padding: 18px 0 0; }
 .card .guideAlert { padding: 12px 0 0; }
-.mapPanel { position: sticky; top: 16px; overflow: hidden; isolation: isolate; background: #e4e9e7; box-shadow: 0 1px 2px rgba(23,58,60,.08); }
-.mapPanel > div { height: clamp(520px, calc(100svh - 120px), 860px); }
+.mapPanel { position: relative; overflow: hidden; isolation: isolate; background: #e4e9e7; box-shadow: 0 1px 2px rgba(23,58,60,.08); }
+/* The sidebar sets the row height and the map is cut to it, so the map's
+   bottom edge lines up with the Request your beach button. */
+.mapPanel > div { height: 100%; }
 .split + .content { padding-top: 8px; }
 @media (max-width: 900px) {
   .split { grid-template-columns: 1fr; gap: 16px; padding: 4px 18px 24px; }
@@ -544,3 +544,14 @@
   .brand { font-size: 17px; }
   .brandMark { width: 26px; }
 }
+
+/* The request block sits on the page under the nearby list, no card. */
+.requestPlain { padding: 4px 2px 0; }
+.requestPlain .cardSubtitle { font-size: 16px; }
+.requestPlain .cardText { margin-top: 4px; font-size: 13.5px; line-height: 1.5; }
+.requestPlain .mapRequest { padding: 12px 0 0; }
+.requestPlain .mapRequest a { min-height: 40px; padding: 8px 14px; }
+.requestPlain .guideAlert { padding: 8px 0 0; }
+.requestPlain .guideAlert > section > button { min-height: 40px; padding: 8px 14px; font-size: 12.5px; }
+.cardPlain .cardTitle { font-size: 30px; }
+.cardPlain .cardLead { margin-top: 8px; font-size: 14px; }

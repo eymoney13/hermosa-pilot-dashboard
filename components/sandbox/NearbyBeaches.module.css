@@ -26,3 +26,13 @@
   .badge { width: 40px; height: 40px; font-size: 13px; }
   .name { font-size: 14px; }
 }
+
+/* Tighter rows, so the homepage sidebar fits beside the map. */
+.root { margin-top: 18px; }
+.heading { margin-bottom: 8px; }
+.heading h2 { font-size: 17px; }
+.list button { grid-template-columns: 38px minmax(0, 1fr) auto; gap: 12px; padding: 8px 12px; }
+.badge { width: 38px; height: 38px; border-radius: 8px; font-size: 13px; }
+.name { font-size: 14px; line-height: 1.25; }
+.meta { font-size: 11.5px; }
+.risk { font-size: 12.5px; }

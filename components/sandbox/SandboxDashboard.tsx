@@ -223,23 +223,14 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
         <div className={s.split}>
           <aside className={s.sidebar}>
             <section className={`${s.card} ${s.cardPlain}`} aria-label="Beach water quality forecast">
-              <h1 className={s.cardTitle}>How’s the water quality?</h1>
+              <h1 ref={heading} tabIndex={-1} className={s.cardTitle}>How’s the water quality?</h1>
               <p className={s.cardLead}>Neptune is the Air Quality Index of the ocean. Daily bacteria forecasts for your beach.</p>
               <NearbyBeaches beaches={beaches} fallbackCenter={fallbackCenter} counties={countyOf} onSelect={openBeach} />
-              <div className={s.cardHeadingRow}>
-                <div>
-                  <h2 ref={heading} tabIndex={-1}>Today’s bacteria risk</h2>
-                  {predictionDate && <time className={s.mapPredictionDate} dateTime={predictionDate}>{formatMonthDayYear(predictionDate)}</time>}
-                </div>
-                {viewToggle}
-              </div>
-              {outlookLegend}
             </section>
-            <section className={s.card} aria-label="Get more from Neptune">
+            <section className={s.requestPlain} aria-label="Get more from Neptune">
               <h2 className={s.cardSubtitle}>Don’t see your beach?</h2>
               <p className={s.cardText}>Tell us where you swim, surf or take the kids, and help decide where we forecast next.</p>
               <div className={s.mapRequest}><Link href="/california/request-beach">Request your beach <ArrowRight size={16} aria-hidden="true" /></Link></div>
-              {alertSignup && <div className={s.guideAlert}>{alertSignup}</div>}
             </section>
           </aside>
           <section id="beach-map" className={s.mapPanel} aria-label="Beach map">
