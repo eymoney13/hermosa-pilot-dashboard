@@ -140,7 +140,7 @@ export default async function LocationPage({
       const yesterday = beach.pastDays.find((day) => day.date === yesterdayDate);
       if (!yesterday || !Number.isFinite(beach.probability) || !Number.isFinite(yesterday.probability)) return [];
       const pct = (p: number) => Math.round(Math.max(0, Math.min(1, p)) * 100);
-      return [{ code: beach.code, name: beach.name, today: pct(beach.probability), yesterday: pct(yesterday.probability) }];
+      return [{ code: beach.code, name: beach.name, today: pct(beach.probability), yesterday: pct(yesterday.probability), status: beach.status }];
     });
     return (
       <SandboxDashboard
