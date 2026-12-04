@@ -7,7 +7,7 @@ import Link from "next/link";
 import ProLapsedNotice from "./ProLapsedNotice";
 import type { AccountState } from "@/lib/subscription";
 import { UserButton } from "@clerk/nextjs";
-import { ArrowLeft, ArrowRight, ChevronRight, List, Map, Waves } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, List, Map, Maximize2, Minimize2, Waves } from "lucide-react";
 import { formatMonthDayYear, orderForList, STATUS_BAND, type BeachData } from "@/lib/data";
 import type { NewsItem } from "@/lib/news";
 import { beachProperties, type CtaLocation } from "@/lib/analytics";
@@ -119,6 +119,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
     (beachNavigation.current ?? heading.current)?.scrollIntoView({ block: "start" });
   });
   const openBeach = (code: string) => {
+    setMapExpanded(false);
     setSelected(code);
     setSelectedOutlook(null);
     setProMoment(null);
@@ -127,6 +128,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
     focusHeading();
   };
   const openOutlook = (siteId: string, code?: string) => {
+    setMapExpanded(false);
     const site = outlookIndex.sites.get(siteId);
     const station = site?.stations.find((st) => st.kind === "outlook" && (!code || st.station.code === code));
     if (!site || !station) return;
@@ -178,6 +180,16 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   // Where "near you" is measured from: shared by the nearby list and the
   // phone map's nearest-beach card.
   const beachOrigin = useBeachOrigin(fallbackCenter);
+  // Expand map: the map panel fills the screen until the reader closes it.
+  const [mapExpanded, setMapExpanded] = useState(false);
+  useEffect(() => {
+    if (!mapExpanded) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setMapExpanded(false); };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", close);
+    return () => { document.body.style.overflow = overflow; document.removeEventListener("keydown", close); };
+  }, [mapExpanded]);
   // Only a location the reader shared gets the blue dot; the IP guess can be
   // miles off.
   const { latitude: userLatitude, longitude: userLongitude, source: originSource } = beachOrigin.origin;
@@ -245,10 +257,17 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
               <div className={s.mapRequest}><Link href="/california/request-beach">Request your beach <ArrowRight size={16} aria-hidden="true" /></Link></div>
             </section>
           </aside>
-          <section id="beach-map" className={s.mapPanel} aria-label="Beach map">
-            <OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={openBeach} outlookPins={mapPins} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} onLocated={beachOrigin.setDevice} cooperativeGestures trackpadPinchZoom userLocation={userLocation} />
+          <section id="beach-map" className={`${s.mapPanel} ${mapExpanded ? s.mapExpanded : ""}`} aria-label="Beach map">
+            <OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={openBeach} outlookPins={mapPins} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} onLocated={beachOrigin.setDevice} cooperativeGestures={!mapExpanded} trackpadPinchZoom userLocation={userLocation} />
             {/* Phones only: the search floats on the top of the map (beside the
                 map's locate button) and the nearest beach sits on its bottom. */}
+            {/* Under the map's Center on me button, in the same style. Fills the
+                screen; Esc or the same button brings it back. Expanded, there is
+                no page left to scroll, so one finger moves the map again
+                (cooperativeGestures is off). */}
+            <button type="button" className={s.mapExpand} onClick={() => setMapExpanded((v) => !v)} aria-pressed={mapExpanded} aria-label={mapExpanded ? "Exit full-screen map" : "Expand map"} title={mapExpanded ? "Exit full-screen map" : "Expand map"}>
+              {mapExpanded ? <Minimize2 size={20} aria-hidden="true" /> : <Maximize2 size={20} aria-hidden="true" />}
+            </button>
             <div className={s.mapSearch}>
               <BeachSearch beaches={beaches} counties={countyOf} outlookSites={outlookIndex.outlookSites} onSelectBeach={openBeach} onSelectOutlook={(siteId) => openOutlook(siteId)} />
             </div>

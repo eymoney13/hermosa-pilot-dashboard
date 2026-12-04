@@ -651,7 +651,9 @@ function NearbyLocation({ beaches, extras = NO_POINTS, onLocated }: { beaches: M
   const interacted = useRef(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const focus = useCallback((latitude: number, longitude: number) => {
+  // includeSelf: also keep the reader's own position in view (the Center on
+  // me button). Not for the approximate IP location, which can be miles off.
+  const focus = useCallback((latitude: number, longitude: number, includeSelf = false) => {
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return false;
     const closest = (list: MapPoint[], n: number) => list.filter(b => Number.isFinite(b.latitude) && Number.isFinite(b.longitude))
       .map(b => ({ beach: b, distance: map.distance([latitude, longitude], [b.latitude, b.longitude]) }))
@@ -661,7 +663,9 @@ function NearbyLocation({ beaches, extras = NO_POINTS, onLocated }: { beaches: M
     const nearest = [...closest(beaches, 3), ...closest(extras, 2).filter(x => x.distance <= 300000)]
       .sort((a, b) => a.distance - b.distance);
     if (!nearest.length || nearest[0].distance > 300000) return false;
-    map.fitBounds(L.latLngBounds(nearest.map(({ beach }) => [beach.latitude, beach.longitude] as [number, number])), { padding: [56, 56], maxZoom: 14 });
+    const points = nearest.map(({ beach }) => [beach.latitude, beach.longitude] as [number, number]);
+    if (includeSelf) points.push([latitude, longitude]);
+    map.fitBounds(L.latLngBounds(points), { padding: [56, 56], maxZoom: 14 });
     return true;
   }, [beaches, extras, map]);
   useEffect(() => {
@@ -691,11 +695,11 @@ function NearbyLocation({ beaches, extras = NO_POINTS, onLocated }: { beaches: M
     navigator.geolocation.getCurrentPosition(position => {
       setBusy(false);
       onLocated?.(position.coords.latitude, position.coords.longitude);
-      setMessage(focus(position.coords.latitude, position.coords.longitude) ? "Showing your closest monitored beaches." : "No monitored beaches nearby. Browse the California map.");
+      setMessage(focus(position.coords.latitude, position.coords.longitude, true) ? "Showing your closest monitored beaches." : "No monitored beaches nearby. Browse the California map.");
     }, () => { setBusy(false); setMessage("Couldn’t access your location. You can browse the map manually."); }, { timeout: 10000, maximumAge: 300000 });
   };
   return <div className="absolute right-3 top-3 z-[1000]" onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}>
-    <button type="button" disabled={busy} onClick={locate} aria-label={busy ? "Finding your location" : "Use my location"} aria-busy={busy} className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-60">{busy ? <LoaderCircle size={22} className="animate-spin" aria-hidden="true" /> : <LocateFixed size={22} aria-hidden="true" />}</button>
+    <button type="button" disabled={busy} onClick={locate} aria-label={busy ? "Finding your location" : "Center on me"} title="Center on me" aria-busy={busy} className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-60">{busy ? <LoaderCircle size={22} className="animate-spin" aria-hidden="true" /> : <LocateFixed size={22} aria-hidden="true" />}</button>
     {message && <p role="status" className="sr-only">{message}</p>}
   </div>;
 }
@@ -819,6 +823,21 @@ function UserLocation({ position, beaches }: { position: [number, number]; beach
   return <Marker position={position} icon={USER_LOCATION_ICON} interactive={false} keyboard={false} zIndexOffset={1000} />;
 }
 
+/**
+ * Leaflet only re-measures on window resize. When the container changes size
+ * on its own (the homepage's Expand map), tell it, or the tiles stop short.
+ */
+function TrackContainerSize() {
+  const map = useMap();
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
+}
+
 export default function OverviewMap({
   beaches,
   fallbackCenter,
@@ -892,6 +911,7 @@ export default function OverviewMap({
       {hintOpen && beaches.length > 0 && <TapHint beaches={beaches} onDismiss={() => dismissHint("close")} />}
       {locateNearby && <NearbyLocation beaches={beaches} extras={outlookPins} onLocated={onLocated} />}
       {cooperativeGestures && <CooperativeGestures />}
+      <TrackContainerSize />
       {trackpadPinchZoom && <TrackpadPinchZoom />}
       {userLocation && <UserLocation position={userLocation} beaches={beaches} />}
       {/* Outlooks first and pushed down the stack: forecasts stay on top. */}

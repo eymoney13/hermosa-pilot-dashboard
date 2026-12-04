@@ -581,9 +581,16 @@
   /* Pinch zooms on a phone; the +/- buttons would sit under the search. */
   .mapPanel :global(.leaflet-control-zoom) { display: none; }
   /* The card covers the bottom edge, so the credits move under the search. */
-  .mapPanel :global(.leaflet-bottom.leaflet-right) { top: 60px; bottom: auto; }
+  .mapPanel :global(.leaflet-bottom.leaflet-right) { top: 60px; bottom: auto; right: 60px; }
   .mapPanel :global(.leaflet-control-attribution) { background: transparent; font-size: 10px; }
 }
 @media (max-width: 640px) {
   .headerWide { padding-bottom: 6px; }
 }
+
+/* Expand map: a round button under the map's Center on me button (top 12px,
+   44px tall), and the full-screen state it toggles. */
+.mapExpand { position: absolute; z-index: 1000; top: 64px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #e5e7eb; border-radius: 9999px; background: #fff; color: #374151; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 1px 2px rgba(0,0,0,.06); }
+.mapExpand:hover { background: #f9fafb; }
+.mapExpanded { position: fixed; inset: 0; z-index: 5000; border-radius: 0; }
+.mapExpanded > div:first-child { height: 100%; }
