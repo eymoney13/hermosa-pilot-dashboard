@@ -8,7 +8,7 @@ import vm from "node:vm";
 const load = (file, mocks = {}) => {
   const m = { exports: {} };
   const js = ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  vm.runInNewContext(`(function(require,module,exports){${js}\n})`, { Math, Date, JSON, Object, Array, String, Number, RegExp, Map, Set })(
+  vm.runInNewContext(`(function(require,module,exports){${js}\n})`, { Math, Date, JSON, Object, Array, String, Number, RegExp, Map, Set, URL })(
     (name) => { if (name in mocks) return mocks[name]; throw Error(`unmocked ${name}`); }, m, m.exports);
   return m.exports;
 };
@@ -18,7 +18,7 @@ const { classifyNewsItem, activeSpills, spillImpacts, applySpillOverrides } = sp
 
 let n = 0;
 const check = (label, fn) => { fn(); console.log(`ok ${++n} - ${label}`); };
-const item = (title, snippet, published, url = `https://example.com/${Math.random()}`) => ({ id: url, title, url, source: "Example News", published, snippet });
+const item = (title, snippet, published, url = `https://publichealth.lacounty.gov/${Math.random()}`) => ({ id: url, title, url, source: "Example News", published, snippet });
 const day = (date, probability, status = "Normal") => ({ date, probability, status, drivers: [{ factor: "Solar radiation", direction: "decreasing risk" }] });
 const beach = (code, latitude, longitude) => ({
   code, name: code, latitude, longitude, predictionDate: "2026-12-04", probability: 0.1, status: "Normal", verdict: "Good",
@@ -136,4 +136,35 @@ check("Spilled volume is read from the article and becomes the factor's descript
   ]);
   const d = out.find((b) => b.code === "DHS114").drivers[0];
   assert.equal(d.note, "Reports say about 4,500 gallons of sewage spilled, so the water is closed until tests show it is clean.");
+});
+
+check("A Long Beach spill stays on its side of Palos Verdes", () => {
+  const redondo = beach("DHS116", 33.8321, -118.391);
+  const cabrillo = beach("SMB-7-9", 33.70936, -118.28302);
+  const reports = [classifyNewsItem(item("Sewage Spill Into LA River Prompts Beach Closures in Long Beach", "Closure of open coastal swimming areas west of the Belmont Pier after about 30,000 gallons of sewage.", "2026-12-04T00:42:18Z"))];
+  const impacts = spillImpacts(activeSpills(reports), [redondo, hermosaN, hermosaS, manhattan, cabrillo, seal]);
+  assert.deepEqual(Object.keys(impacts).sort(), ["OSB04", "SMB-7-9"]);
+  assert.equal(impacts["OSB04"].tier, "nearby");
+});
+
+check("'Closed until it can reopen' is a closure, not a reopening", () => {
+  for (const snippet of [
+    "Beaches will remain closed until testing shows they can reopen.",
+    "The closure will stay in place before officials reopen the beaches.",
+    "Officials said beaches are expected to reopen next week.",
+  ]) {
+    assert.equal(classifyNewsItem(item("Sewage spills prompt beach closures across Ventura County, Malibu", snippet, "2026-12-04T15:00:00Z")).kind, "spill", snippet);
+  }
+  assert.equal(classifyNewsItem(item("Malibu beaches reopen after sewage spill", "", "2026-12-15T10:00:00Z")).kind, "reopen");
+  assert.equal(classifyNewsItem(item("Health officials lift closure at Hermosa Beach after sewage spill", "", "2026-12-15T10:00:00Z")).kind, "reopen");
+});
+
+check("Only city, county and state sites count; news articles are ignored", () => {
+  const t = "Sewage spill closes Hermosa Beach Pier area";
+  for (const url of ["https://ktla.com/news/x", "https://mynewsla.com/weather/2026/12/03/long-beach", "https://www.youtube.com/watch?v=1", "https://example.com/x"])
+    assert.equal(classifyNewsItem(item(t, "", "2026-12-04T10:00:00Z", url)), null, url);
+  for (const url of ["https://www.malibucity.org/CivicAlerts.aspx?AID=2194", "http://publichealth.lacounty.gov/phcommon/x", "https://www.longbeach.gov/press-releases/x", "https://www.waterboards.ca.gov/x", "https://www.ochealthinfo.com/x", "https://www.ventura.org/x", "https://www.hermosabeach.gov/x"])
+    assert.ok(classifyNewsItem(item(t, "", "2026-12-04T10:00:00Z", url)), url);
+  assert.equal(spills.isOfficialSource("https://notgov.com/x"), false);
+  assert.equal(spills.isOfficialSource("https://gov.example.com/x"), false);
 });

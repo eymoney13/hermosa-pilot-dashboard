@@ -25,6 +25,16 @@ import { distanceMiles } from "./geo";
 
 export const CLOSURE_MILES = 2;
 export const NEARBY_MILES = 15;
+
+// The Palos Verdes peninsula splits our coast into two stretches of water that
+// do not share a spill: Santa Monica Bay with Malibu and Ventura to the north,
+// San Pedro Bay with Long Beach and Orange County to the south. Straight-line
+// distance alone ignored it, so a Long Beach report flagged Redondo and Hermosa
+// (13-15 mi as the crow flies, 25+ by water). The line runs from Palos Verdes
+// Point; Torrance Beach is the southernmost north-side spot we track.
+export function coastSegment(at: { latitude: number; longitude: number }): "north" | "south" {
+  return at.latitude >= 33.775 && at.longitude <= -118.37 ? "north" : "south";
+}
 // What the overridden prediction reads. High enough to sit in the top tier
 // whatever the model said; a beach the model already had higher keeps its own.
 export const SPILL_PROBABILITY = 0.95;
@@ -146,6 +156,18 @@ const EVENT_RE = /\bspill(s|ed|ing)?\b|\breleas(e|es|ed|ing)\b|\bdischarg(e|es|e
 const CLOSURE_RE = /\bclos(ure|ed|es|ing)\b|\bshut\b|\bavoid (water )?contact\b/i;
 const REOPEN_RE = /\breopen(s|ed|ing)?\b|\bre-open(s|ed|ing)?\b|\bclosures?\s+(is\s+|are\s+|has been\s+|have been\s+)?(lifted|ended|rescinded|cancell?ed)\b|\blift(s|ed)?\s+(the\s+)?(ocean water\s+)?closures?\b/i;
 
+// "Remain closed until it can reopen" is a closure, not a reopening. A reopen
+// word only counts when nothing in the few words before it makes it future or
+// conditional.
+const NOT_YET_RE = /\b(until|before|will|would|to|can|could|may|might|when|once|not|expected|plans?)\b[\w\s,'-]{0,30}$/i;
+function saysReopened(text: string): boolean {
+  const re = new RegExp(REOPEN_RE.source, "gi");
+  for (const m of text.matchAll(re)) {
+    if (!NOT_YET_RE.test(text.slice(Math.max(0, m.index - 40), m.index))) return true;
+  }
+  return false;
+}
+
 export type SpillReportKind = "spill" | "reopen";
 
 export interface SpillReport {
@@ -184,12 +206,38 @@ export function extractGallons(text: string): string | null {
   return best?.phrase ?? null;
 }
 
-// A news item → a placed spill or reopening report, or null when it is about
-// something else or names nowhere we can place.
+// ── Official sources only ────────────────────────────────────────────────
+// A spill draws dozens of articles that copy, round and sometimes garble the
+// official notice (a closure "of all Malibu beaches" that was really four).
+// Only a city, county or state site is taken as a report: any .gov address,
+// or one of the SoCal city/county sites that never moved to .gov.
+const OFFICIAL_HOSTS = [
+  // Cities
+  "malibucity.org", "smgov.net", "beachcities.org", "redondo.org", "torranceca.gov",
+  "rpvca.gov", "palosverdes.com", "pvestates.org", "cityofpalosverdes.com",
+  "oxnard.org", "cityofventura.ca.gov", "cityofventura.net", "carpinteria.ca.us",
+  "sealbeachca.gov", "surfcity-hb.org", "huntingtonbeachca.gov", "newportbeachca.gov",
+  "lagunabeachcity.net", "danapoint.org", "san-clemente.org", "cityofsanclemente.org",
+  // Counties and their health departments
+  "ventura.org", "vcrma.org", "ochealthinfo.com", "ocgov.com", "ocsewers.com", "ocsd.com",
+  "lacsd.org", "sbcounty.gov", "countyofsb.org",
+];
+
+export function isOfficialSource(url: string): boolean {
+  let host: string;
+  try { host = new URL(url).hostname.toLowerCase(); } catch { return false; }
+  return /(^|\.)gov$/.test(host)
+    || /(^|\.)ca\.us$/.test(host)
+    || OFFICIAL_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+}
+
+// An official page → a placed spill or reopening report, or null when it is
+// not official, is about something else, or names nowhere we can place.
 export function classifyNewsItem(item: NewsItem): SpillReport | null {
+  if (!isOfficialSource(item.url)) return null;
   const text = `${item.title} ${item.snippet ?? ""}`;
   const sewage = SEWAGE_RE.test(text) && EVENT_RE.test(text);
-  const reopen = REOPEN_RE.test(text) && (sewage || CLOSURE_RE.test(text));
+  const reopen = saysReopened(text) && (sewage || CLOSURE_RE.test(text));
   if (!sewage && !reopen) return null;
   const places = extractPlaces(text);
   if (places.length === 0) return null;
@@ -283,7 +331,9 @@ export function spillImpacts(
     // Closure beats nearby; a named spot beats a vague town; then nearest.
     const rank = (tier: SpillTier, place: SpillPlace) => (tier === "closure" ? 0 : place.specific ? 1 : 2);
     let best: { rank: number; tier: SpillTier; miles: number; spill: ActiveSpill } | null = null;
+    const segment = coastSegment(beach);
     for (const spill of spills) {
+      if (coastSegment(spill.place) !== segment) continue;
       const miles = distanceMiles(beach, spill.place);
       const tier: SpillTier | null = spill.place.specific && miles <= CLOSURE_MILES
         ? "closure"

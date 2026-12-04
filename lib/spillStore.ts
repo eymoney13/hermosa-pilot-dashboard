@@ -1,7 +1,7 @@
 import "server-only";
 import { neon } from "@neondatabase/serverless";
 import type { NewsItem } from "./news";
-import { classifyNewsItem, type SpillReport } from "./spills";
+import { classifyNewsItem, isOfficialSource, type SpillReport } from "./spills";
 
 // Storage for spill reports (scripts/spill-reports-schema.sql). Every function
 // here degrades to the live feed alone when the database is missing or down:
@@ -70,7 +70,9 @@ async function storedAndLiveReports(news: NewsItem[]): Promise<SpillReport[]> {
          FROM spill_reports ORDER BY COALESCE(published, first_seen) DESC LIMIT $1`,
       [MAX_ROWS]
     )) as Array<{ url: string; title: string; source: string | null; published: string | Date | null; kind: SpillReport["kind"]; places: string[]; gallons: string | null }>;
-    const stored = rows.map((row) => ({
+    // Rows saved before the official-sources rule may be news articles; they
+    // are skipped here rather than deleted. Hand-cleared rows are kept.
+    const stored = rows.filter((row) => row.url.startsWith("manual-clear:") || isOfficialSource(row.url)).map((row) => ({
       url: row.url,
       title: row.title,
       source: row.source,
