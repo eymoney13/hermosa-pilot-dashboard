@@ -10,6 +10,11 @@
 .track button:focus-visible { outline: 2px solid #dfeead; outline-offset: -4px; }
 .name { font-weight: 650; color: #fff; }
 .today { font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+/* Today's band, in tints light enough to read on the dark strip (the arrows
+   below already use the green and red). */
+.today.low { color: #6fcf8e; }
+.today.moderate { color: #f2d94e; }
+.today.high { color: #f08a7e; }
 .up, .down, .same { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #b9cdc9; font-variant-numeric: tabular-nums; }
 .up > span:first-child { color: #f08a7e; font-size: 11px; }
 .down > span:first-child { color: #6fcf8e; font-size: 11px; }

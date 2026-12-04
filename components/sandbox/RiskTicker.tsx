@@ -2,9 +2,13 @@
 
 import { useMemo, useState, type CSSProperties } from "react";
 import { Pause, Play } from "lucide-react";
+import type { Status } from "@/lib/data";
+import { riskTone } from "./riskTone";
 import s from "./RiskTicker.module.css";
 
-export type TickerItem = { code: string; name: string; today: number; yesterday: number };
+// `status` is today's band, the same one the beach page and map colour by, so
+// the ticker's colour can never disagree with them.
+export type TickerItem = { code: string; name: string; today: number; yesterday: number; status: Status };
 
 // Seconds per item for one full loop, so a longer list scrolls at the same
 // reading speed rather than faster.
@@ -39,7 +43,7 @@ export default function RiskTicker({ items, onSelect }: { items: TickerItem[]; o
     <li key={`${copy ? "b" : "a"}-${item.code}`}>
       <button type="button" tabIndex={copy ? -1 : undefined} onClick={() => onSelect(item.code)}>
         <span className={s.name}>{item.name}</span>
-        <span className={s.today}>{item.today}%</span>
+        <span className={`${s.today} ${s[riskTone(item.status)]}`}>{item.today}%</span>
         <Change item={item} />
       </button>
     </li>
