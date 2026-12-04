@@ -749,6 +749,37 @@ function CooperativeGestures() {
   );
 }
 
+/**
+ * Trackpad pinch zooms the map on desktop. Browsers report a pinch as a wheel
+ * event with ctrlKey set (Ctrl + mouse wheel looks the same), so only those
+ * are taken, and their default (zooming the whole page) is stopped. A plain
+ * two-finger scroll is left alone and still scrolls the page, which is why
+ * Leaflet's own scrollWheelZoom stays off. A pinch fires many small events;
+ * they are summed and applied one zoom level at a time around the pointer.
+ */
+function TrackpadPinchZoom() {
+  const map = useMap();
+  useEffect(() => {
+    const container = map.getContainer();
+    let pending = 0;
+    let last = 0;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      pending += event.deltaY;
+      const now = performance.now();
+      if (Math.abs(pending) < 24 || now - last < 140) return;
+      const step = pending > 0 ? -1 : 1;
+      pending = 0;
+      last = now;
+      map.setZoomAround(map.mouseEventToContainerPoint(event as unknown as MouseEvent), map.getZoom() + step);
+    };
+    container.addEventListener("wheel", onWheel, { passive: false });
+    return () => container.removeEventListener("wheel", onWheel);
+  }, [map]);
+  return null;
+}
+
 export default function OverviewMap({
   beaches,
   fallbackCenter,
@@ -762,6 +793,7 @@ export default function OverviewMap({
   tapHint = false,
   onLocated,
   cooperativeGestures = false,
+  trackpadPinchZoom = false,
 }: {
   beaches: BeachData[];
   fallbackCenter: [number, number];
@@ -777,6 +809,8 @@ export default function OverviewMap({
   onLocated?: (latitude: number, longitude: number) => void;
   /** Touch screens: one finger scrolls the page, two fingers move the map. */
   cooperativeGestures?: boolean;
+  /** Desktop: a trackpad pinch zooms the map; a plain two-finger scroll still scrolls the page. */
+  trackpadPinchZoom?: boolean;
   /** Water Quality Outlook beaches. Empty unless the outlooks flag is on. */
   outlookPins?: OutlookPin[];
   onSelectOutlook?: (siteId: string, code: string) => void;
@@ -816,6 +850,7 @@ export default function OverviewMap({
       {hintOpen && beaches.length > 0 && <TapHint beaches={beaches} onDismiss={() => dismissHint("close")} />}
       {locateNearby && <NearbyLocation beaches={beaches} extras={outlookPins} onLocated={onLocated} />}
       {cooperativeGestures && <CooperativeGestures />}
+      {trackpadPinchZoom && <TrackpadPinchZoom />}
       {/* Outlooks first and pushed down the stack: forecasts stay on top. */}
       {outlookPins.map((p) => (
         <Marker
