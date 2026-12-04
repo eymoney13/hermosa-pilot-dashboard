@@ -89,3 +89,9 @@
 .hintClose:hover {
   background: #eef2f2;
 }
+
+/* "Use two fingers to move the map": shown briefly when a one-finger swipe
+   lands on the map on a touch screen. Never takes a tap. */
+.gestureHint { position: absolute; inset: 0; z-index: 1001; display: grid; place-items: center; padding: 24px; background: rgba(23,58,60,.45); color: #fff; font-size: 16px; font-weight: 600; text-align: center; pointer-events: none; opacity: 0; transition: opacity .2s ease; }
+.gestureHintShown { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .gestureHint { transition: none; } }

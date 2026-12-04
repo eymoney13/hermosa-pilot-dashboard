@@ -23,6 +23,7 @@ export default function OverviewMapClient({
   markerStyle,
   tapHint,
   onLocated,
+  cooperativeGestures,
 }: {
   beaches: BeachData[];
   fallbackCenter: [number, number];
@@ -35,6 +36,7 @@ export default function OverviewMapClient({
   markerStyle?: MarkerStyle;
   tapHint?: boolean;
   onLocated?: (latitude: number, longitude: number) => void;
+  cooperativeGestures?: boolean;
 }) {
   return (
     <div className="h-[460px] w-full sm:h-[560px]">
@@ -50,6 +52,7 @@ export default function OverviewMapClient({
         markerStyle={markerStyle}
         tapHint={tapHint}
         onLocated={onLocated}
+        cooperativeGestures={cooperativeGestures}
       />
     </div>
   );

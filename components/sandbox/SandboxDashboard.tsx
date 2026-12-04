@@ -242,7 +242,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
             </section>
           </aside>
           <section id="beach-map" className={s.mapPanel} aria-label="Beach map">
-            <OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={openBeach} outlookPins={mapPins} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} onLocated={beachOrigin.setDevice} />
+            <OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={openBeach} outlookPins={mapPins} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} onLocated={beachOrigin.setDevice} cooperativeGestures />
             {/* Phones only: the search floats on the top of the map (beside the
                 map's locate button) and the nearest beach sits on its bottom. */}
             <div className={s.mapSearch}>

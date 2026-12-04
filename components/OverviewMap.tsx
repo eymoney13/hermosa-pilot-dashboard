@@ -700,6 +700,55 @@ function NearbyLocation({ beaches, extras = NO_POINTS, onLocated }: { beaches: M
   </div>;
 }
 
+/**
+ * Two-finger map, one-finger page. On a touch screen a map that fills the
+ * screen otherwise swallows every swipe, and the reader cannot scroll past it.
+ * With dragging off, Leaflet drops its .leaflet-touch-drag class, so the
+ * container's touch-action becomes "pan-x pan-y": one finger scrolls the
+ * page, while a two-finger gesture still reaches Leaflet's pinch handler,
+ * which pans and zooms together. A one-finger swipe over the map shows a hint
+ * instead. Taps still reach the markers; a tap is not a drag. Touch screens
+ * only: a mouse keeps normal dragging.
+ */
+function CooperativeGestures() {
+  const map = useMap();
+  const [hint, setHint] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia("(pointer: coarse)").matches) return;
+    map.dragging.disable();
+    const container = map.getContainer();
+    let start: { x: number; y: number } | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onStart = (event: TouchEvent) => {
+      start = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
+      if (event.touches.length > 1) setHint(false);
+    };
+    const onMove = (event: TouchEvent) => {
+      if (!start || event.touches.length !== 1) return;
+      const dx = event.touches[0].clientX - start.x;
+      const dy = event.touches[0].clientY - start.y;
+      if (dx * dx + dy * dy < 100) return;
+      start = null;
+      setHint(true);
+      clearTimeout(timer);
+      timer = setTimeout(() => setHint(false), 1400);
+    };
+    container.addEventListener("touchstart", onStart, { passive: true });
+    container.addEventListener("touchmove", onMove, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      container.removeEventListener("touchstart", onStart);
+      container.removeEventListener("touchmove", onMove);
+      map.dragging.enable();
+    };
+  }, [map]);
+  return (
+    <div className={`${styles.gestureHint} ${hint ? styles.gestureHintShown : ""}`} aria-hidden="true">
+      <span>Use two fingers to move the map</span>
+    </div>
+  );
+}
+
 export default function OverviewMap({
   beaches,
   fallbackCenter,
@@ -712,6 +761,7 @@ export default function OverviewMap({
   markerStyle = "band",
   tapHint = false,
   onLocated,
+  cooperativeGestures = false,
 }: {
   beaches: BeachData[];
   fallbackCenter: [number, number];
@@ -763,6 +813,7 @@ export default function OverviewMap({
       <MapInteractionAnalytics />
       {hintOpen && beaches.length > 0 && <TapHint beaches={beaches} onDismiss={() => dismissHint("close")} />}
       {locateNearby && <NearbyLocation beaches={beaches} extras={outlookPins} onLocated={onLocated} />}
+      {cooperativeGestures && <CooperativeGestures />}
       {/* Outlooks first and pushed down the stack: forecasts stay on top. */}
       {outlookPins.map((p) => (
         <Marker
