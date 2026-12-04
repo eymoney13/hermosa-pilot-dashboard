@@ -496,7 +496,7 @@
    the width, on a light grey page. Map view only, before a beach is opened. */
 .root:has(.split) { background: #f1f3f2; }
 .root:has(.split) .header { max-width: 1440px; }
-.split { max-width: 1440px; margin: 0 auto; padding: 24px 32px 40px; display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); gap: 32px; align-items: stretch; }
+.split { max-width: 1440px; margin: 0 auto; padding: 24px 32px 0; display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); gap: 32px; align-items: stretch; }
 .sidebar { display: grid; align-content: start; gap: 16px; }
 .card { background: #fff; padding: 30px 30px 28px; box-shadow: 0 1px 2px rgba(23,58,60,.06), 0 1px 0 rgba(23,58,60,.04); }
 /* Same treatment as the live headline (.mapIntroduction h1), sized for the card. */
@@ -513,11 +513,14 @@
 .split + .content { padding-top: 8px; }
 @media (max-width: 900px) {
   .split { grid-template-columns: 1fr; gap: 16px; padding: 4px 18px 24px; }
-  /* One column: the map first, then the intro card, then the request card. */
+  /* One column: the title, then the map, then the nearby list and the
+     request block. */
   .sidebar { display: contents; }
-  .mapPanel { order: 1; position: static; }
-  .sidebar > :first-child { order: 2; }
-  .sidebar > :last-child { order: 3; }
+  .sidebarIntro { order: 1; }
+  .mobileSearch { order: 2; }
+  .mapPanel { order: 3; position: static; }
+  .sidebarNearby { order: 4; }
+  .sidebar > :last-child { order: 5; }
   .mapPanel > div { height: clamp(320px, 60svh, 520px); }
   .card { padding: 22px 20px; }
   .cardTitle { font-size: clamp(27px, 6vw, 34px); }
@@ -555,3 +558,23 @@
 .requestPlain .guideAlert > section > button { min-height: 40px; padding: 8px 14px; font-size: 12.5px; }
 .cardPlain .cardTitle { font-size: 30px; }
 .cardPlain .cardLead { margin-top: 8px; font-size: 14px; }
+
+/* Under the split, same width and gutters, so the page reads as one flow. */
+.splitFollow { max-width: 1440px; margin: 0 auto; padding: 32px 32px 0; }
+.split + .content, .splitFollow + .content { padding-top: 8px; }
+@media (max-width: 900px) { .split { padding-bottom: 0; } .splitFollow { padding: 24px 18px 0; } }
+
+/* The nearby list sits straight under the title; the sidebar gap does the spacing. */
+.sidebarNearby > section { margin-top: 0; }
+
+/* The landing view's phone search sits above the map, so the header drops its
+   own search row there and everything below moves up. */
+.mobileSearch { display: none; }
+@media (max-width: 900px) {
+  .mobileSearch { display: block; }
+  .mobileSearch > div { max-width: none; }
+  .headerWide .headerSearch { display: none; }
+}
+@media (max-width: 640px) {
+  .headerWide { padding-bottom: 6px; }
+}

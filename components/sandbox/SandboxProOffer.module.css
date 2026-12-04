@@ -68,3 +68,59 @@
 .redeemLink span { color: #284c3e; text-decoration: underline; text-underline-offset: 3px; }
 .planSelector button:focus-visible,.upgradeCta:focus-visible,.redeemLink:focus-visible { outline: 3px solid #7c9d65; outline-offset: 3px; }
 @media(max-width:600px) { .upgrade { margin-top: 12px; } .planSelector button { gap: 5px; } }
+
+/* Homepage version: the same content with the slack taken out. */
+.compact { margin-top: 0; }
+.compact .offer { padding: 0; border-radius: 0; background: none; color: #173a3c; }
+.compact .headline { margin-bottom: 14px; font-size: 30px; line-height: 1.05; font-weight: 650; letter-spacing: -.045em; color: #173a3c; }
+.compact .headline span { color: #2c8487; }
+.compact .free { background: #fff; border-color: #dce5e2; }
+.compact .comparison { gap: 12px; }
+.compact .free, .compact .pro { padding: 16px 18px; border-radius: 14px; }
+.compact .planHeader { min-height: 0; margin-bottom: 4px; }
+.compact .planHeader > .eyebrow { margin-bottom: 4px; }
+.compact .planHeader h3 { font-size: 21px; letter-spacing: -.6px; }
+.compact .feature { padding: 12px 0; }
+.compact .planHeader + .feature { padding-top: 6px; }
+.compact .feature:last-child { padding-bottom: 0; }
+.compact .feature .eyebrow { margin-bottom: 4px; }
+.compact .feature h4 { min-height: 0; font-size: 17px; letter-spacing: -.3px; }
+.compact .feature > p:not(.eyebrow) { min-height: 0; margin: 2px 0 10px; font-size: 13px; }
+.compact .feature > p:not(.eyebrow):last-child { margin-bottom: 0; }
+.compact .days span { padding: 6px 0; }
+.compact .free, .compact .pro { gap: 0; }
+/* Price under each plan name; on Pro the billing choice sits beside it. */
+.priceRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-height: 46px; margin: 6px 0 4px; }
+.price { display: flex; align-items: baseline; gap: 3px; margin: 0; }
+.price strong { font-size: 30px; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+.price span { font-size: 13px; color: #607174; }
+.compact .planSelector { padding: 3px; border-radius: 10px; }
+.compact .planSelector button { min-height: 34px; padding: 4px 10px; gap: 6px; }
+.compact .planSelector strong { font-size: 13px; }
+.compact .planSelector strong span { font-size: 11px; }
+.compact .planSelector small { font-size: 9.5px; padding: 3px 4px; }
+/* The button closes the Pro column, pinned to its bottom so both columns end level. */
+.planCheckout { margin-top: auto; padding-top: 14px; }
+.compact .upgradeCta { min-height: 48px; margin-top: 0; font-size: 15px; background: #173a3c; color: #f0f6d5; }
+.compact .upgradeCta:hover { filter: none; background: #24574f; }
+.compact .redeemLink { margin-top: 8px; }
+@media (max-width: 600px) {
+  .compact .headline { font-size: 22px; margin-bottom: 12px; }
+  .compact .free, .compact .pro { padding: 12px 10px; }
+}
+
+/* Phones: the two plans stack instead of squeezing side by side, and get
+   back the room (and the one-line descriptions) the narrow columns lost. */
+@media (max-width: 600px) {
+  .compact .comparison { grid-template-columns: 1fr; gap: 12px; }
+  .compact .free, .compact .pro { padding: 16px; }
+  .compact .planHeader { min-height: 0; }
+  .compact .planHeader h3 { font-size: 19px; }
+  .compact .priceRow { min-height: 0; margin: 4px 0 8px; gap: 10px; }
+  .compact .price strong { font-size: 26px; }
+  .compact .feature { padding: 10px 0; }
+  .compact .feature h4 { min-height: 0; font-size: 16px; }
+  .compact .feature > p:not(.eyebrow) { display: block; margin: 2px 0 8px; font-size: 13px; }
+  .compact .days span { font-size: 10px; padding: 6px 0; }
+  .compact .planCheckout { padding-top: 12px; }
+}

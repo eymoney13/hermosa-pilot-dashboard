@@ -16,7 +16,6 @@ import NewsTab from "../NewsTab";
 import BeachNeighborNav from "@/components/BeachNeighborNav";
 import SandboxBeachDetail, { bandClass } from "./SandboxBeachDetail";
 import SandboxProOffer from "./SandboxProOffer";
-import ScrollOnboarding from "./ScrollOnboarding";
 import TrustWelcome from "./TrustWelcome";
 import ForecastComparison from "./ForecastComparison";
 import SandboxMenu from "./SandboxMenu";
@@ -222,11 +221,20 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
       {splitLanding && (
         <div className={s.split}>
           <aside className={s.sidebar}>
-            <section className={`${s.card} ${s.cardPlain}`} aria-label="Beach water quality forecast">
+            {/* Three separate blocks so a phone can put the map between the
+                title and the list (see the max-width: 900px rules). */}
+            <div className={`${s.card} ${s.cardPlain} ${s.sidebarIntro}`}>
               <h1 ref={heading} tabIndex={-1} className={s.cardTitle}>How’s the water quality?</h1>
               <p className={s.cardLead}>Neptune is the Air Quality Index of the ocean. Daily bacteria forecasts for your beach.</p>
+            </div>
+            {/* Phones only: on the landing view the search moves out of the
+                header to sit directly above the map. */}
+            <div className={s.mobileSearch}>
+              <BeachSearch beaches={beaches} counties={countyOf} outlookSites={outlookIndex.outlookSites} onSelectBeach={openBeach} onSelectOutlook={(siteId) => openOutlook(siteId)} />
+            </div>
+            <div className={s.sidebarNearby}>
               <NearbyBeaches beaches={beaches} fallbackCenter={fallbackCenter} counties={countyOf} onSelect={openBeach} />
-            </section>
+            </div>
             <section className={s.requestPlain} aria-label="Get more from Neptune">
               <h2 className={s.cardSubtitle}>Don’t see your beach?</h2>
               <p className={s.cardText}>Tell us where you swim, surf or take the kids, and help decide where we forecast next.</p>
@@ -236,6 +244,13 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
           <section id="beach-map" className={s.mapPanel} aria-label="Beach map">
             <OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={openBeach} outlookPins={mapPins} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} />
           </section>
+        </div>
+      )}
+      {/* On the landing view the Pro comparison follows straight on from the
+          map, at the same width, as part of the page rather than a new section. */}
+      {splitLanding && !entitled && (
+        <div className={s.splitFollow}>
+          <SandboxProOffer compact promoReady={promoReady} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} ctaLocation={proMoment ?? "california_bottom"} pageContext={view} />
         </div>
       )}
       <div className={s.content}>
@@ -318,8 +333,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
           </section>
         )}
         {!inDetail && view !== "map" && alertSignup}
-        {!entitled && !activeOutlookStation && <SandboxProOffer promoReady={promoReady} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} ctaLocation={proMoment ?? "california_bottom"} pageContext={active ? "beach_page" : view} beach={active} />}
-        {!inDetail && view === "map" && <ScrollOnboarding />}
+        {!entitled && !activeOutlookStation && !splitLanding && <SandboxProOffer promoReady={promoReady} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} ctaLocation={proMoment ?? "california_bottom"} pageContext={active ? "beach_page" : view} beach={active} />}
         {!inDetail && view === "map" && !splitLanding && alertSignup && <div className={s.guideAlert}>{alertSignup}</div>}
         {!inDetail && (view === "map" || view === "list") && <div id="behind-the-forecast"><ForecastComparison /></div>}
         {/* List and map only. Inside a beach card the reader is looking at one

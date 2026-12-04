@@ -12,7 +12,7 @@ import card from "./SandboxProOffer.module.css";
 // requires test keys; live checkout still requires the live-billing switch.
 
 
-export default function SandboxProOffer({ checkoutReady, promoReady = false, alertsEnabled, ctaLocation, pageContext, beach }: {
+export default function SandboxProOffer({ checkoutReady, promoReady = false, alertsEnabled, ctaLocation, pageContext, beach, compact = false }: {
   checkoutReady: boolean;
   promoReady?: boolean;
   alertsEnabled: boolean;
@@ -20,6 +20,8 @@ export default function SandboxProOffer({ checkoutReady, promoReady = false, ale
   pageContext: PageContext;
   // The beach on screen, when the card sits under one.
   beach?: BeachData;
+  /** The tighter homepage version: less padding, one-line headline, price and button side by side. */
+  compact?: boolean;
 }) {
   const [plan, setPlan] = useState<"yearly" | "monthly">("yearly");
   const context = { board_location: "California", cta_location: ctaLocation, page_context: pageContext, ...(beach ? beachProperties(beach, "southbay") : {}) };
@@ -47,34 +49,50 @@ export default function SandboxProOffer({ checkoutReady, promoReady = false, ale
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [checkoutReady, ctaLocation, pageContext, beach?.code]);
 
+  const planSelector = (
+    <div className={card.planSelector} role="group" aria-label="Choose billing period">
+      <button type="button" aria-pressed={plan === "yearly"} onClick={() => setPlan("yearly")}><strong>$20<span>/year</span></strong><small>Save 17%</small></button>
+      <button type="button" aria-pressed={plan === "monthly"} onClick={() => setPlan("monthly")}><strong>$2<span>/month</span></strong></button>
+    </div>
+  );
+  const checkout = <>
+    {checkoutReady ? <Link className={card.upgradeCta} prefetch={false} onClick={() => clicked(plan)} href={`/pro/start?plan=${plan}&from=%2Fcalifornia`}>Get Neptune Pro <span aria-hidden="true">→</span></Link> : <button className={card.upgradeCta} type="button" disabled>Get Neptune Pro <span aria-hidden="true">→</span></button>}
+    {checkoutReady && promoReady && <Link className={card.redeemLink} prefetch={false} href="/pro/redeem" onClick={() => posthog.capture("promo_redemption_clicked", context)}>Have a code? <span>Redeem</span></Link>}
+    {!checkoutReady && <p className={card.previewNote}>Checkout is currently unavailable in this preview.</p>}
+  </>;
+
   return (
-    <section id="sandbox-pro" className={card.wrapper} aria-labelledby="pro-comparison-title">
+    <section id="sandbox-pro" className={`${card.wrapper} ${compact ? card.compact : ""}`} aria-labelledby="pro-comparison-title">
       <div className={card.offer}>
-      <h2 id="pro-comparison-title" className={card.headline}>Don’t just check today.<br /><span>Check the future.</span></h2>
+      <h2 id="pro-comparison-title" className={card.headline}>Don’t just check today.{compact ? " " : <br />}<span>Check the future.</span></h2>
       <div className={card.comparison}>
         <article className={card.free} aria-label="Neptune Free">
-          <header className={card.planHeader}><p className={card.eyebrow}>The everyday check</p><h3>Neptune</h3></header>
+          <header className={card.planHeader}>{!compact && <p className={card.eyebrow}>The everyday check</p>}<h3>Neptune</h3></header>
+          {/* Homepage: price at the top of each plan, the way pricing tables read. */}
+          {compact && <div className={card.priceRow}><p className={card.price}><strong>Free</strong></p></div>}
           <div className={card.feature}><p className={card.eyebrow}>Forecast access</p><h4>Today’s forecast</h4><p>Check before you go.</p><div className={card.days} aria-label="Today only"><span>Today</span><span className={card.locked}>Day 1</span><span className={card.locked}>Day 2</span><span className={card.locked}>Day 3</span></div></div>
           {alertsEnabled && <div className={card.feature}><p className={card.eyebrow}>Bacteria alerts</p><h4>1 beach</h4><p>Alerts for your go-to spot.</p></div>}
 
         </article>
         <article className={card.pro} aria-label="Neptune Pro">
-          <header className={card.planHeader}><p className={card.eyebrow}>More days. More beaches.</p><h3>Neptune Pro</h3></header>
+          <header className={card.planHeader}>{!compact && <p className={card.eyebrow}>More days. More beaches.</p>}<h3>Neptune Pro</h3></header>
+          {compact && <div className={card.priceRow}>
+            <p className={card.price}><strong>{plan === "yearly" ? "$20" : "$2"}</strong><span>{plan === "yearly" ? "/year" : "/month"}</span></p>
+            {planSelector}
+          </div>}
           <div className={card.feature}><p className={card.eyebrow}>Forecast access</p><h4>Today + the next 3 days</h4><p>Find the day that fits your plans.</p><div className={card.days} aria-label="Today and the next three days included"><span>Today</span><span>Day 1</span><span>Day 2</span><span>Day 3</span></div></div>
           {alertsEnabled && <div className={card.feature}><p className={card.eyebrow}>Bacteria alerts</p><h4>Unlimited beaches</h4><p>Alerts across your favorite spots.</p></div>}
-
+          {/* Homepage: the button closes the Pro column. */}
+          {compact && <div className={card.planCheckout} ref={paidOptions}>{checkout}</div>}
         </article>
       </div>
       </div>
-      <div className={card.upgrade} ref={paidOptions}>
-        <div className={card.planSelector} role="group" aria-label="Choose billing period">
-          <button type="button" aria-pressed={plan === "yearly"} onClick={() => setPlan("yearly")}><strong>$20<span>/year</span></strong><small>Save 17%</small></button>
-          <button type="button" aria-pressed={plan === "monthly"} onClick={() => setPlan("monthly")}><strong>$2<span>/month</span></strong></button>
+      {!compact && (
+        <div className={card.upgrade} ref={paidOptions}>
+          {planSelector}
+          {checkout}
         </div>
-        {checkoutReady ? <Link className={card.upgradeCta} prefetch={false} onClick={() => clicked(plan)} href={`/pro/start?plan=${plan}&from=%2Fcalifornia`}>Get Neptune Pro <span aria-hidden="true">→</span></Link> : <button className={card.upgradeCta} type="button" disabled>Get Neptune Pro <span aria-hidden="true">→</span></button>}
-        {checkoutReady && promoReady && <Link className={card.redeemLink} prefetch={false} href="/pro/redeem" onClick={() => posthog.capture("promo_redemption_clicked", context)}>Have a code? <span>Redeem</span></Link>}
-        {!checkoutReady && <p className={card.previewNote}>Checkout is currently unavailable in this preview.</p>}
-      </div>
+      )}
     </section>
   );
 }
