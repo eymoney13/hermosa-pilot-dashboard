@@ -31,3 +31,12 @@
   .label { padding: 0 12px; font-size: 9.5px; letter-spacing: .08em; }
   .track button { padding: 0 14px; }
 }
+
+/* Items fade in from the left edge and out at the right, instead of being cut
+   off hard against the label and the pause button. */
+.viewport {
+  --fade: 48px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+}
+@media (max-width: 640px) { .viewport { --fade: 28px; } }
