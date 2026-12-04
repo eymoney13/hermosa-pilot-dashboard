@@ -24,6 +24,7 @@ import CaliforniaAlertSignup, { type CaliforniaAlertSignupHandle } from "@/compo
 import SandboxYourNeptune from "./SandboxYourNeptune";
 import NearbyBeaches from "./NearbyBeaches";
 import BeachSearch from "./BeachSearch";
+import RiskTicker, { type TickerItem } from "./RiskTicker";
 import NeptuneMark from "./NeptuneMark";
 import s from "./SandboxDashboard.module.css";
 import type { OutlookNetwork, BeachSite, OutlookStation, SiteStation } from "@/lib/outlooks/types";
@@ -35,11 +36,12 @@ import { groupByCounty, outlookListSites, registryCounties } from "@/lib/outlook
 type Layer = "all" | "forecasts" | "outlooks";
 const NO_BEACHES: BeachData[] = [];
 const NO_PINS: OutlookPin[] = [];
+const NO_TICKER: TickerItem[] = [];
 
 const ORANGE_COUNTY_STATIONS = ["OSB04", "0", "BNB05", "DSB4Z"];
 const ORANGE_COUNTY_ADVISORY = { label: "OC Beach Info", href: "https://ocbeachinfo.com/" };
 
-export default function SandboxDashboard({ beaches, predictionDate, fallbackCenter, listTopStations, entitled, alertsEnabled, checkoutReady, promoReady = false, openForecast = false, signedIn = entitled, accountState, account, faq, news, newsEnabled, advisory, outlooks = null }: {
+export default function SandboxDashboard({ beaches, predictionDate, fallbackCenter, listTopStations, entitled, alertsEnabled, checkoutReady, promoReady = false, openForecast = false, signedIn = entitled, accountState, account, faq, news, newsEnabled, advisory, outlooks = null, tickerItems = NO_TICKER }: {
   beaches: BeachData[];
   predictionDate: string | null;
   fallbackCenter: [number, number];
@@ -58,6 +60,8 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   advisory: { label: string; href: string };
   /** Water Quality Outlooks. null unless NEPTUNE_OUTLOOKS_ENABLED is on. */
   outlooks?: OutlookNetwork | null;
+  /** Today vs. yesterday per beach, built server-side in app/[location]/page.tsx. */
+  tickerItems?: TickerItem[];
 }) {
   const [alertsRevision, setAlertsRevision] = useState(0);
   const [view, setView] = useState<"list" | "map" | "news">("map");
@@ -214,6 +218,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
           });
         }}>Get Pro</a>}{signedIn && <UserButton />}<SandboxMenu account={account} /></div>
       </header>
+      {splitLanding && <RiskTicker items={tickerItems} onSelect={openBeach} />}
       {splitLanding && (
         <div className={s.split}>
           <aside className={s.sidebar}>
