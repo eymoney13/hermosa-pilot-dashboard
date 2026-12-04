@@ -523,3 +523,9 @@
   .cardTitle { font-size: clamp(27px, 6vw, 34px); }
   .cardText { font-size: 14px; }
 }
+
+/* The nearby-beaches panel sits on the page itself, like the reference: the
+   list is the white surface, not a card around it. */
+.cardPlain { background: transparent; box-shadow: none; padding: 0; }
+.cardLead { margin-top: 10px; font-size: 15px; line-height: 1.55; color: #2c3d3f; max-width: 36ch; }
+@media (max-width: 900px) { .cardPlain { padding: 4px 2px 0; } .cardLead { font-size: 14px; } }

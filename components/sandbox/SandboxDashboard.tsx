@@ -23,6 +23,7 @@ import ForecastComparison from "./ForecastComparison";
 import SandboxMenu from "./SandboxMenu";
 import CaliforniaAlertSignup, { type CaliforniaAlertSignupHandle } from "@/components/CaliforniaAlertSignup";
 import SandboxYourNeptune from "./SandboxYourNeptune";
+import NearbyBeaches from "./NearbyBeaches";
 import s from "./SandboxDashboard.module.css";
 import type { OutlookNetwork, BeachSite, OutlookStation, SiteStation } from "@/lib/outlooks/types";
 import type { OutlookPin } from "../OverviewMap";
@@ -107,6 +108,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   // Stations released through the registry (outside the lists above) go under
   // their registry county; see groupByCounty.
   const countyGroups = groupByCounty(ordered, countyStations, outlookIndex.counties);
+  const countyOf = new globalThis.Map(countyGroups.flatMap((group) => group.county === "Other beaches" ? [] : group.beaches.map((beach) => [beach.code, group.county] as const)));
   const focusHeading = () => requestAnimationFrame(() => {
     heading.current?.focus({ preventScroll: true });
     (beachNavigation.current ?? heading.current)?.scrollIntoView({ block: "start" });
@@ -209,10 +211,10 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
       {splitLanding && (
         <div className={s.split}>
           <aside className={s.sidebar}>
-            <section className={s.card} aria-label="Beach water quality forecast">
-              <h1 className={s.cardTitle}>Beach water quality.<br /><span>Predicted like the weather.</span></h1>
-              <p className={s.cardText}>Project Neptune publishes a bacteria risk forecast for beaches across California every morning, so you can check the water before you go in, the same way you check the weather.</p>
-              <p className={s.cardText}>Each forecast comes from a model trained on historical water quality data and live environmental inputs: rainfall, wave conditions, river and storm-drain flow, tides, and ocean data.</p>
+            <section className={`${s.card} ${s.cardPlain}`} aria-label="Beach water quality forecast">
+              <h1 className={s.cardTitle}>How’s the water quality?</h1>
+              <p className={s.cardLead}>Neptune is the Air Quality Index of the ocean. Daily bacteria forecasts for your beach.</p>
+              <NearbyBeaches beaches={beaches} fallbackCenter={fallbackCenter} counties={countyOf} onSelect={openBeach} />
               <div className={s.cardHeadingRow}>
                 <div>
                   <h2 ref={heading} tabIndex={-1}>Today’s bacteria risk</h2>
