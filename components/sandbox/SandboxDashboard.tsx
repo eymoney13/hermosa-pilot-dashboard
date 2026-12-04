@@ -11,7 +11,6 @@ import { ArrowLeft, ArrowRight, ChevronRight, List, Map, Waves } from "lucide-re
 import { formatMonthDayYear, orderForList, STATUS_BAND, type BeachData } from "@/lib/data";
 import type { NewsItem } from "@/lib/news";
 import { beachProperties, type CtaLocation } from "@/lib/analytics";
-import ProjectNeptuneLogo from "../ProjectNeptuneLogo";
 import OverviewMapClient from "../OverviewMapClient";
 import NewsTab from "../NewsTab";
 import BeachNeighborNav from "@/components/BeachNeighborNav";
@@ -24,6 +23,8 @@ import SandboxMenu from "./SandboxMenu";
 import CaliforniaAlertSignup, { type CaliforniaAlertSignupHandle } from "@/components/CaliforniaAlertSignup";
 import SandboxYourNeptune from "./SandboxYourNeptune";
 import NearbyBeaches from "./NearbyBeaches";
+import BeachSearch from "./BeachSearch";
+import NeptuneMark from "./NeptuneMark";
 import s from "./SandboxDashboard.module.css";
 import type { OutlookNetwork, BeachSite, OutlookStation, SiteStation } from "@/lib/outlooks/types";
 import type { OutlookPin } from "../OverviewMap";
@@ -196,8 +197,13 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
     <main className={s.root}>
       <TrustWelcome />
 
-      <header className={s.header}>
-        <a href="https://projectneptune.co" aria-label="Project Neptune home"><ProjectNeptuneLogo size={22} /></a>
+      <header className={`${s.header} ${splitLanding ? s.headerWide : ""}`}>
+        {/* The homepage header carries the short name; the sub-pages keep the
+            Project Neptune wordmark. */}
+        <a href="https://projectneptune.co" aria-label="Neptune home" className={s.brand}><NeptuneMark className={s.brandMark} /><span>NEPTUNE</span></a>
+        <div className={s.headerSearch}>
+          <BeachSearch beaches={beaches} counties={countyOf} outlookSites={outlookIndex.outlookSites} onSelectBeach={openBeach} onSelectOutlook={(siteId) => openOutlook(siteId)} />
+        </div>
         <div className={s.account}>{!entitled && <a className={s.headerPro} href="#sandbox-pro" onClick={() => {
           setProMoment("header_get_pro");
           posthog.capture("pro_interest_clicked", {

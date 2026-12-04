@@ -529,3 +529,18 @@
 .cardPlain { background: transparent; box-shadow: none; padding: 0; }
 .cardLead { margin-top: 10px; font-size: 15px; line-height: 1.55; color: #2c3d3f; max-width: 36ch; }
 @media (max-width: 900px) { .cardPlain { padding: 4px 2px 0; } .cardLead { font-size: 14px; } }
+
+/* Homepage header: the short Neptune name, a beach search, then the account
+   controls. */
+.header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+.headerWide { max-width: 1440px; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-family: var(--font-poppins), sans-serif; font-weight: 700; font-size: 20px; letter-spacing: .06em; color: #2c8487; }
+.brandMark { width: 30px; height: auto; color: #2c8487; flex-shrink: 0; }
+.headerSearch { display: flex; justify-content: flex-start; padding-left: 28px; min-width: 0; }
+@media (max-width: 640px) {
+  .header { grid-template-columns: auto auto; row-gap: 8px; padding-bottom: 10px; }
+  .headerSearch { grid-column: 1 / -1; grid-row: 2; padding-left: 0; }
+  .headerSearch > div { max-width: none; }
+  .brand { font-size: 17px; }
+  .brandMark { width: 26px; }
+}

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import posthog from "posthog-js";
 import { LoaderCircle, MapPin } from "lucide-react";
 import { STATUS_BAND, type BeachData } from "@/lib/data";
+import { riskPercent, riskTone } from "./riskTone";
 import s from "./NearbyBeaches.module.css";
 
 type Origin = { latitude: number; longitude: number; source: "default" | "approximate" | "device" };
@@ -21,17 +22,6 @@ function milesBetween(a: [number, number], b: [number, number]) {
 
 function formatMiles(miles: number) {
   return miles < 10 ? `${miles.toFixed(1)} mi away` : `${Math.round(miles)} mi away`;
-}
-
-// The same rounding as the map dots and the beach page, so the three agree.
-function percent(probability: number) {
-  return Math.round(Math.max(0, Math.min(1, probability)) * 100);
-}
-
-function toneClass(status: BeachData["status"]) {
-  if (status === "Not recommended") return s.high;
-  if (status === "Slightly elevated") return s.moderate;
-  return s.low;
 }
 
 /**
@@ -104,8 +94,8 @@ export default function NearbyBeaches({ beaches, fallbackCenter, counties, onSel
           const county = counties.get(beach.code);
           return (
             <li key={beach.code}>
-              <button type="button" className={toneClass(beach.status)} onClick={() => onSelect(beach.code)}>
-                <span className={s.badge} aria-hidden="true">{percent(beach.probability)}%</span>
+              <button type="button" className={s[riskTone(beach.status)]} onClick={() => onSelect(beach.code)}>
+                <span className={s.badge} aria-hidden="true">{riskPercent(beach.probability)}%</span>
                 <span className={s.info}>
                   <span className={s.name}>{beach.name}</span>
                   <span className={s.meta}>{formatMiles(miles)}{county ? ` · ${county}` : ""}</span>
