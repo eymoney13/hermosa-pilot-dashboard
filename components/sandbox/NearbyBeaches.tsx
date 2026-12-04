@@ -48,7 +48,7 @@ export default function NearbyBeaches({ beaches, location, counties, onSelect }:
                 <span className={s.badge} aria-hidden="true">{riskPercent(beach.probability)}%</span>
                 <span className={s.info}>
                   <span className={s.name}>{beach.name}</span>
-                  <span className={s.meta}>{formatMiles(miles)} away{county ? ` · ${county}` : ""}</span>
+                  <span className={s.meta}>{formatMiles(miles)} away{county ? ` · ${county}` : ""}{beach.spill && <> · <span className={s.spill}>{beach.spill.tier === "closure" ? "Sewage spill" : "Spill nearby"}</span></>}</span>
                 </span>
                 <span className={s.risk}>{STATUS_BAND[beach.status].short} risk</span>
               </button>

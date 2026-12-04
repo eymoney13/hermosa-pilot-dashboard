@@ -137,6 +137,7 @@ function freeSummary(beach: BeachData, features: FeatureFlags): string[] {
     forecast: beach.forecast,
     status: features.binaryVerdict ? null : beach.status,
     includeOutlook: false,
+    spillPlace: beach.spill?.tier === "closure" ? beach.spill.place : null,
   });
 }
 

@@ -10,7 +10,7 @@
 export type Advisory = { label: string; href: string };
 
 const BY_COUNTY: Record<string, Advisory> = {
-  "Los Angeles": { label: "LA County Public Health", href: "https://publichealth.lacounty.gov/beach/" },
+  "Los Angeles": { label: "LA County Public Health", href: "http://publichealth.lacounty.gov/phcommon/public/eh/water_quality/beach_grades.cfm" },
   Orange: { label: "OC Beach Info", href: "https://ocbeachinfo.com/" },
   "San Diego": { label: "San Diego County Beach & Bay Program", href: "https://www.sandiegocounty.gov/deh/lwqd/beachandbay.html" },
   Ventura: { label: "Ventura County Environmental Health", href: "https://rma.venturacounty.gov/ocean-water-quality-sampling-results/" },

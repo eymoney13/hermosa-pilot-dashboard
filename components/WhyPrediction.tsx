@@ -222,6 +222,7 @@ export default function WhyPrediction({
   const sampleAge = sampleAgeFor(daysSinceSample);
   const labResult = labSampleResult(lastResult);
   const directions = directionsByFactor(drivers);
+  const notes = new Map(drivers.filter((d) => d.note).map((d) => [d.factor, d.note as string]));
 
   // With the factors hidden and no lab sample to report, the disclosure would
   // be a toggle guarding a single card, under a heading describing content that
@@ -302,7 +303,7 @@ export default function WhyPrediction({
                     // list further down, so a reader never has to count rows to
                     // work out which line belongs to which name.
                     const direction = directions.get(factor);
-                    const effect = factorEffect(factor, direction, conditions);
+                    const effect = notes.get(factor) ?? factorEffect(factor, direction, conditions);
                     return (
                       <li key={`${factor}-${i}`} className="flex gap-3">
                         <span className="text-gray-400 tabular-nums">

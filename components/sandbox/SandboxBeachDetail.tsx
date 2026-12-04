@@ -5,6 +5,8 @@ import posthog from "posthog-js";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Lock } from "lucide-react";
 import { formatMonthDayYear, RISK_TIERS, STATUS_BAND, type BeachData, type Status } from "@/lib/data";
 import { buildWindowCells } from "@/lib/window";
+import { haversineScore } from "@/lib/geo";
+import SpillNotice from "./SpillNotice";
 import { beachProperties, type LockedFeature } from "@/lib/analytics";
 import WhyPrediction from "../WhyPrediction";
 import ForecastAccuracy from "../ForecastAccuracy";
@@ -20,12 +22,7 @@ function dateLabel(iso: string, weekday = false) {
   });
 }
 
-function distanceScore(a: BeachData, b: BeachData) {
-  const rad = Math.PI / 180;
-  return Math.sin((b.latitude - a.latitude) * rad / 2) ** 2
-    + Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad)
-    * Math.sin((b.longitude - a.longitude) * rad / 2) ** 2;
-}
+const distanceScore = haversineScore;
 
 export default function SandboxBeachDetail({ beach, beaches, onSelect, onProMoment, advisory, alertSignup, reliability, environmental }: {
   beach: BeachData;
@@ -87,7 +84,10 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onProMome
   const day = forecasts.find((candidate) => candidate.date === selectedDate && !candidate.locked) ?? today;
   const isToday = day.date === today.date;
   const pct = Math.round(Math.max(0, Math.min(1, day.probability)) * 100);
-  const explanation = day.status === "Normal" ? "Bacteria levels are predicted to be below the swimming threshold." : day.status === "Slightly elevated" ? "Bacteria levels may be elevated, but are predicted to remain below the swimming threshold." : "Bacteria levels are predicted to exceed the swimming threshold.";
+  // A spill closure has already raised this day's reading (lib/spills.ts), so
+  // the line under it names the spill rather than predicted bacteria.
+  const spillClosure = beach.spill?.tier === "closure" && day.drivers?.[0]?.factor === "Sewage spill";
+  const explanation = spillClosure ? "A sewage spill has been reported at this beach. Stay out of the water until it reopens." : day.status === "Normal" ? "Bacteria levels are predicted to be below the swimming threshold." : day.status === "Slightly elevated" ? "Bacteria levels may be elevated, but are predicted to remain below the swimming threshold." : "Bacteria levels are predicted to exceed the swimming threshold.";
   const nearby = Number.isFinite(beach.latitude) && Number.isFinite(beach.longitude)
     ? beaches.filter((candidate) => candidate.code !== beach.code && Number.isFinite(candidate.latitude) && Number.isFinite(candidate.longitude))
       .sort((a, b) => distanceScore(beach, a) - distanceScore(beach, b) || a.code.localeCompare(b.code)).slice(0, 3)
@@ -100,6 +100,7 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onProMome
   // explanation straight after the next days.
   return <div className={`${s.detail} ${bandClass(beach.status)}`}>
     <div className={s.detailMain}>
+    {beach.spill && <SpillNotice spill={beach.spill} advisory={advisory} />}
     <section className={`${s.predictionHero} ${bandClass(day.status)}`} aria-label="Selected forecast">
       <div className={s.predictionHeader}>
         <p className={s.eyebrow}>{isToday ? "Today’s prediction" : "Forecast"}</p>
@@ -121,7 +122,7 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onProMome
         <details className={s.riskDetails}><summary>About risk levels</summary>
           <dl className={s.riskKey}>{RISK_TIERS.map((tier) => <div key={tier.label}><span className={s.keySwatch} style={{ backgroundColor: tier.color }} aria-hidden="true" /><dt>{tier.range}%</dt><dd>{tier.label}</dd></div>)}</dl>
         </details>
-        <p>Neptune model prediction. <a href={advisory.href} target="_blank" rel="noopener noreferrer" title={advisory.label}>Always follow official beach advisories. <ArrowUpRight size={16} aria-hidden="true" /></a></p>
+        <p>{spillClosure ? "Raised to high because of a reported sewage spill." : "Neptune model prediction."} <a href={advisory.href} target="_blank" rel="noopener noreferrer" title={advisory.label}>Always follow official beach advisories. <ArrowUpRight size={16} aria-hidden="true" /></a></p>
         {reliability}
       </div>
     </section>

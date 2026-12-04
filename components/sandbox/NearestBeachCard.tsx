@@ -35,6 +35,7 @@ export default function NearestBeachCard({ beaches, origin, yesterday, onSelect 
         <span className={s.name}>{beach.name}</span>
         <span className={s.status}>
           <span className={s.risk}>{STATUS_BAND[beach.status].short} risk</span>
+          {beach.spill && <span className={s.spill}> · {beach.spill.tier === "closure" ? "Sewage spill" : "Spill nearby"}</span>}
           {before && (Math.abs(diff) < 1
             ? <span className={s.change}> · no change</span>
             : <span className={s.change}> · <span className={diff > 0 ? s.up : s.down} aria-hidden="true">{diff > 0 ? "▲" : "▼"}</span><span className={s.srOnly}>{diff > 0 ? "up" : "down"}</span> from {before.yesterday}%</span>)}

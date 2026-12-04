@@ -1,0 +1,360 @@
+// Sewage spill reports, read out of the water-quality news feed.
+//
+// The model forecasts bacteria from weather and ocean conditions; it cannot
+// know that a sewer line broke yesterday. When a spill closes the water at one
+// of our beaches, a green "Normal" next to it would be wrong, so the prediction
+// is overridden to high, with the spill as the top factor, until a later
+// article reports the beach reopened.
+//
+// Pure functions only. Storage lives in lib/spillStore.ts; the wiring in
+// app/[location]/page.tsx.
+//
+// HOW A REPORT IS PLACED. Articles name places, not coordinates, so a small
+// gazetteer of coastal spots maps names to points:
+//   - Specific places (a named beach, pier or beach town) can produce a
+//     CLOSURE: any of our beaches within CLOSURE_MILES is overridden.
+//   - Vague places (a city that spans miles of coast, a county) only ever
+//     produce a NEARBY notice. "Sewage spill in Malibu" must not mark Surfrider
+//     closed when the closure is twelve miles up the coast.
+//   - When an article names any specific place, its vague places are ignored,
+//     because the specific ones already say where the closure is.
+
+import type { BeachData, Driver, ForecastDay } from "./data";
+import type { NewsItem } from "./news";
+import { distanceMiles } from "./geo";
+
+export const CLOSURE_MILES = 2;
+export const NEARBY_MILES = 15;
+// What the overridden prediction reads. High enough to sit in the top tier
+// whatever the model said; a beach the model already had higher keeps its own.
+export const SPILL_PROBABILITY = 0.95;
+export const SPILL_FACTOR = "Sewage spill";
+
+export interface SpillPlace {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  specific: boolean;
+  aliases: string[];
+  // Vague places only: roughly how far the place reaches from its centre. A
+  // vague report only flags beaches inside it ("in Malibu" is not shown at
+  // Will Rogers), and a reopening for it clears the spills inside it
+  // ("Malibu beaches reopen" clears Leo Carrillo).
+  radiusMi?: number;
+}
+
+const p = (
+  id: string, name: string, latitude: number, longitude: number,
+  aliases: string[], extra: Partial<SpillPlace> = {}
+): SpillPlace => ({ id, name, latitude, longitude, specific: true, aliases, ...extra });
+
+const vague = (
+  id: string, name: string, latitude: number, longitude: number,
+  aliases: string[], radiusMi: number
+): SpillPlace => p(id, name, latitude, longitude, aliases, { specific: false, radiusMi });
+
+// North to south. Aliases are matched case-insensitively on word boundaries,
+// longest first, so "Santa Monica Pier" is not also read as vague "Santa Monica".
+export const SPILL_PLACES: SpillPlace[] = [
+  // Ventura County
+  p("rincon", "Rincon", 34.373, -119.476, ["rincon"]),
+  p("emma-wood", "Emma Wood", 34.29, -119.33, ["emma wood"]),
+  p("surfers-point", "Surfers Point", 34.274, -119.302, ["surfers point", "surfer's point"]),
+  p("oxnard-shores", "Oxnard Shores", 34.21, -119.25, ["oxnard shores", "oxnard beach"]),
+  p("silver-strand", "Silver Strand", 34.155, -119.222, ["silver strand"]),
+  p("port-hueneme", "Port Hueneme", 34.144, -119.196, ["port hueneme", "hueneme beach"]),
+  p("point-mugu", "Point Mugu", 34.086, -119.06, ["point mugu", "pt. mugu", "mugu"]),
+  vague("ventura-county", "Ventura County", 34.25, -119.25, ["ventura county"], 25),
+  // Malibu
+  p("leo-carrillo", "Leo Carrillo", 34.045, -118.934, ["leo carrillo"]),
+  p("nicholas-canyon", "Nicholas Canyon", 34.042, -118.916, ["nicholas canyon"]),
+  p("el-pescador", "El Pescador", 34.041, -118.894, ["el pescador"]),
+  p("la-piedra", "La Piedra", 34.04, -118.889, ["la piedra"]),
+  p("el-matador", "El Matador", 34.038, -118.875, ["el matador"]),
+  p("broad-beach", "Broad Beach", 34.034, -118.85, ["broad beach"]),
+  p("zuma", "Zuma Beach", 34.016, -118.822, ["zuma"]),
+  p("point-dume", "Point Dume", 34.003, -118.806, ["point dume", "pt. dume", "westward beach"]),
+  p("paradise-cove", "Paradise Cove", 34.02, -118.786, ["paradise cove"]),
+  p("escondido", "Escondido Beach", 34.025, -118.765, ["escondido beach", "escondido creek"]),
+  p("surfrider", "Surfrider Beach", 34.0345, -118.678, ["surfrider", "malibu lagoon", "malibu pier", "malibu creek"]),
+  p("carbon-beach", "Carbon Beach", 34.037, -118.66, ["carbon beach"]),
+  p("las-tunas", "Las Tunas", 34.04, -118.6, ["las tunas"]),
+  p("topanga", "Topanga", 34.038, -118.582, ["topanga"]),
+  vague("malibu", "Malibu", 34.03, -118.78, ["malibu"], 11),
+  // Santa Monica Bay
+  p("will-rogers", "Will Rogers State Beach", 34.035, -118.536, ["will rogers"]),
+  p("santa-monica-beach", "Santa Monica State Beach", 34.012, -118.502, ["santa monica pier", "santa monica state beach", "santa monica beach"]),
+  vague("santa-monica", "Santa Monica", 34.01, -118.5, ["santa monica"], 3),
+  p("venice", "Venice Beach", 33.985, -118.473, ["venice beach", "venice pier", "venice breakwater"]),
+  p("marina-del-rey", "Marina del Rey", 33.98, -118.455, ["marina del rey", "mother's beach", "mothers beach"]),
+  p("playa-del-rey", "Playa del Rey", 33.955, -118.447, ["playa del rey", "ballona creek"]),
+  p("dockweiler", "Dockweiler Beach", 33.92, -118.43, ["dockweiler", "hyperion"]),
+  p("el-segundo", "El Segundo Beach", 33.913, -118.425, ["el segundo"]),
+  p("manhattan-beach", "Manhattan Beach", 33.884, -118.411, ["manhattan beach"]),
+  p("hermosa-beach", "Hermosa Beach", 33.862, -118.401, ["hermosa beach", "hermosa pier"]),
+  p("redondo-beach", "Redondo Beach", 33.84, -118.392, ["redondo beach", "redondo pier", "king harbor"]),
+  p("torrance-beach", "Torrance Beach", 33.81, -118.39, ["torrance beach", "malaga cove"]),
+  vague("palos-verdes", "Palos Verdes", 33.77, -118.41, ["palos verdes"], 6),
+  p("royal-palms", "Royal Palms Beach", 33.716, -118.32, ["royal palms", "white point"]),
+  p("cabrillo-beach", "Cabrillo Beach", 33.708, -118.284, ["cabrillo beach"]),
+  vague("san-pedro", "San Pedro", 33.73, -118.29, ["san pedro"], 4),
+  p("long-beach", "Long Beach", 33.76, -118.17, ["long beach", "belmont shore", "alamitos bay"]),
+  // Orange County
+  p("seal-beach", "Seal Beach", 33.74, -118.105, ["seal beach"]),
+  p("surfside", "Surfside Beach", 33.728, -118.085, ["surfside"]),
+  p("sunset-beach", "Sunset Beach", 33.716, -118.068, ["sunset beach"]),
+  p("bolsa-chica", "Bolsa Chica", 33.69, -118.04, ["bolsa chica"]),
+  p("huntington-beach", "Huntington Beach", 33.645, -117.99, ["huntington beach", "huntington state beach", "huntington pier", "santa ana river"]),
+  p("newport-beach", "Newport Beach", 33.607, -117.928, ["newport beach", "newport pier", "newport bay", "newport harbor", "balboa"]),
+  p("corona-del-mar", "Corona del Mar", 33.59, -117.87, ["corona del mar"]),
+  p("crystal-cove", "Crystal Cove", 33.574, -117.84, ["crystal cove"]),
+  p("laguna-beach", "Laguna Beach", 33.542, -117.785, ["laguna beach", "aliso beach", "aliso creek"]),
+  p("doheny", "Doheny State Beach", 33.461, -117.684, ["doheny", "dana point", "capistrano beach"]),
+  p("san-clemente", "San Clemente", 33.42, -117.62, ["san clemente"]),
+];
+
+const PLACE_BY_ID = new Map(SPILL_PLACES.map((place) => [place.id, place]));
+
+// Every alias, longest first, so a matched span is consumed before a shorter
+// alias inside it ("santa monica pier" before "santa monica") gets a look.
+const ALIASES = SPILL_PLACES
+  .flatMap((place) => place.aliases.map((alias) => ({ alias, id: place.id })))
+  .sort((a, b) => b.alias.length - a.alias.length);
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export function extractPlaces(text: string): SpillPlace[] {
+  let hay = text.toLowerCase();
+  const found = new Set<string>();
+  for (const { alias, id } of ALIASES) {
+    const re = new RegExp(`(^|[^a-z])${escapeRe(alias)}(?![a-z])`, "g");
+    if (re.test(hay)) {
+      found.add(id);
+      hay = hay.replace(re, (_m, lead: string) => `${lead}${" ".repeat(alias.length)}`);
+    }
+  }
+  return SPILL_PLACES.filter((place) => found.has(place.id));
+}
+
+// ── Classification ────────────────────────────────────────────────────────
+
+const SEWAGE_RE = /\bsewage\b|\bwastewater\b|\bsewer\s+(spill|overflow|release|discharge|line|main|break)|\bsewer\s+system\s+(spill|overflow)/i;
+// Mentioning sewage is not enough: "Hyperion wastewater plant wins funding" is
+// not a spill. The text must also describe something getting into the water.
+const EVENT_RE = /\bspill(s|ed|ing)?\b|\breleas(e|es|ed|ing)\b|\bdischarg(e|es|ed|ing)\b|\boverflow(s|ed|ing)?\b|\bleak(s|ed|ing)?\b|\bcontaminat|\bclos(ure|ed|es|ing)\b/i;
+const CLOSURE_RE = /\bclos(ure|ed|es|ing)\b|\bshut\b|\bavoid (water )?contact\b/i;
+const REOPEN_RE = /\breopen(s|ed|ing)?\b|\bre-open(s|ed|ing)?\b|\bclosures?\s+(is\s+|are\s+|has been\s+|have been\s+)?(lifted|ended|rescinded|cancell?ed)\b|\blift(s|ed)?\s+(the\s+)?(ocean water\s+)?closures?\b/i;
+
+export type SpillReportKind = "spill" | "reopen";
+
+export interface SpillReport {
+  url: string;
+  title: string;
+  source: string | null;
+  published: string | null; // ISO 8601
+  kind: SpillReportKind;
+  places: string[]; // SpillPlace ids
+  // The volume the article reported, as written: "3.9 million gallons per
+  // day", "millions of gallons". Null when it gave none.
+  gallons: string | null;
+}
+
+const NUM = String.raw`\d[\d,]*(?:\.\d+)?(?:\s*(?:million|thousand|billion))?`;
+const GALLONS_RE = new RegExp(
+  String.raw`\b(?:(about|approximately|roughly|nearly|an estimated|estimated|more than|over|up to|at least)\s+)?` +
+  String.raw`(${NUM}|millions|thousands|hundreds)\s+(of\s+)?gallons\b(\s+(?:per|a|each)\s+day|\s+daily)?`,
+  "i"
+);
+
+// The largest volume an article states, as a phrase to repeat back.
+export function extractGallons(text: string): string | null {
+  const re = new RegExp(GALLONS_RE.source, "gi");
+  let best: { phrase: string; size: number } | null = null;
+  for (const m of text.matchAll(re)) {
+    const [, qualifier, amount, of, perDay] = m;
+    const a = amount.toLowerCase().replace(/\s+/g, " ");
+    const n = parseFloat(a.replace(/,/g, ""));
+    const scale = /billion/.test(a) ? 1e9 : /million/.test(a) ? 1e6 : /thousand/.test(a) ? 1e3 : 1;
+    const size = Number.isFinite(n) ? n * scale : a === "millions" ? 2e6 : a === "thousands" ? 2e3 : 200;
+    const phrase = [qualifier?.toLowerCase(), a, of ? "of gallons" : "gallons"].filter(Boolean).join(" ")
+      + (perDay ? ` ${perDay.trim().toLowerCase()}` : "");
+    if (!best || size > best.size) best = { phrase, size };
+  }
+  return best?.phrase ?? null;
+}
+
+// A news item → a placed spill or reopening report, or null when it is about
+// something else or names nowhere we can place.
+export function classifyNewsItem(item: NewsItem): SpillReport | null {
+  const text = `${item.title} ${item.snippet ?? ""}`;
+  const sewage = SEWAGE_RE.test(text) && EVENT_RE.test(text);
+  const reopen = REOPEN_RE.test(text) && (sewage || CLOSURE_RE.test(text));
+  if (!sewage && !reopen) return null;
+  const places = extractPlaces(text);
+  if (places.length === 0) return null;
+  return {
+    url: item.url,
+    title: item.title,
+    source: item.source,
+    published: item.published,
+    // "Malibu beaches reopen after sewage spill" is about the reopening.
+    kind: reopen ? "reopen" : "spill",
+    gallons: extractGallons(text),
+    places: places.map((place) => place.id),
+  };
+}
+
+const timeOf = (report: SpillReport) => {
+  const t = report.published ? Date.parse(report.published) : NaN;
+  return Number.isFinite(t) ? t : 0;
+};
+
+// The places a report actually puts the spill at: its specific places when it
+// names any, otherwise its vague ones.
+function placesOf(report: SpillReport): SpillPlace[] {
+  const all = report.places.map((id) => PLACE_BY_ID.get(id)).filter((x): x is SpillPlace => x != null);
+  const specific = all.filter((place) => place.specific);
+  return specific.length > 0 ? specific : all;
+}
+
+// Does this reopening report clear a spill at `place`?
+function reopenCovers(reopen: SpillReport, place: SpillPlace): boolean {
+  return placesOf(reopen).some((r) =>
+    r.id === place.id
+    || (!r.specific && r.radiusMi != null && distanceMiles(r, place) <= r.radiusMi)
+  );
+}
+
+export interface ActiveSpill {
+  place: SpillPlace;
+  report: SpillReport;
+  // From the newest uncleared report for this place that gave a volume, which
+  // need not be the newest report: follow-ups often drop the number.
+  gallons: string | null;
+}
+
+// Each place with a spill still in effect: the newest spill report for it that
+// no later reopening report clears. There is no time limit; a closure lasts
+// until something says it ended (or scripts/clear-spill.mjs is run).
+export function activeSpills(reports: SpillReport[]): ActiveSpill[] {
+  const reopens = reports.filter((r) => r.kind === "reopen");
+  const byPlace = new Map<string, ActiveSpill>();
+  const newer = (a: SpillReport, b: SpillReport | undefined) => !b || timeOf(a) > timeOf(b);
+  const withGallons = new Map<string, SpillReport>();
+  for (const report of reports) {
+    if (report.kind !== "spill") continue;
+    for (const place of placesOf(report)) {
+      const cleared = reopens.some((r) => timeOf(r) >= timeOf(report) && reopenCovers(r, place));
+      if (cleared) continue;
+      const current = byPlace.get(place.id);
+      if (newer(report, current?.report)) byPlace.set(place.id, { place, report, gallons: null });
+      if (report.gallons && newer(report, withGallons.get(place.id))) withGallons.set(place.id, report);
+    }
+  }
+  return [...byPlace.values()].map((spill) => ({ ...spill, gallons: withGallons.get(spill.place.id)?.gallons ?? null }));
+}
+
+// ── Impact on our beaches ────────────────────────────────────────────────
+
+export type SpillTier = "closure" | "nearby";
+
+export interface SpillImpact {
+  tier: SpillTier;
+  place: string; // display name of the nearest affected place
+  // The place is a whole town or county, not a spot: the notice says "in
+  // Malibu" rather than a distance to a centre point nobody would recognise.
+  vague: boolean;
+  miles: number; // rounded to one decimal
+  title: string;
+  url: string;
+  source: string | null;
+  published: string | null;
+  gallons: string | null;
+}
+
+export function spillImpacts(
+  spills: ActiveSpill[],
+  beaches: Pick<BeachData, "code" | "latitude" | "longitude">[]
+): Record<string, SpillImpact> {
+  const out: Record<string, SpillImpact> = {};
+  for (const beach of beaches) {
+    if (!Number.isFinite(beach.latitude) || !Number.isFinite(beach.longitude)) continue;
+    // Closure beats nearby; a named spot beats a vague town; then nearest.
+    const rank = (tier: SpillTier, place: SpillPlace) => (tier === "closure" ? 0 : place.specific ? 1 : 2);
+    let best: { rank: number; tier: SpillTier; miles: number; spill: ActiveSpill } | null = null;
+    for (const spill of spills) {
+      const miles = distanceMiles(beach, spill.place);
+      const tier: SpillTier | null = spill.place.specific && miles <= CLOSURE_MILES
+        ? "closure"
+        : miles <= (spill.place.specific ? NEARBY_MILES : spill.place.radiusMi ?? NEARBY_MILES) ? "nearby" : null;
+      if (!tier) continue;
+      const r = rank(tier, spill.place);
+      if (!best || r < best.rank || (r === best.rank && miles < best.miles)) best = { rank: r, tier, miles, spill };
+    }
+    if (best) {
+      const { report, place } = best.spill;
+      out[beach.code] = {
+        tier: best.tier,
+        place: place.name,
+        vague: !place.specific,
+        miles: Math.round(best.miles * 10) / 10,
+        title: report.title,
+        url: report.url,
+        source: report.source,
+        published: report.published,
+        gallons: best.spill.gallons,
+      };
+    }
+  }
+  return out;
+}
+
+// ── Override ─────────────────────────────────────────────────────────────
+
+// The factor's explanation under "Top contributing factors".
+export function spillNote(spill: SpillImpact): string {
+  return spill.gallons
+    ? `Reports say ${spill.gallons} of sewage spilled, so the water is closed until tests show it is clean.`
+    : "A sewage spill has been reported here, so the water is closed until tests show it is clean.";
+}
+
+function withSpillFirst<T>(list: T[] | undefined, first: T, same: (x: T) => boolean): T[] {
+  return [first, ...(list ?? []).filter((x) => !same(x))];
+}
+
+function raiseDay(day: ForecastDay, driver: Driver): ForecastDay {
+  return {
+    ...day,
+    probability: Math.max(day.probability, SPILL_PROBABILITY),
+    status: "Not recommended",
+    verdict: "Poor",
+    drivers: withSpillFirst(day.drivers, driver, (d) => d.factor === SPILL_FACTOR),
+    ...(day.factors ? { factors: withSpillFirst(day.factors, SPILL_FACTOR, (f) => f === SPILL_FACTOR) } : {}),
+  };
+}
+
+// Closure beaches: today and every forecast day go to high, with the spill as
+// the top factor. Past days stay as they were — they were real predictions.
+// Nearby beaches only carry the notice; their prediction is the model's.
+export function applySpillOverrides(
+  beaches: BeachData[],
+  impacts: Record<string, SpillImpact>
+): BeachData[] {
+  return beaches.map((beach) => {
+    const spill = impacts[beach.code];
+    if (!spill) return beach;
+    if (spill.tier === "nearby") return { ...beach, spill };
+    const driver: Driver = { factor: SPILL_FACTOR, direction: "increasing risk", note: spillNote(spill) };
+    return {
+      ...beach,
+      spill,
+      probability: Math.max(beach.probability, SPILL_PROBABILITY),
+      status: "Not recommended",
+      verdict: "Poor",
+      drivers: withSpillFirst(beach.drivers, driver, (d) => d.factor === SPILL_FACTOR),
+      factors: withSpillFirst(beach.factors, SPILL_FACTOR, (f) => f === SPILL_FACTOR),
+      forecast: beach.forecast.map((day) => (day.date >= beach.predictionDate ? raiseDay(day, driver) : day)),
+    };
+  });
+}
