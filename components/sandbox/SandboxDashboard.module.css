@@ -676,3 +676,18 @@
 /* Beach pages use the homepage's flat Pro comparison; give it the same
    breathing room above it that the homepage's map row does. */
 .contentWide > :global(#sandbox-pro) { margin-top: 36px; margin-bottom: 40px; }
+
+/* Phones and narrow screens: one even rhythm down the beach page. The column
+   gap (14px) does the spacing; the padding and margins each block brought
+   from its old standalone layout stacked on top of it (58px before the
+   factors, 42px before nearby beaches, 76px before Pro). */
+@media (max-width: 1099px) {
+  .detail .futureSection { padding-top: 0; padding-bottom: 2px; }
+  .detail .slotNearby { margin-top: 0; }
+  .slotWhy > :first-child > :first-child { margin-top: 0; padding-top: 0; }
+  .root .contentWide > :global(#sandbox-pro) { margin-top: 28px; margin-bottom: 28px; }
+  .contentWide > :global(#sandbox-pro) h2 { margin-top: 0; }
+  .detail { padding-bottom: 0; }
+  /* The factors panel's own top padding sits two levels down. */
+  .slotWhy :global(.pt-5) { padding-top: 0; }
+}
