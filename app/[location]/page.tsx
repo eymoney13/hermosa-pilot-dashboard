@@ -18,6 +18,8 @@ import { redactForEntitlement } from "@/lib/paywall";
 import { formatMonthDayYear, getLocation, LOCATIONS } from "@/lib/data";
 import { featuresFor } from "@/lib/features";
 import { loadOutlookNetwork, outlooksEnabled } from "@/lib/outlooks/load";
+import { activeSpills, applySpillOverrides, spillImpacts } from "@/lib/spills";
+import { loadSpillReports } from "@/lib/spillStore";
 import {
   fetchNewsAlerts,
   getNewsFeedUrls,
@@ -31,7 +33,7 @@ export const dynamic = "force-dynamic";
 // via LocationConfig.advisory.
 const DEFAULT_ADVISORY = {
   label: "LA County Department of Public Health",
-  href: "https://publichealth.lacounty.gov/beach/",
+  href: "http://publichealth.lacounty.gov/phcommon/public/eh/water_quality/beach_grades.cfm",
 };
 
 export function generateStaticParams() {
@@ -78,7 +80,7 @@ export default async function LocationPage({
     config.slug,
     config.newsFilterTerms
   );
-  const [{ beaches: allBeaches, predictionDate }, news, access] = await Promise.all([
+  const [{ beaches: modelBeaches, predictionDate }, news, access] = await Promise.all([
     loadDashboardData(config),
     newsEnabled
       ? fetchNewsAlerts(getNewsFeedUrls(), newsFilterTerms)
@@ -95,6 +97,14 @@ export default async function LocationPage({
   ]);
 
   const { entitled } = access;
+
+  // Sewage spills reported in the news override the model at the beaches they
+  // close (lib/spills.ts). Done here, before the paywall boundary below, so the
+  // free summary and the ticker are built from the overridden reading too.
+  // California only: it is the board whose news feed is filtered to this coast.
+  const allBeaches = location === "california" && newsEnabled
+    ? applySpillOverrides(modelBeaches, spillImpacts(activeSpills(await loadSpillReports(news)), modelBeaches))
+    : modelBeaches;
 
   // THE SECURITY BOUNDARY. Everything below this line runs on data that has
   // already had the paid half removed, and `beaches` is handed whole to

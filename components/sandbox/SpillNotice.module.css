@@ -1,0 +1,8 @@
+.notice { padding: 16px 18px; margin-bottom: 16px; border: 1px solid; border-left-width: 6px; border-radius: 12px; font-size: 14px; line-height: 1.55; }
+.notice strong { display: block; font-size: 16px; }
+.notice p { margin: 6px 0 0; }
+.links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.links a { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; text-decoration: underline; }
+.closure { border-color: #E24B4A; background: #fdeeee; color: #6b1515; }
+.nearby { border-color: #EF9F27; background: #fef5e7; color: #5c3a06; }
+

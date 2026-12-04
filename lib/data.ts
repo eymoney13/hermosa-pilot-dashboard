@@ -1,3 +1,5 @@
+import type { SpillImpact } from "./spills";
+
 export interface LocationConfig {
   slug: string;
   displayName: string; // e.g. "Hermosa Beach, CA" — used in BeachCard + header + metadata
@@ -542,6 +544,9 @@ export type FactorDirection = "increasing risk" | "decreasing risk";
 export interface Driver {
   factor: string; // canonical display label (see lib/factors.ts)
   direction: FactorDirection;
+  // Replaces the stock explanation from lib/factorEffects.ts. Only set on the
+  // "Sewage spill" driver, whose explanation depends on the report.
+  note?: string;
 }
 
 // The measured environmental conditions behind one day's prediction, in human
@@ -649,6 +654,12 @@ export interface BeachData {
    * the summary itself, per selected day, exactly as before.
    */
   summary?: string[];
+  /**
+   * A sewage spill from the news feed affects this beach (lib/spills.ts). On a
+   * "closure" the prediction above has already been raised to high with the
+   * spill as the top factor; on "nearby" it is the model's own.
+   */
+  spill?: SpillImpact;
 }
 
 // The List tab's row order. Beaches named in `topCodes` lead, in that order;

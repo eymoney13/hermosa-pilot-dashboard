@@ -13,3 +13,4 @@
 .low { --tone: #2f6b3a; }
 .moderate { --tone: #8a6d0b; }
 .high { --tone: #b03a32; }
+.spill { color: #b42323; font-weight: 700; }

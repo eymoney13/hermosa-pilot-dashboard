@@ -32,6 +32,14 @@ interface Effect {
 }
 
 const EFFECTS: Record<string, Effect> = {
+  // Not a model feature: added by lib/spills.ts when the news reports a sewage
+  // spill closure here, and it overrides the model's own reading.
+  "Sewage spill": {
+    raising:
+      "A sewage spill has been reported here, so the water is closed until tests show it is clean.",
+    lowering:
+      "A sewage spill has been reported here, so the water is closed until tests show it is clean.",
+  },
   "Recent rainfall": {
     raising:
       "Recent rain is washing bacteria off streets and storm drains into the water.",

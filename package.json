@@ -19,7 +19,8 @@
     "test:promo-redemption": "node scripts/test-promo-redemption.mjs",
     "test:cron-auth": "node scripts/test-cron-auth.mjs",
     "test:outlooks": "node scripts/test-outlooks.mjs && node scripts/test-unlabelled-forecasts.mjs",
-    "test:forecast-requests": "node scripts/test-forecast-requests.mjs"
+    "test:forecast-requests": "node scripts/test-forecast-requests.mjs",
+    "test:spills": "node scripts/test-spills.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.9.7",

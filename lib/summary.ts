@@ -513,6 +513,12 @@ export interface SummaryInput {
    * today without narrating the days it is charging for.
    */
   includeOutlook?: boolean;
+  /**
+   * A sewage spill closure from the news (lib/spills.ts) has overridden this
+   * day's reading. The summary then says so straight after the lead, so the
+   * high rating is never explained by the weather alone.
+   */
+  spillPlace?: string | null;
 }
 
 // The summary has to describe a day in the same terms the card does, because it
@@ -712,8 +718,11 @@ export function buildSummary(input: SummaryInput): string[] {
 
   const first = [
     leadSentence(short, verdict, input.timeframe, input.date, vocab),
+    input.spillPlace && !past
+      ? `A sewage spill has been reported at ${input.spillPlace}, so avoid contact with the water and wet sand until health officials reopen it.`
+      : null,
     ...conditionSentences(input.drivers ?? [], input.conditions ?? {}, verdict, past),
-  ].join(" ");
+  ].filter(Boolean).join(" ");
 
   // The outlook describes days *after* today, so it only belongs on today's
   // view — from a forecast day it would be describing the past. It is also the
