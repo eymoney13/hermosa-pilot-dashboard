@@ -634,10 +634,8 @@
 /* The beach page's email-alert button: a small pill under the latest lab
    result, not a full-width banner. */
 .slotAlert > section { padding: 0; margin: 0; border: 0; }
-.slotAlert > section > button:first-child { display: inline-flex; align-items: center; gap: 8px; width: auto; min-height: 38px; padding: 8px 16px 8px 14px; border: 1px solid #2c8487; border-radius: 999px; background: #fff; color: #246f72; font-size: 13px; font-weight: 600; box-shadow: none; filter: none; transition: background .15s, color .15s; }
-/* A bell, drawn with a mask so it takes the button's text colour. */
-.slotAlert > section > button:first-child::before { content: ""; width: 15px; height: 15px; flex-shrink: 0; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/%3E%3Cpath d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/%3E%3Cpath d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/%3E%3C/svg%3E") center / contain no-repeat; }
-.slotAlert > section > button:first-child:hover { transform: none; box-shadow: none; filter: none; background: #2c8487; color: #fff; }
+.slotAlert > section > button:first-child { display: inline-flex; align-items: center; justify-content: center; text-align: center; width: auto; min-height: 38px; padding: 8px 18px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #edf9bd 0%, #dfeead 52%, #cadf95 100%); color: #12332c; font-size: 13px; font-weight: 650; box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -1px 0 rgba(18,51,44,.10); filter: none; transition: filter .15s; }
+.slotAlert > section > button:first-child:hover { transform: none; filter: brightness(.97); background: linear-gradient(180deg, #edf9bd 0%, #dfeead 52%, #cadf95 100%); color: #12332c; box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -1px 0 rgba(18,51,44,.10); }
 .slotAlert > section > button:first-child:active { transform: none; box-shadow: none; }
 
 /* Beach page colour and depth: the homepage's grey ground, white cards for
@@ -690,4 +688,26 @@
   .detail { padding-bottom: 0; }
   /* The factors panel's own top padding sits two levels down. */
   .slotWhy :global(.pt-5) { padding-top: 0; }
+}
+
+/* North / South live in the top bar beside the back link at every width.
+   The .beachNavigation wrapper below stays (empty) as the scroll target when
+   a beach opens. */
+.navNeighbors { display: block; flex: 1; min-width: 0; }
+.navNeighbors > nav { margin-bottom: 0; }
+.beachNavigation { margin-top: 0; }
+.backShort { display: none; }
+@media (min-width: 1100px) {
+  .navNeighbors { max-width: 620px; margin: 0 auto; }
+}
+/* Phones: one row of "← Map · North · South", the beach picker on the line
+   below. */
+@media (max-width: 640px) {
+  .backFull { display: none; }
+  .backShort { display: inline; }
+  .beachNav { gap: 4px 12px; padding: 8px 0 10px; }
+  .beachNav > button { min-height: 40px; }
+  .beachNav label { order: 3; }
+  .navNeighbors > nav { gap: 8px; }
+  .navNeighbors > nav span span { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 }

@@ -329,10 +329,11 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
         {activeOutlookSite && activeOutlookStation ? (
           <>
             <div className={s.beachNav}>
-              <button onClick={closeDetail}><ArrowLeft size={17} /> Back to {view === "map" ? "map" : "beaches"}</button>
+              <button onClick={closeDetail}><ArrowLeft size={17} /> <span className={s.backFull}>Back to {view === "map" ? "map" : "beaches"}</span><span className={s.backShort}>{view === "map" ? "Map" : "Beaches"}</span></button>
+              {/* North and South share this bar at every width. */}
+              {currentPlace && <div className={s.navNeighbors}><BeachNeighborNav beach={currentPlace} beaches={navPlaces} onSelect={openPlace} /></div>}
             </div>
             <div ref={beachNavigation} className={s.beachNavigation}>
-              {currentPlace && <BeachNeighborNav beach={currentPlace} beaches={navPlaces} onSelect={openPlace} />}
             </div>
             <div className={o.headingRow}>
               <h2 ref={heading} tabIndex={-1} className={s.beachHeading}>{activeOutlookSite.name}{activeOutlookSite.multiStation && activeOutlookStation.station.name !== activeOutlookSite.name ? ` · ${activeOutlookStation.station.name}` : ""}</h2>
@@ -343,11 +344,11 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
         ) : active ? (
           <>
             <div className={s.beachNav}>
-              <button onClick={() => { setSelected(null); setProMoment(null); focusHeading(); }}><ArrowLeft size={17} /> Back to {view === "map" ? "map" : "beaches"}</button>
+              <button onClick={() => { setSelected(null); setProMoment(null); focusHeading(); }}><ArrowLeft size={17} /> <span className={s.backFull}>Back to {view === "map" ? "map" : "beaches"}</span><span className={s.backShort}>{view === "map" ? "Map" : "Beaches"}</span></button>
+              <div className={s.navNeighbors}><BeachNeighborNav beach={currentPlace ?? active} beaches={navPlaces} onSelect={openPlace} /></div>
               <label><span className={s.srOnly}>Choose a beach</span><select value={active.code} onChange={(event) => openBeach(event.target.value)}>{ordered.map((beach) => <option key={beach.code} value={beach.code}>{beach.name}</option>)}</select></label>
             </div>
             <div ref={beachNavigation} className={s.beachNavigation}>
-              <BeachNeighborNav beach={currentPlace ?? active} beaches={navPlaces} onSelect={openPlace} />
             </div>
             {/* The name, then the county. */}
             <div className={s.beachTitleRow}>
