@@ -8,7 +8,7 @@ export type TickerItem = { code: string; name: string; today: number; yesterday:
 
 // Seconds per item for one full loop, so a longer list scrolls at the same
 // reading speed rather than faster.
-const SECONDS_PER_ITEM = 4;
+const SECONDS_PER_ITEM = 9;
 
 function Change({ item }: { item: TickerItem }) {
   const diff = item.today - item.yesterday;
