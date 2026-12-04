@@ -25,6 +25,7 @@ export default function OverviewMapClient({
   onLocated,
   cooperativeGestures,
   trackpadPinchZoom,
+  userLocation,
 }: {
   beaches: BeachData[];
   fallbackCenter: [number, number];
@@ -39,6 +40,7 @@ export default function OverviewMapClient({
   onLocated?: (latitude: number, longitude: number) => void;
   cooperativeGestures?: boolean;
   trackpadPinchZoom?: boolean;
+  userLocation?: [number, number] | null;
 }) {
   return (
     <div className="h-[460px] w-full sm:h-[560px]">
@@ -56,6 +58,7 @@ export default function OverviewMapClient({
         onLocated={onLocated}
         cooperativeGestures={cooperativeGestures}
         trackpadPinchZoom={trackpadPinchZoom}
+        userLocation={userLocation}
       />
     </div>
   );

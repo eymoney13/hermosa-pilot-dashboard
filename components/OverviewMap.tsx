@@ -780,6 +780,45 @@ function TrackpadPinchZoom() {
   return null;
 }
 
+// The reader's own position: a blue dot with a soft halo, the convention
+// every maps app uses. Not interactive, so it never steals a tap on a beach.
+const USER_LOCATION_ICON = L.divIcon({
+  html:
+    '<div style="position:relative;width:22px;height:22px">' +
+    '<span style="position:absolute;inset:0;border-radius:9999px;background:rgba(37,99,235,0.18)"></span>' +
+    '<span style="position:absolute;left:5px;top:5px;width:12px;height:12px;border-radius:9999px;' +
+    'background:#2563eb;border:2px solid #ffffff;box-sizing:border-box;box-shadow:0 1px 3px rgba(0,0,0,0.35)"></span>' +
+    "</div>",
+  className: "nb-user-location",
+  iconSize: [22, 22],
+  iconAnchor: [11, 11],
+});
+
+/**
+ * The blue dot, drawn above the beach markers so it is never buried in a
+ * cluster (it is not interactive, so taps pass through to the beach beneath).
+ * When the position first arrives or changes, the map frames the reader and
+ * their three nearest beaches, the same view the locate button gives.
+ */
+function UserLocation({ position, beaches }: { position: [number, number]; beaches: MapPoint[] }) {
+  const map = useMap();
+  const [latitude, longitude] = position;
+  useEffect(() => {
+    const nearest = beaches
+      .filter((b) => Number.isFinite(b.latitude) && Number.isFinite(b.longitude))
+      .map((b) => ({ b, d: map.distance([latitude, longitude], [b.latitude, b.longitude]) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 3)
+      .filter((x) => x.d <= 300000);
+    const points: [number, number][] = [[latitude, longitude], ...nearest.map(({ b }) => [b.latitude, b.longitude] as [number, number])];
+    map.fitBounds(L.latLngBounds(points), { padding: [56, 56], maxZoom: 14 });
+    // Re-frame only when the position itself changes, not when the beach
+    // list re-renders.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, latitude, longitude]);
+  return <Marker position={position} icon={USER_LOCATION_ICON} interactive={false} keyboard={false} zIndexOffset={1000} />;
+}
+
 export default function OverviewMap({
   beaches,
   fallbackCenter,
@@ -794,6 +833,7 @@ export default function OverviewMap({
   onLocated,
   cooperativeGestures = false,
   trackpadPinchZoom = false,
+  userLocation = null,
 }: {
   beaches: BeachData[];
   fallbackCenter: [number, number];
@@ -811,6 +851,8 @@ export default function OverviewMap({
   cooperativeGestures?: boolean;
   /** Desktop: a trackpad pinch zooms the map; a plain two-finger scroll still scrolls the page. */
   trackpadPinchZoom?: boolean;
+  /** The reader's precise position, shown as a blue dot. null hides it. */
+  userLocation?: [number, number] | null;
   /** Water Quality Outlook beaches. Empty unless the outlooks flag is on. */
   outlookPins?: OutlookPin[];
   onSelectOutlook?: (siteId: string, code: string) => void;
@@ -851,6 +893,7 @@ export default function OverviewMap({
       {locateNearby && <NearbyLocation beaches={beaches} extras={outlookPins} onLocated={onLocated} />}
       {cooperativeGestures && <CooperativeGestures />}
       {trackpadPinchZoom && <TrackpadPinchZoom />}
+      {userLocation && <UserLocation position={userLocation} beaches={beaches} />}
       {/* Outlooks first and pushed down the stack: forecasts stay on top. */}
       {outlookPins.map((p) => (
         <Marker

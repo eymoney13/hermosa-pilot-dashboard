@@ -178,6 +178,10 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   // Where "near you" is measured from: shared by the nearby list and the
   // phone map's nearest-beach card.
   const beachOrigin = useBeachOrigin(fallbackCenter);
+  // Only a location the reader shared gets the blue dot; the IP guess can be
+  // miles off.
+  const { latitude: userLatitude, longitude: userLongitude, source: originSource } = beachOrigin.origin;
+  const userLocation = useMemo<[number, number] | null>(() => originSource === "device" ? [userLatitude, userLongitude] : null, [originSource, userLatitude, userLongitude]);
   const yesterdayByCode = useMemo(() => new globalThis.Map(tickerItems.map((item) => [item.code, item] as const)), [tickerItems]);
   const alertSignup = alertsEnabled && view !== "news" ? <CaliforniaAlertSignup ref={alertSignupRef} key={active?.code ?? view} beaches={beaches.map(b => ({code:b.code,name:b.name}))} beach={active?.code} pro={entitled} onSaved={() => setAlertsRevision(value => value + 1)} source={active ? "california_beach" : `california_${view}`} /> : null;
 
@@ -242,7 +246,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
             </section>
           </aside>
           <section id="beach-map" className={s.mapPanel} aria-label="Beach map">
-            <OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={openBeach} outlookPins={mapPins} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} onLocated={beachOrigin.setDevice} cooperativeGestures trackpadPinchZoom />
+            <OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={openBeach} outlookPins={mapPins} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} onLocated={beachOrigin.setDevice} cooperativeGestures trackpadPinchZoom userLocation={userLocation} />
             {/* Phones only: the search floats on the top of the map (beside the
                 map's locate button) and the nearest beach sits on its bottom. */}
             <div className={s.mapSearch}>
