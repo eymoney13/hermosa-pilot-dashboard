@@ -733,3 +733,24 @@
   .navNeighbors > nav { gap: 8px; }
   .navNeighbors > nav span span { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 }
+
+/* Phones: a compact reading card. The visitor has just seen this beach's
+   percentage on the map, so the card restates it briefly and leaves room
+   for what is new (the next days, then why) above the fold. */
+@media (max-width: 640px) {
+  .beachTitleRow + .beachSub, .beachSub { margin: 2px 0 12px; font-size: 13px; }
+  .predictionHero { padding: 16px 16px 14px; border-radius: 14px; }
+  .predictionHero .predictionHeader { margin-bottom: 8px; }
+  .heroReading { margin: 0 0 6px; gap: 12px; }
+  .heroReading h3 { font-size: 26px; line-height: 1.1; white-space: nowrap; }
+  .heroProbability { gap: 1px; }
+  .heroProbability strong { font-size: 22px; }
+  .heroProbability span { font-size: 10px; line-height: 1.3; }
+  .predictionExplanation { font-size: 13px; line-height: 1.5; }
+  .predictionNote { margin-top: 12px; gap: 6px; font-size: 11px; line-height: 1.5; }
+  .predictionNote .scaleRuler { margin-top: -6px; }
+  .predictionNote a { min-height: 24px; }
+  .futureSection { padding-top: 10px; }
+  .futureDay { gap: 4px; padding: 10px 10px; }
+  .futureDay svg { margin-top: 6px; }
+}

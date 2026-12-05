@@ -127,10 +127,12 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onProMome
     <div className={s.detailMain}>
     {beach.spill && <SpillNotice spill={beach.spill} advisory={advisory} />}
     <section className={`${s.predictionHero} ${bandClass(day.status)}`} aria-label="Selected forecast">
-      <div className={s.predictionHeader}>
-        <p className={s.eyebrow}>{isToday ? "Today’s prediction" : "Forecast"}</p>
-        <span>{isToday ? dateLabel(day.date) : `${dateLabel(day.date, true)}, ${dateLabel(day.date)}`}</span>
-      </div>
+      {/* Today's date sits beside the county above the card; only a chosen
+          forecast day needs saying here. */}
+      {!isToday && <div className={s.predictionHeader}>
+        <p className={s.eyebrow}>Forecast</p>
+        <span>{`${dateLabel(day.date, true)}, ${dateLabel(day.date)}`}</span>
+      </div>}
       <div className={s.heroReading}>
         <h3>{STATUS_BAND[day.status].short} risk</h3>
         <div className={s.heroProbability}><strong>{pct}%</strong><span>chance of unsafe<br />bacteria levels</span></div>
