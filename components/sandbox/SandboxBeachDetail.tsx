@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import posthog from "posthog-js";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Lock } from "lucide-react";
-import { formatMonthDayYear, RISK_TIERS, STATUS_BAND, type BeachData, type Status } from "@/lib/data";
+import { formatMonthDayYear, RISK_TIERS, STATUS_BAND, TIER_LABEL, type BeachData, type Status } from "@/lib/data";
 import { buildWindowCells } from "@/lib/window";
 import { haversineScore } from "@/lib/geo";
 import SpillNotice from "./SpillNotice";
@@ -23,6 +23,31 @@ function dateLabel(iso: string, weekday = false) {
 }
 
 const distanceScore = haversineScore;
+
+// Short names for RISK_TIERS, in the same order.
+const TIER_SHORT = [TIER_LABEL.low.short, TIER_LABEL.moderate.short, TIER_LABEL.high.short, TIER_LABEL.veryHigh.short];
+const TIER_ABBR = [TIER_LABEL.low.abbr, TIER_LABEL.moderate.abbr, TIER_LABEL.high.abbr, TIER_LABEL.veryHigh.abbr];
+
+// The ruler under the bar: where each tier starts, then 100.
+const SCALE_TICKS = [0, ...RISK_TIERS.slice(0, -1).map((tier) => tier.maxExclusive), 100];
+
+// The scale bar gives each tier an equal quarter, in the tier's colour, with a
+// short blend between neighbours, so the labels can sit evenly beneath it.
+const SCALE_GRADIENT = `linear-gradient(to right, ${RISK_TIERS.map((tier, i) => {
+  const start = i * 25 + (i === 0 ? 0 : 3);
+  const end = (i + 1) * 25 - (i === RISK_TIERS.length - 1 ? 0 : 3);
+  return `${tier.color} ${start}% ${end}%`;
+}).join(", ")})`;
+
+// Where a probability sits on that bar: its tier's quarter, then how far
+// through the tier's range it is (71% is just under halfway through High).
+function scalePosition(probability: number) {
+  const pct = Math.max(0, Math.min(1, probability)) * 100;
+  const i = Math.max(0, RISK_TIERS.findIndex((tier) => pct < tier.maxExclusive));
+  const low = i === 0 ? 0 : RISK_TIERS[i - 1].maxExclusive;
+  const high = Number.isFinite(RISK_TIERS[i].maxExclusive) ? RISK_TIERS[i].maxExclusive : 100;
+  return (i + Math.min(1, (pct - low) / (high - low))) * 25;
+}
 
 export default function SandboxBeachDetail({ beach, beaches, onSelect, onProMoment, advisory, alertSignup, reliability, environmental }: {
   beach: BeachData;
@@ -113,15 +138,18 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onProMome
       <p className={s.predictionExplanation}>{explanation}</p>
       <div className={s.predictionNote}>
         <div className={s.scaleBar} aria-hidden="true">
-          <div className={s.scaleTrack} style={{ background: "linear-gradient(to right, #97C459 0%, #97C459 25%, #EF9F27 40%, #EF9F27 55%, #E24B4A 65%, #A32D2D 100%)" }} />
-          <div className={s.scaleMarker} style={{ left: `${Math.max(0, Math.min(1, day.probability)) * 100}%` }}>
+          <div className={s.scaleTrack} style={{ background: SCALE_GRADIENT }} />
+          <div className={s.scaleMarker} style={{ left: `${scalePosition(day.probability)}%` }}>
             <NeptuneMark className={s.scaleMarkerLogo} />
           </div>
         </div>
-        <div className={s.scaleLabels}><span>Low risk</span><span>Very high risk</span></div>
-        <details className={s.riskDetails}><summary>About risk levels</summary>
-          <dl className={s.riskKey}>{RISK_TIERS.map((tier) => <div key={tier.label}><span className={s.keySwatch} style={{ backgroundColor: tier.color }} aria-hidden="true" /><dt>{tier.range}%</dt><dd>{tier.label}</dd></div>)}</dl>
-        </details>
+        {/* A ruler right under the bar: the tier boundaries (0, 30, 50, 75, 100)
+            on tick marks at the quarter marks, and each tier's name halfway
+            between its two numbers, in the darker shade of its colour. */}
+        <div className={s.scaleRuler}>
+          {SCALE_TICKS.map((tick, i) => <span key={tick} className={s.scaleTick} style={{ left: `${i * 25}%` }} aria-hidden="true">{tick}</span>)}
+          {RISK_TIERS.map((tier, i) => <span key={tier.range} className={s.scaleName} style={{ left: `${i * 25 + 12.5}%`, color: tier.textColor }}><span className={s.srOnly}>{tier.range}%: </span><span className={s.scaleNameFull}>{TIER_SHORT[i]}</span><span className={s.scaleNameAbbr} aria-hidden="true">{TIER_ABBR[i]}</span></span>)}
+        </div>
         <p>{spillClosure ? "Raised to high because of a reported sewage spill." : "Neptune model prediction."} <a href={advisory.href} target="_blank" rel="noopener noreferrer" title={advisory.label}>Always follow official beach advisories. <ArrowUpRight size={16} aria-hidden="true" /></a></p>
         {reliability}
       </div>
