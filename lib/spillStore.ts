@@ -1,7 +1,7 @@
 import "server-only";
 import { neon } from "@neondatabase/serverless";
 import type { NewsItem } from "./news";
-import { classifyNewsItem, isOfficialSource, type SpillReport } from "./spills";
+import { classifyNewsItem, combineByUrl, isTrustedReport, type SpillReport } from "./spills";
 
 // Storage for spill reports (scripts/spill-reports-schema.sql). Every function
 // here degrades to the live feed alone when the database is missing or down:
@@ -24,6 +24,7 @@ function mergeByUrl(stored: SpillReport[], live: SpillReport[]): SpillReport[] {
 }
 
 /**
+ * `news` is every feed item (fetchAllNewsItems), not the capped panel list.
  * Classify the feed, remember any new spill/reopen reports, and return every
  * report on record (stored plus live).
  */
@@ -52,7 +53,7 @@ function demoReports(): SpillReport[] {
 }
 
 async function storedAndLiveReports(news: NewsItem[]): Promise<SpillReport[]> {
-  const live = news.map(classifyNewsItem).filter((r): r is SpillReport => r !== null);
+  const live = combineByUrl(news).map(classifyNewsItem).filter((r): r is SpillReport => r !== null);
   const sql = db();
   if (!sql) return live;
   try {
@@ -70,9 +71,9 @@ async function storedAndLiveReports(news: NewsItem[]): Promise<SpillReport[]> {
          FROM spill_reports ORDER BY COALESCE(published, first_seen) DESC LIMIT $1`,
       [MAX_ROWS]
     )) as Array<{ url: string; title: string; source: string | null; published: string | Date | null; kind: SpillReport["kind"]; places: string[]; gallons: string | null }>;
-    // Rows saved before the official-sources rule may be news articles; they
-    // are skipped here rather than deleted. Hand-cleared rows are kept.
-    const stored = rows.filter((row) => row.url.startsWith("manual-clear:") || isOfficialSource(row.url)).map((row) => ({
+    // Rows saved before the trusted-sources rule may be other news sites;
+    // they are skipped here rather than deleted. Hand-cleared rows are kept.
+    const stored = rows.filter((row) => row.url.startsWith("manual-clear:") || isTrustedReport(row.url, row.title)).map((row) => ({
       url: row.url,
       title: row.title,
       source: row.source,
