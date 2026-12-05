@@ -128,6 +128,34 @@ function matchesAnyTerm(item: NewsItem, terms: string[]): boolean {
   return terms.some((t) => hay.includes(t));
 }
 
+// Every item from every configured feed that passes the filter, duplicates
+// and all, in feed order. The sewage spill check reads this rather than the
+// capped list: an official notice must not be cut for being 31st, and two
+// feeds often carry the same article with different snippets.
+export async function fetchAllNewsItems(
+  urls: string[] = getNewsFeedUrls(),
+  terms: string[] = getNewsFilterTerms()
+): Promise<NewsItem[]> {
+  if (urls.length === 0) return [];
+  const settled = await Promise.allSettled(urls.map(fetchFeed));
+  return settled
+    .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
+    .filter((item) => matchesAnyTerm(item, terms));
+}
+
+// The news panel's list: de-duplicated by URL, newest first, capped.
+export function latestNews(items: NewsItem[]): NewsItem[] {
+  const seen = new Set<string>();
+  const deduped = items.filter((item) => {
+    if (!item.url || seen.has(item.url)) return false;
+    seen.add(item.url);
+    return true;
+  });
+  // Newest first; entries without a date sort to the bottom.
+  deduped.sort((a, b) => (b.published ?? "").localeCompare(a.published ?? ""));
+  return deduped.slice(0, MAX_ITEMS);
+}
+
 // Merge every configured feed into one newest-first, de-duplicated list.
 // `terms` overrides the filter for this call (e.g. per-location); defaults to
 // the global env-driven terms.
@@ -135,25 +163,7 @@ export async function fetchNewsAlerts(
   urls: string[] = getNewsFeedUrls(),
   terms: string[] = getNewsFilterTerms()
 ): Promise<NewsItem[]> {
-  if (urls.length === 0) return [];
-
-  const settled = await Promise.allSettled(urls.map(fetchFeed));
-  const allItems = settled.flatMap((r) =>
-    r.status === "fulfilled" ? r.value : []
-  );
-
-  const items = allItems.filter((item) => matchesAnyTerm(item, terms));
-
-  const seen = new Set<string>();
-  const deduped = items.filter((item) => {
-    if (!item.url || seen.has(item.url)) return false;
-    seen.add(item.url);
-    return true;
-  });
-
-  // Newest first; entries without a date sort to the bottom.
-  deduped.sort((a, b) => (b.published ?? "").localeCompare(a.published ?? ""));
-  return deduped.slice(0, MAX_ITEMS);
+  return latestNews(await fetchAllNewsItems(urls, terms));
 }
 
 async function fetchFeed(url: string): Promise<NewsItem[]> {

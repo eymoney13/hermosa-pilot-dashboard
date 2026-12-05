@@ -159,9 +159,49 @@ check("'Closed until it can reopen' is a closure, not a reopening", () => {
   assert.equal(classifyNewsItem(item("Health officials lift closure at Hermosa Beach after sewage spill", "", "2026-12-15T10:00:00Z")).kind, "reopen");
 });
 
-check("Only city, county and state sites count; news articles are ignored", () => {
+check("ABC7 and KTLA count when the headline is about the spill", () => {
+  const lb = classifyNewsItem(item("Sewage spills trigger ocean water warnings along SoCal coastline - ABC7", "There are ocean water warnings due to sewage spills from a creek in Camarillo and near Belmont Pier.", "2026-12-04T20:24:00Z", "https://abc7.com/post/sewage-spills/20118699/"));
+  assert.ok(lb && lb.places.includes("long-beach"));
+  assert.ok(classifyNewsItem(item("Massive sewage spill closes beaches in Malibu", "", "2026-12-04T10:00:00Z", "https://ktla.com/news/local-news/x")));
+  assert.equal(classifyNewsItem(item("Hermosa Beach reopens after sewage spill", "", "2026-12-15T10:00:00Z", "https://ktla.com/x")).kind, "reopen");
+  // Another story whose page lists the spill headline in its sidebar.
+  assert.equal(classifyNewsItem(item("Officers swarm Sherman Oaks neighborhood after burglary call - KTLA", "Massive sewage spill closes beaches in Malibu, Ventura · A sewage spill occurred", "2026-12-04T16:21:00Z", "https://ktla.com/news/x")), null);
+  assert.equal(classifyNewsItem(item("Malibu beach reopens after closure", "Beaches closed at Zuma for repairs earlier.", "2026-12-04T10:00:00Z", "https://abc7.com/x")).kind, "reopen");
+  // A news closure that never says sewage is not enough.
+  assert.equal(classifyNewsItem(item("Storm closes beaches at Zuma - ABC7", "Beaches closed at Zuma.", "2026-12-04T10:00:00Z", "https://abc7.com/x")), null);
+});
+
+check("The same article in two feeds: both snippets are read", () => {
+  const url = "https://abc7.com/post/sewage-spills/20118699/";
+  const a = { ...item("Sewage spills trigger ocean water warnings along SoCal coastline - ABC7", "A beach closure extends from the county line to El Matador State Beach, including Leo Carrillo.", "2026-12-04T20:30:00Z", url) };
+  const b = { ...item("Sewage spills trigger ocean water warnings along SoCal coastline - ABC7", "Ocean water warnings due to sewage spills from a creek in Camarillo and near Belmont Pier.", "2026-12-04T20:24:00Z", url) };
+  const merged = spills.combineByUrl([a, b]);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].published, "2026-12-04T20:24:00Z");
+  const r = classifyNewsItem(merged[0]);
+  for (const id of ["el-matador", "leo-carrillo", "long-beach"]) assert.ok(r.places.includes(id), id);
+});
+
+check("A news recap after the reopening does not close the beach again", () => {
+  const spill = classifyNewsItem(item("Sewage spill closes Hermosa Beach Pier area", "", "2026-12-04T10:00:00Z"));
+  const reopen = classifyNewsItem(item("Hermosa Beach reopens after sewage spill", "", "2026-12-10T10:00:00Z"));
+  const recap = classifyNewsItem(item("Sewage spill closes Hermosa Beach for a week", "", "2026-12-12T10:00:00Z", "https://abc7.com/recap"));
+  assert.equal(recap.kind, "spill");
+  assert.equal(activeSpills([spill, reopen, recap]).length, 0);
+  // An official notice after the reopening is a new closure.
+  const official = classifyNewsItem(item("Sewage spill closes Hermosa Beach", "", "2026-12-12T10:00:00Z", "https://www.hermosabeach.gov/new"));
+  assert.equal(activeSpills([spill, reopen, official]).length, 1);
+  // So is news well after the reopening.
+  const later = classifyNewsItem(item("Sewage spill closes Hermosa Beach", "", "2026-12-20T10:00:00Z", "https://ktla.com/new"));
+  assert.equal(activeSpills([spill, reopen, later]).length, 1);
+  // A recap about a different place is not affected.
+  const other = classifyNewsItem(item("Sewage spill closes Zuma Beach", "", "2026-12-12T10:00:00Z", "https://abc7.com/zuma"));
+  assert.equal(activeSpills([spill, reopen, other]).length, 1);
+});
+
+check("Only city, county and state sites (and ABC7/KTLA) count; other news is ignored", () => {
   const t = "Sewage spill closes Hermosa Beach Pier area";
-  for (const url of ["https://ktla.com/news/x", "https://mynewsla.com/weather/2026/12/03/long-beach", "https://www.youtube.com/watch?v=1", "https://example.com/x"])
+  for (const url of ["https://mynewsla.com/weather/2026/12/03/long-beach", "https://www.youtube.com/watch?v=1", "https://example.com/x"])
     assert.equal(classifyNewsItem(item(t, "", "2026-12-04T10:00:00Z", url)), null, url);
   for (const url of ["https://www.malibucity.org/CivicAlerts.aspx?AID=2194", "http://publichealth.lacounty.gov/phcommon/x", "https://www.longbeach.gov/press-releases/x", "https://www.waterboards.ca.gov/x", "https://www.ochealthinfo.com/x", "https://www.ventura.org/x", "https://www.hermosabeach.gov/x"])
     assert.ok(classifyNewsItem(item(t, "", "2026-12-04T10:00:00Z", url)), url);
@@ -186,4 +226,5 @@ check("An official beach closure counts even when the text never says 'sewage'",
   assert.ok(classifyNewsItem(item("Ocean water closure at Hermosa Beach", "Avoid water contact within 100 yards of the pier.", "2026-12-04T10:00:00Z", "https://www.hermosabeach.gov/x")));
   // The same closure wording from a news site still does not count.
   assert.equal(classifyNewsItem({ ...malibuCity, url: "https://ktla.com/x" }), null);
+  assert.equal(classifyNewsItem({ ...malibuCity, url: "https://hoodline.com/x" }), null);
 });

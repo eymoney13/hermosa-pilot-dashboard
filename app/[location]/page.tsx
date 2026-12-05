@@ -21,7 +21,8 @@ import { loadOutlookNetwork, outlooksEnabled } from "@/lib/outlooks/load";
 import { activeSpills, applySpillOverrides, spillImpacts } from "@/lib/spills";
 import { loadSpillReports } from "@/lib/spillStore";
 import {
-  fetchNewsAlerts,
+  fetchAllNewsItems,
+  latestNews,
   getNewsFeedUrls,
   isNewsEnabled,
   resolveNewsFilterTerms,
@@ -80,10 +81,10 @@ export default async function LocationPage({
     config.slug,
     config.newsFilterTerms
   );
-  const [{ beaches: modelBeaches, predictionDate }, news, access] = await Promise.all([
+  const [{ beaches: modelBeaches, predictionDate }, feedItems, access] = await Promise.all([
     loadDashboardData(config),
     newsEnabled
-      ? fetchNewsAlerts(getNewsFeedUrls(), newsFilterTerms)
+      ? fetchAllNewsItems(getNewsFeedUrls(), newsFilterTerms)
       : Promise.resolve([]),
     // ONLY on a board that sells something. Off the paywalled boards this is
     // not merely unused — it is not asked. A board with no Pro features has no
@@ -97,13 +98,15 @@ export default async function LocationPage({
   ]);
 
   const { entitled } = access;
+  // The panel shows the newest few; the spill check below reads every item.
+  const news = latestNews(feedItems);
 
   // Sewage spills reported in the news override the model at the beaches they
   // close (lib/spills.ts). Done here, before the paywall boundary below, so the
   // free summary and the ticker are built from the overridden reading too.
   // California only: it is the board whose news feed is filtered to this coast.
   const allBeaches = location === "california" && newsEnabled
-    ? applySpillOverrides(modelBeaches, spillImpacts(activeSpills(await loadSpillReports(news)), modelBeaches))
+    ? applySpillOverrides(modelBeaches, spillImpacts(activeSpills(await loadSpillReports(feedItems)), modelBeaches))
     : modelBeaches;
 
   // THE SECURITY BOUNDARY. Everything below this line runs on data that has

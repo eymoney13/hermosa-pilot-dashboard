@@ -109,7 +109,7 @@ export const SPILL_PLACES: SpillPlace[] = [
   p("royal-palms", "Royal Palms Beach", 33.716, -118.32, ["royal palms", "white point"]),
   p("cabrillo-beach", "Cabrillo Beach", 33.708, -118.284, ["cabrillo beach"]),
   vague("san-pedro", "San Pedro", 33.73, -118.29, ["san pedro"], 4),
-  p("long-beach", "Long Beach", 33.76, -118.17, ["long beach", "belmont shore", "alamitos bay"]),
+  p("long-beach", "Long Beach", 33.76, -118.17, ["long beach", "belmont shore", "belmont pier", "alamitos bay"]),
   // Orange County
   p("seal-beach", "Seal Beach", 33.74, -118.105, ["seal beach"]),
   p("surfside", "Surfside Beach", 33.728, -118.085, ["surfside"]),
@@ -220,7 +220,7 @@ export function extractGallons(text: string): string | null {
   return best?.phrase ?? null;
 }
 
-// ── Official sources only ────────────────────────────────────────────────
+// ── Official sources (plus two trusted newsrooms) ────────────────────────
 // A spill draws dozens of articles that copy, round and sometimes garble the
 // official notice (a closure "of all Malibu beaches" that was really four).
 // Only a city, county or state site is taken as a report: any .gov address,
@@ -237,24 +237,72 @@ const OFFICIAL_HOSTS = [
   "lacsd.org", "sbcounty.gov", "countyofsb.org",
 ];
 
+// The local TV newsrooms whose spill reporting is trusted alongside official
+// notices: they quote the health department and report closures quickly when
+// the official page never reaches the feed (Long Beach, Dec 2026).
+const TRUSTED_NEWS_HOSTS = ["abc7.com", "ktla.com"];
+
+function hostOf(url: string): string | null {
+  try { return new URL(url).hostname.toLowerCase(); } catch { return null; }
+}
+
+const onHost = (host: string, hosts: string[]) => hosts.some((h) => host === h || host.endsWith(`.${h}`));
+
 export function isOfficialSource(url: string): boolean {
-  let host: string;
-  try { host = new URL(url).hostname.toLowerCase(); } catch { return false; }
+  const host = hostOf(url);
+  if (!host) return false;
   return /(^|\.)gov$/.test(host)
     || /(^|\.)ca\.us$/.test(host)
-    || OFFICIAL_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+    || onHost(host, OFFICIAL_HOSTS);
+}
+
+export function isTrustedNews(url: string): boolean {
+  const host = hostOf(url);
+  return host != null && onHost(host, TRUSTED_NEWS_HOSTS);
+}
+
+/**
+ * May this page be read as a spill report at all? Official sites always; a
+ * trusted newsroom only when the headline itself is about a spill or a
+ * reopening, since their pages also carry other stories' headlines in the
+ * snippet ("Officers swarm Sherman Oaks ... Massive sewage spill closes ...").
+ */
+export function isTrustedReport(url: string, title: string): boolean {
+  if (isOfficialSource(url)) return true;
+  return isTrustedNews(url) && (SEWAGE_RE.test(title) || saysReopened(title));
+}
+
+// One item per URL, its snippets combined: the same article in two feeds can
+// carry two different excerpts (ABC7's Malibu paragraph in one, its Belmont
+// Pier paragraph in the other), and each may name places the other misses.
+// The earliest date is kept, as the closest to when it was reported.
+export function combineByUrl(items: NewsItem[]): NewsItem[] {
+  const byUrl = new Map<string, NewsItem>();
+  for (const item of items) {
+    if (!item.url) continue;
+    const kept = byUrl.get(item.url);
+    if (!kept) { byUrl.set(item.url, { ...item }); continue; }
+    if (item.snippet && !(kept.snippet ?? "").includes(item.snippet)) {
+      kept.snippet = kept.snippet ? `${kept.snippet} … ${item.snippet}` : item.snippet;
+    }
+    if (item.published && (!kept.published || item.published < kept.published)) kept.published = item.published;
+    kept.source ??= item.source;
+  }
+  return [...byUrl.values()];
 }
 
 // An official page → a placed spill or reopening report, or null when it is
 // not official, is about something else, or names nowhere we can place.
 export function classifyNewsItem(item: NewsItem): SpillReport | null {
-  if (!isOfficialSource(item.url)) return null;
+  if (!isTrustedReport(item.url, item.title)) return null;
+  const official = isOfficialSource(item.url);
   const text = `${item.title} ${item.snippet ?? ""}`;
   // An official closure of the water counts even without the word "sewage":
   // LA County closes (rather than posts an advisory for) ocean water only when
   // sewage has reached it, and Google often cuts a notice's title off right
   // before the cause ("BEACHES CLOSED FROM EL MATADOR ... DUE ...").
-  const sewage = (SEWAGE_RE.test(text) && EVENT_RE.test(text)) || waterClosed(text);
+  // News must name the sewage itself.
+  const sewage = (SEWAGE_RE.test(text) && EVENT_RE.test(text)) || (official && waterClosed(text));
   const reopen = saysReopened(text) && (sewage || CLOSURE_RE.test(text));
   if (!sewage && !reopen) return null;
   const places = extractPlaces(text);
@@ -300,6 +348,21 @@ export interface ActiveSpill {
   gallons: string | null;
 }
 
+// After a beach reopens, news keeps writing about the spill for days ("the
+// sewage spill that closed Malibu beaches..."). For this long after a
+// reopening, a news article about a spill at that place is taken as a recap,
+// not a new closure. An official notice always starts a new closure, and so
+// does news from after this window.
+export const RECAP_DAYS = 7;
+const DAY_MS = 86_400_000;
+
+// A news article that only retells a spill this place has already reopened from.
+function isRecap(report: SpillReport, place: SpillPlace, reopens: SpillReport[]): boolean {
+  if (isOfficialSource(report.url)) return false;
+  const t = timeOf(report);
+  return reopens.some((r) => t > timeOf(r) && t - timeOf(r) <= RECAP_DAYS * DAY_MS && reopenCovers(r, place));
+}
+
 // Each place with a spill still in effect: the newest spill report for it that
 // no later reopening report clears. There is no time limit; a closure lasts
 // until something says it ended (or scripts/clear-spill.mjs is run).
@@ -312,7 +375,7 @@ export function activeSpills(reports: SpillReport[]): ActiveSpill[] {
     if (report.kind !== "spill") continue;
     for (const place of placesOf(report)) {
       const cleared = reopens.some((r) => timeOf(r) >= timeOf(report) && reopenCovers(r, place));
-      if (cleared) continue;
+      if (cleared || isRecap(report, place, reopens)) continue;
       const current = byPlace.get(place.id);
       if (newer(report, current?.report)) byPlace.set(place.id, { place, report, gallons: null });
       if (report.gallons && newer(report, withGallons.get(place.id))) withGallons.set(place.id, report);
