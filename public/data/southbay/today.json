@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-12-05T12:03:14Z",
+  "generated_at": "2026-12-06T12:01:51Z",
   "location": {
     "id": "DHS113",
     "name": "Manhattan Beach",
     "region": "South Bay, CA"
   },
   "today": {
-    "date": "2026-12-05",
-    "probability": 73,
-    "band": "not_recommended"
+    "date": "2026-12-06",
+    "probability": 38,
+    "band": "slightly_elevated"
   },
   "dashboard_url": "https://dashboard.projectneptune.co/southbay"
 }
