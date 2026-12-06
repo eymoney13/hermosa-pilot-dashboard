@@ -1,5 +1,5 @@
 import type { Conditions, Driver, ForecastDay, Status, Verdict } from "./data";
-import { rainDepth, rainState, rainTotalMm } from "./rain";
+import { rainDepth, rainState, rainTotalMm, spellWhen, WET_MM } from "./rain";
 
 // Generates the "What we're seeing" summary shown on boards that hide the raw
 // probability (see the `predictionSummary` / `binaryVerdict` flags in
@@ -153,16 +153,43 @@ interface TopicSentence {
 }
 
 /** Pick between present- and past-tense wording. */
+const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 function tense(past: boolean, present: string, wasPast: string): string {
   return past ? wasPast : present;
 }
 
-function rainSentence(c: Conditions, past: boolean): TopicSentence | null {
+function rainSentence(c: Conditions, past: boolean, earlierRain = false): TopicSentence | null {
   const total = rainTotalMm(c);
   if (total == null) return null;
 
   const window = tense(past, "over the past few days", "in the days before");
   const state = rainState(total);
+
+  // Little or no rain over the past few days, but the model's rain drivers
+  // are still raising risk: its 5- to 14-day totals hold an earlier storm that
+  // our "past few days" figure does not (see rainLine in lib/factorEffects.ts).
+  // Say when it fell and how much, rather than "no runoff", which the factor
+  // list beneath would contradict.
+  const spell = past ? undefined : c.lastRain;
+  const earlier = spell && spell.toDaysAgo >= 4 ? spell : null;
+  const tail = `runoff from that storm can keep carrying bacteria off streets ` +
+    `and storm drains into the water for days afterward.`;
+  if (earlierRain && earlier && state !== "wet") {
+    return {
+      valence: "hurts",
+      text: state === "none"
+        ? `${cap(rainDepth(earlier.mm))} of rain fell ${spellWhen(earlier)} and it has been dry since, but ${tail}`
+        : `Only ${rainDepth(total)} of rain has fallen ${window}, but ${rainDepth(earlier.mm)} fell ${spellWhen(earlier)}, and ${tail}`,
+    };
+  }
+  if (state === "none" && earlierRain) {
+    return {
+      valence: "hurts",
+      text:
+        `There ${tense(past, "has", "had")} been no rain ${window}, but ${tail}`,
+    };
+  }
 
   // Exactly nothing. The only case that may say "no rain" flatly, and it says
   // it without a depth because "0.0 mm" is a reading where "none" is a fact.
@@ -203,6 +230,28 @@ function rainSentence(c: Conditions, past: boolean): TopicSentence | null {
     nearOutfall && total >= MM_PER_INCH / 2
       ? " Heavier storms can also push combined sewer overflows into the harbor near here."
       : "";
+  if (earlier) {
+    return {
+      valence: "hurts",
+      text:
+        `${phrase[0].toUpperCase()}${phrase.slice(1)} (${rainDepth(total)}) ` +
+        `has fallen ${window}, on top of ${rainDepth(earlier.mm)} ${spellWhen(earlier)}, ` +
+        `and that runoff carries bacteria off streets and storm drains into the water.${sewer}`,
+    };
+  }
+  // Name the days when the solved spell accounts for (nearly) all of it.
+  const when = spell && spell.toDaysAgo <= 3 && spell.mm >= total - WET_MM
+    ? spellWhen(spell)
+    : null;
+  if (when && spell) {
+    return {
+      valence: "hurts",
+      text:
+        `${phrase[0].toUpperCase()}${phrase.slice(1)} (${rainDepth(spell.mm)}) ` +
+        `fell ${when}, and that runoff carries bacteria off streets and storm ` +
+        `drains into the water.${sewer}`,
+    };
+  }
   return {
     valence: "hurts",
     text:
@@ -420,14 +469,18 @@ function conditionSentences(
   // event, so it stays in the ordinary sort — otherwise a Poor day during a dry
   // stretch opens "there has been no real rain", which reads as an argument
   // that the water is fine and buries the reason it isn't.
-  const rain = rainSentence(c, past);
-  const pinned = rain?.valence === "hurts" ? rain : null;
+  // Does the model's strongest rain driver still raise risk? Then a dry few
+  // days is an earlier storm draining, not a dry spell.
+  const earlierRain = drivers.find((d) => TOPIC_OF[d.factor] === "rain")?.direction === "increasing risk";
+  const rain = rainSentence(c, past, earlierRain);
+  // Only real rain on the day leads; an earlier storm takes its place in the sort.
+  const pinned = rain?.valence === "hurts" && rainState(rainTotalMm(c) ?? 0) !== "none" ? rain : null;
 
   const helps: string[] = [];
   const hurts: string[] = [];
   for (const topic of candidates) {
     if (topic === "rain" && pinned) continue; // already leading
-    const sentence = TOPIC_SENTENCE[topic](c, past);
+    const sentence = topic === "rain" ? rain : TOPIC_SENTENCE[topic](c, past);
     if (!sentence) continue;
     (sentence.valence === "helps" ? helps : hurts).push(sentence.text);
   }

@@ -26,6 +26,7 @@ import {
 import { factorLabel, isEnvironmentalFactor, isListedFactor } from "./factors";
 import { normalizeInsight } from "./insight";
 import { loadRegistryForecasts } from "./outlooks/load";
+import { lastRainSpell } from "./rain";
 
 interface NowcastRow {
   StationCode: string;
@@ -578,6 +579,9 @@ export async function loadDashboardData(
       }
       pastDays.sort((a, b) => a.date.localeCompare(b.date));
     }
+    // Which days the recent rain fell on, from the overlapping 3-day totals.
+    const lastRain = lastRainSpell(String(now.prediction_date), conditions, pastDays);
+    if (lastRain) conditions.lastRain = lastRain;
 
     beaches.push({
       code,

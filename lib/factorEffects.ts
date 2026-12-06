@@ -1,5 +1,7 @@
 import type { Conditions, Driver, FactorDirection } from "./data";
-import { rainDepth, rainState, rainTotalMm } from "./rain";
+import { rainDepth, rainState, rainTotalMm, spellWhen, WET_MM } from "./rain";
+
+const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 // Plain-language explanation of how one contributing factor is affecting the
 // water, for the list under "Top contributing factors".
@@ -217,18 +219,46 @@ const RAIN_FACTORS = new Set(["Recent rainfall", "Rain near sewer outfalls"]);
  * weather feed blanks them, and a blank is not a dry spell. The caller falls
  * back to the direction-only wording, which claims no depth.
  *
- * Note this ignores the SHAP direction on purpose. Direction is what the model
+ * Note this ignores the SHAP direction on purpose (with one exception, a dry
+ * few days the model still scores as raising risk; see inside). Direction is what the model
  * did with the number; the number is what actually fell, and where the two
  * disagreed it was always the direction that misled -- a non-zero trace reads
  * as "increasing risk" and rendered as a sentence about bacteria washing off
  * streets, on a day 0.7 mm fell. Stating the depth cannot be wrong that way.
  */
-function rainLine(factor: string, c: Conditions | undefined): string | null {
+function rainLine(factor: string, c: Conditions | undefined, direction: FactorDirection): string | null {
   const total = rainTotalMm(c);
   if (total == null) return null;
   const nearOutfall = factor === "Rain near sewer outfalls";
+  const state = rainState(total);
 
-  switch (rainState(total)) {
+  // The one place direction is trusted: little or no rain in the past few
+  // days, yet the model's rain is RAISING risk. Our "past few days" covers
+  // today and the three days before; the model also weighs 5-, 7- and 14-day
+  // totals, so this is an earlier storm still draining (CAY16, Dec 5 2026:
+  // 2.55 in on Nov 30 - Dec 1, then dry). "Nothing is washing in" would
+  // contradict the "Raises risk" beside it. With a trace, the earlier storm is
+  // only credited when its rain is measured (c.lastRain): otherwise the raise
+  // is often the trace itself.
+  const spell = c?.lastRain;
+  // Rain from before the past few days, which the model's 5- to 14-day totals
+  // still count and our "past few days" figure does not.
+  const earlier = spell && spell.toDaysAgo >= 4 ? spell : null;
+  const outfallTail = "The sewer outfalls can keep draining toward the beach for days after a storm like that.";
+  const runoffTail = "Runoff from that storm can keep carrying bacteria into the water for days afterward.";
+  if (direction === "increasing risk" && earlier && state !== "wet") {
+    const lead = state === "none"
+      ? `${cap(rainDepth(earlier.mm))} of rain fell ${spellWhen(earlier)}, and it has been dry since.`
+      : `Only ${rainDepth(total)} of rain has fallen in the past few days, but ${rainDepth(earlier.mm)} fell ${spellWhen(earlier)}.`;
+    return `${lead} ${nearOutfall ? outfallTail : runoffTail}`;
+  }
+  if (direction === "increasing risk" && state === "none") {
+    return nearOutfall
+      ? "No rain has fallen in the past few days, but the sewer outfalls can keep draining toward the beach for days after the last storm."
+      : "No rain has fallen in the past few days, but runoff from the last storm can keep carrying bacteria into the water for days afterward.";
+  }
+
+  switch (state) {
     case "none":
       return nearOutfall
         ? "There has been no rain, so the sewer outfalls are not overflowing toward the beach."
@@ -238,6 +268,17 @@ function rainLine(factor: string, c: Conditions | undefined): string | null {
         ? `Only ${rainDepth(total)} of rain has fallen, very little rain, and far too little to make the sewer outfalls overflow.`
         : `Only ${rainDepth(total)} of rain has fallen in the past few days. That is very little rain, not enough to wash much in off the land.`;
     default:
+      if (earlier) {
+        return nearOutfall
+          ? `${cap(rainDepth(total))} of rain has fallen in the past few days, on top of ${rainDepth(earlier.mm)} ${spellWhen(earlier)}, enough that the sewer outfalls can push overflow toward the beach.`
+          : `${cap(rainDepth(total))} of rain has fallen in the past few days, on top of ${rainDepth(earlier.mm)} ${spellWhen(earlier)}, washing bacteria off streets and storm drains into the water.`;
+      }
+      // Name the days when the solved spell accounts for (nearly) all of it.
+      if (spell && spell.toDaysAgo <= 3 && spell.mm >= total - WET_MM) {
+        return nearOutfall
+          ? `${cap(rainDepth(spell.mm))} of rain fell ${spellWhen(spell)}, enough that the sewer outfalls can push overflow toward the beach.`
+          : `${cap(rainDepth(spell.mm))} of rain fell ${spellWhen(spell)}, washing bacteria off streets and storm drains into the water.`;
+      }
       return nearOutfall
         ? `${rainDepth(total)} of rain has fallen, enough that the sewer outfalls can push overflow toward the beach.`
         : `${rainDepth(total)} of rain has fallen in the past few days, washing bacteria off streets and storm drains into the water.`;
@@ -252,7 +293,7 @@ export function factorEffect(
   const effect = EFFECTS[factor];
   if (!effect || !direction) return null;
   if (RAIN_FACTORS.has(factor)) {
-    const measured = rainLine(factor, conditions);
+    const measured = rainLine(factor, conditions, direction);
     if (measured) return measured;
   }
   return direction === "increasing risk" ? effect.raising : effect.lowering;

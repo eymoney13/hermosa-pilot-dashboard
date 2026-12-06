@@ -568,6 +568,20 @@ export interface Conditions {
   // Distance to the nearest combined sewer overflow outfall. Geometry, not an
   // observation, so it never goes stale — a standing property of the beach.
   csoDistKm?: number;
+  // When the recent rain fell, worked out from this day's and the past days'
+  // 3-day totals (lib/rain.ts lastRainSpell). Set on the nowcast day only.
+  lastRain?: RainSpell;
+}
+
+export interface RainSpell {
+  mm: number; // total over the spell
+  fromDate: string; // first day of rain (ISO)
+  toDate: string; // last day of rain (ISO)
+  fromDaysAgo: number; // days before the prediction date (0 = that day)
+  toDaysAgo: number;
+  // True when these are the days the rain actually fell; false for a 3-day
+  // block (4-6 days ago) whose rain could be on any of its days.
+  exact: boolean;
 }
 
 export interface ForecastDay {
