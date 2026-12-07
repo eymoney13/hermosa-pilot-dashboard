@@ -4,8 +4,8 @@
 // labels are still refused.
 //
 // Uses a temp copy of the committed outlook fixture and of today's published
-// public/data/southbay files, with two of the 89 held stations added: DHS113B
-// (joins Manhattan Beach, Los Angeles) and "Sharp Park Beach #3" (San Mateo,
+// public/data/southbay files, with two of the 89 held stations added: DHS102B
+// (joins Will Rogers State Beach, Los Angeles) and "Sharp Park Beach #3" (San Mateo,
 // outside LA/Orange, and a code with spaces and "#").
 import assert from 'node:assert/strict';
 import {cpSync, existsSync, mkdtempSync, readFileSync, statSync, writeFileSync} from 'node:fs';
@@ -77,8 +77,8 @@ function buildFixture({sharpParkReliability = '', extraRegistry = []} = {}) {
   const r = csv(reg);
   const row = (o) => Object.fromEntries(r.meta.fields.map((f) => [f, o[f] ?? '']));
   r.data.push(
-    row({StationCode: 'DHS113B', StationName: 'DHS113B-Manhattan Beach, Los Angeles', Latitude: '33.894', Longitude: '-118.418',
-      county: 'Los Angeles', site_id: 'los-angeles--manhattan-beach', site_name: 'Manhattan Beach', site_verified: 'false',
+    row({StationCode: 'DHS102B', StationName: 'DHS102B-Will Rogers State Beach, Los Angeles', Latitude: '34.0386', Longitude: '-118.544',
+      county: 'Los Angeles', site_id: 'los-angeles--will-rogers-state-beach', site_name: 'Will Rogers State Beach', site_verified: 'false',
       classification: 'forecast', reliability: '', reliability_reason: ''}),
     row({StationCode: 'Sharp Park Beach #3', StationName: 'Sharp Park Beach #3-Sharp Park Beach, San Mateo', Latitude: '37.6299', Longitude: '-122.495',
       county: 'San Mateo', site_id: 'san-mateo--sharp-park-beach', site_name: 'Sharp Park Beach', site_verified: 'false',
@@ -89,7 +89,7 @@ function buildFixture({sharpParkReliability = '', extraRegistry = []} = {}) {
 
   // Predictions for the two, cloned from a neighbour's row: what the southbay
   // publish would carry once their codes are in its BEACH_FILTER.
-  const clones = [['DHS113', 'DHS113B', 33.894, -118.418], ['Francis State Beach', 'Sharp Park Beach #3', 37.6299, -122.495]];
+  const clones = [['DHS103', 'DHS102B', 34.0386, -118.544], ['Francis State Beach', 'Sharp Park Beach #3', 37.6299, -122.495]];
   for (const f of ['nowcast_latest.csv', 'forecast_3day.csv', 'history_3day.csv']) {
     const file = path.join(dir, 'public/data/southbay', f);
     const t = csv(file);
@@ -136,7 +136,7 @@ await check('parseReliability: "" is no label, known labels pass, anything else 
   for (const l of ['Strong', 'beta', 'none', 'null', 'grandfather']) assert.equal(parse.parseReliability(l), undefined, l);
 });
 await check('a forecast with reliability "" is kept, as a forecast with no label or reason', () => {
-  for (const code of ['DHS113B', 'Sharp Park Beach #3']) {
+  for (const code of ['DHS102B', 'Sharp Park Beach #3']) {
     const s = byCode(code);
     assert.ok(s, code);
     assert.equal(s.kind, 'forecast');
@@ -156,13 +156,13 @@ await check('existing labelled forecasts are unchanged (3 strong, 3 fair, 13 gra
   assert.deepEqual(plain(by('strong')), ['DHS113', 'SMB-3-5', 'SMB-3-6']);
   assert.deepEqual(plain(by('fair')), ['0', 'DHS115', 'SMB-2-10']);
   assert.equal(by('grandfathered').length, 13);
-  assert.deepEqual(plain(by(null)), ['DHS113B', 'Sharp Park Beach #3']);
+  assert.deepEqual(plain(by(null)), ['DHS102B', 'Sharp Park Beach #3']);
   assert.equal(byCode('SMB-2-13').reliabilityReason, 'below_requirements');
 });
-await check('a site with two forecast stations (Manhattan Beach: DHS113 + DHS113B) keeps both, forecasts first', () => {
-  const mb = net.sites.find((s) => s.id === 'los-angeles--manhattan-beach');
+await check('a site with two forecast stations (Will Rogers: DHS102B + DHS103) keeps both, forecasts first', () => {
+  const mb = net.sites.find((s) => s.id === 'los-angeles--will-rogers-state-beach');
   const fc = mb.stations.filter((s) => s.kind === 'forecast').map((s) => s.station.code);
-  assert.deepEqual(plain(fc.sort()), ['DHS113', 'DHS113B']);
+  assert.deepEqual(plain(fc.sort()), ['DHS102B', 'DHS103']);
   assert.equal(mb.stations[0].kind, 'forecast');
   assert.equal(mb.stations[1].kind, 'forecast');
   assert.equal(mb.hasForecast, true);
@@ -174,6 +174,16 @@ await check('registryForecasts lists exactly the forecast stations the network s
   assert.deepEqual(plain(listed), plain(forecasts.map((s) => s.station.code).sort()));
   const sp = parse.registryForecasts(reg, {}).find((f) => f.code === 'Sharp Park Beach #3');
   assert.deepEqual(plain(sp), {code: 'Sharp Park Beach #3', name: 'Sharp Park Beach', county: 'San Mateo', siteId: 'san-mateo--sharp-park-beach'});
+});
+
+await check('duplicates of a beach already on the board are hidden (DHS113B, DHS115B, DHS103B, DHS002)', () => {
+  const reg = csv(path.join(ROOT, 'data/outlooks/station_registry.csv')).data;
+  const listed = new Set(parse.registryForecasts(reg, {}).map((f) => f.code));
+  for (const code of ['DHS113B', 'DHS115B', 'DHS103B', 'DHS002']) {
+    assert.ok(reg.some((r) => r.StationCode === code), `${code} should still be in the published registry`);
+    assert.equal(listed.has(code), false, code);
+  }
+  for (const code of ['DHS113', 'DHS115', 'DHS103', 'DPH 002B', 'DHS102B']) assert.ok(listed.has(code), code);
 });
 
 // ── The /california roster ─────────────────────────────────────────────────
@@ -190,7 +200,7 @@ process.chdir(ROOT);
 const beach = (c) => on.beaches.find((b) => b.code === c);
 
 await check('/california shows released no-label forecasts that have a nowcast row', () => {
-  assert.ok(beach('DHS113B'));
+  assert.ok(beach('DHS102B'));
   assert.ok(beach('Sharp Park Beach #3'));
   assert.equal(beach('Sharp Park Beach #3').latitude, 37.6299);
   assert.ok(beach('Sharp Park Beach #3').forecast.length > 0);
@@ -198,12 +208,12 @@ await check('/california shows released no-label forecasts that have a nowcast r
   assert.equal(on.beaches.length, off.beaches.length + 2);
 });
 await check('alert sign-up validation accepts the new stations too', () => {
-  assert.ok(onCodes.includes('DHS113B'));
+  assert.ok(onCodes.includes('DHS102B'));
   assert.ok(onCodes.includes('Sharp Park Beach #3'));
 });
 await check('flag off, or another board: the roster is exactly the hand-listed one', () => {
-  assert.equal(off.beaches.some((b) => b.code === 'DHS113B' || b.code === 'Sharp Park Beach #3'), false);
-  assert.equal(southbayOn.beaches.some((b) => b.code === 'DHS113B'), false);
+  assert.equal(off.beaches.some((b) => b.code === 'DHS102B' || b.code === 'Sharp Park Beach #3'), false);
+  assert.equal(southbayOn.beaches.some((b) => b.code === 'DHS102B'), false);
 });
 await check('names are made unique only where they would collide; curated names untouched', () => {
   assert.equal(beach('Sharp Park Beach #3').name, 'Sharp Park Beach');
@@ -219,7 +229,7 @@ await check('county sections: hand-kept lists win, registry counties next, then 
   const groups = board.groupByCounty(ordered, FIXED, counties);
   const find = (code) => groups.find((g) => g.beaches.some((b) => b.code === code))?.county;
   assert.equal(find('DHS113'), 'Los Angeles County');
-  assert.equal(find('DHS113B'), 'Los Angeles County');
+  assert.equal(find('DHS102B'), 'Los Angeles County');
   assert.equal(find('Sharp Park Beach #3'), 'San Mateo County');
   assert.deepEqual(plain(groups.at(-1)), {county: 'Other beaches', beaches: [{code: 'NO-COUNTY', latitude: 30}]});
   // Fixed sections keep their order and come first.
@@ -248,7 +258,7 @@ const render = (network, code) => {
 const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
 await check('the beach page renders a no-label forecast: name, risk, prediction note, no badge', () => {
-  for (const code of ['Sharp Park Beach #3', 'DHS113B']) {
+  for (const code of ['Sharp Park Beach #3', 'DHS102B']) {
     const {html} = render(net, code);
     const t = text(html);
     assert.ok(t.includes(beach(code).name), code);
@@ -264,7 +274,7 @@ await check('a no-label forecast renders exactly as the same forecast with a lab
   assert.equal(render(net, 'Sharp Park Beach #3').html, render(labelled, 'Sharp Park Beach #3').html);
 });
 await check('the map gets coloured forecast pins for both, and no outlook pin for them', () => {
-  const {map} = render(net, 'DHS113B');
+  const {map} = render(net, 'DHS102B');
   // openForecast lands on the beach page, so render the overview too.
   const overview = renderToStaticMarkup(React.createElement(SandboxDashboard, {
     beaches: on.beaches, predictionDate: on.predictionDate, fallbackCenter: [33.9, -118.4], entitled: false,
@@ -274,7 +284,7 @@ await check('the map gets coloured forecast pins for both, and no outlook pin fo
   assert.ok(overview.length > 0);
   const p = mapProps.at(-1);
   const pinned = p.beaches.map((b) => b.code);
-  assert.ok(pinned.includes('DHS113B') && pinned.includes('Sharp Park Beach #3'));
+  assert.ok(pinned.includes('DHS102B') && pinned.includes('Sharp Park Beach #3'));
   const outlookPinIds = p.outlookPins.map((x) => x.id);
-  assert.equal(outlookPinIds.includes('DHS113B') || outlookPinIds.includes('Sharp Park Beach #3'), false);
+  assert.equal(outlookPinIds.includes('DHS102B') || outlookPinIds.includes('Sharp Park Beach #3'), false);
 });

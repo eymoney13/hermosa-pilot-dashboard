@@ -233,10 +233,29 @@ type RegistryRow =
   | { kind: "forecast"; station: StationInfo; reliability: Reliability | null };
 
 /**
+ * HIDDEN, NOT RETIRED: stations from the December 2026 release that sample the
+ * same spot as a beach already on the board, so on the map and in search they
+ * read as the same beach twice. Each sits within ~115 m of its original; the
+ * next-closest new station is 361 m from anything existing (PB4, a separate
+ * Pismo sampling point), so this list is the whole of the overlap.
+ *
+ *   DHS113B  56 m from DHS113   "Manhattan Beach - 28th st"
+ *   DHS115B  93 m from DHS115   "Hermosa Beach - Herondo St"
+ *   DHS103B  56 m from DHS103   "Will Rogers State Beach"
+ *   DHS002  114 m from DPH 002B "Malibu - Surfrider Beach"
+ *
+ * project-neptune keeps publishing them, so dropping a code from this set
+ * shows it again with no backfill. Filtered here, in the single registry gate,
+ * so the map, the list, search and alert sign-up all agree.
+ */
+export const DUPLICATE_STATIONS: ReadonlySet<string> = new Set(["DHS113B", "DHS115B", "DHS103B", "DHS002"]);
+
+/**
  * One registry row as the public site sees it, or null when it must not be
- * shown: unreleased, no beach site, no coordinates, or a forecast whose label
- * is not one we know. The single gate for both the outlook network and the
- * /california forecast roster, so the two can't disagree about what is public.
+ * shown: unreleased, a duplicate of a station already shown, no beach site, no
+ * coordinates, or a forecast whose label is not one we know. The single gate
+ * for both the outlook network and the /california forecast roster, so the two
+ * can't disagree about what is public.
  */
 function registryRow(r: CsvRow, displayNames: Record<string, string>): RegistryRow | null {
   const code = str(r.StationCode);
@@ -245,6 +264,7 @@ function registryRow(r: CsvRow, displayNames: Record<string, string>): RegistryR
   const lat = num(r.Latitude);
   const lon = num(r.Longitude);
   if (!code || !siteId || lat === null || lon === null) return null;
+  if (DUPLICATE_STATIONS.has(code)) return null;
   if (cls !== "forecast" && cls !== "outlook") return null;   // unreleased never leaves the server
   const station: StationInfo = {
     code,
