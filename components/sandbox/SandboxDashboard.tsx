@@ -278,7 +278,6 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
         <section className={`${s.home} ${montserrat.variable}`} aria-label="Find your beach">
           <div className={s.homeHero}>
             <h1 ref={heading} tabIndex={-1} className={s.homeTitle}>Check your beach’s water quality.</h1>
-            <p className={s.homeLead}>Daily bacteria forecasts for California beaches. Search a city to see the beaches around it.</p>
             <div className={s.homeSearch}><BeachSearch {...searchProps} hero /></div>
             <div className={s.homeChips}>
               <button type="button" onClick={() => switchView("map")}><Map size={18} aria-hidden="true" /> Explore the map</button>

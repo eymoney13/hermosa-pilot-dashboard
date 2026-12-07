@@ -100,6 +100,8 @@ export default function BeachSearch({ beaches, counties, outlookSites, onSelectB
           else if (event.key === "Escape") { setOpen(false); }
         }}
       />
+      {/* A blinking caret in the empty hero search, so it reads as "type here" before it has focus. */}
+      {hero && <span className={s.caret} aria-hidden="true" />}
       {showList && (
         <ul id={listId} role="listbox" aria-label="Matching beaches" className={s.list}>
           {results.length === 0 ? (
