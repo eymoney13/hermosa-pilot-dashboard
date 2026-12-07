@@ -1,60 +1,30 @@
-import type { ReactNode } from "react";
+import Image from "next/image";
+import { Montserrat } from "next/font/google";
 import LocalPageEditor from "@/components/local-editor/LocalPageEditor";
 import { readHowItWorksDraft } from "@/lib/local-editor/howItWorksDraft";
-import { EditorialSection, PageHero } from "@/components/california-sandbox/components/sandbox/SandboxEditorial";
 import { EPA_MPN_THRESHOLD, RISK_TIERS } from "@/components/california-sandbox/lib/data";
-import s from "@/components/california-sandbox/components/sandbox/SandboxEditorial.module.css";
+import s from "./HowItWorks.module.css";
 
-// FIRST DRAFT. Copy is written to be checkable: every number on this page is
-// either imported from lib/data (the tier bands, the EPA threshold) or is a
-// documented property of the pipeline (once-daily refresh, three days ahead).
-// Nothing claims an accuracy figure, because the board reports accuracy
-// per-station and a single site-wide number would be invented.
+// How Neptune Works, in the bold block style of the Dec 2026 redesign: solid
+// orange and turquoise bands, heavy uppercase headlines, rounded cards. No
+// numbered sections or eyebrow labels.
 //
-// Deliberately absent: any phrasing that suggests Neptune measures water. It
-// forecasts. See the FAQ, which says so outright.
+// Copy is written to be checkable: the bands and the threshold are imported
+// from lib/data, and nothing claims an accuracy figure (the board reports
+// accuracy per station). Nothing suggests Neptune measures water: it forecasts.
 
-const STEPS = [
-  {
-    title: "Learn from years of lab results",
-    body: "Neptune starts with the official record: years of enterococcus samples collected and tested by the agencies that monitor these beaches. ",
-  },
-  {
-    title: "Add what the ocean is doing now",
-    body: "Rainfall, tides, waves, river discharge, sunlight and water temperature all shift how bacteria move and survive. Neptune pulls the current readings for each beach and feeds them in alongside the history.",
-  },
-  {
-    title: "Estimate the chance of an exceedance",
-    body: `A model weighs those conditions against what it learned and produces a prediction per beach: the chance that bacteria exceed the applicable safe-swimming threshold, ${EPA_MPN_THRESHOLD} MPN/100mL for ocean water. >104MPN = unsafe levels of bacteria. <104MPN = safe levels of bacteria.`,
-  },
-  {
-    title: "Publish it, then verify",
-    body: "That estimate becomes the Neptune Index you see on the board. When the next official lab result arrives, Neptune compares it against what it predicted for that day, so the track record is visible rather than asserted. Neptune publishes a prediction everyday of the year. Tests are done roughly once a week, so we can only verify on the days there were tests done.",
-  },
+const montserrat = Montserrat({ subsets: ["latin"], weight: ["500", "600", "700", "800", "900"] });
+
+// The bands' fills here are darker than the board's swatches so white and dark
+// text both read on them; the ranges come from RISK_TIERS.
+const BAND_STYLE = [
+  { background: "#2E8B4E", color: "#FFFFFF", name: "Low" },
+  { background: "#D4C62E", color: "#2E2A08", name: "Moderate" },
+  { background: "#D03434", color: "#FFFFFF", name: "High" },
+  { background: "#8E1B1B", color: "#FFFFFF", name: "Very high" },
 ];
 
-const COMPARE = [
-  {
-    kind: "A lab test",
-    sub: "What the agencies do",
-    points: [
-      "Measures a real water sample",
-      "Result is the amount of bacteria in that sample",
-      "Takes 24–48 hours to come back",
-      "Usually taken about once a week",
-    ],
-  },
-  {
-    kind: "A Neptune forecast",
-    sub: "What this site does",
-    points: [
-      "Estimates, using conditions and past results",
-      "Covers today and the next three days",
-      "Updates once a day",
-      "Is a probability of unsafe bacteria levels that day",
-    ],
-  },
-];
+const WATCHES = ["Rainfall", "Tides", "Waves", "River discharge", "Sunlight", "Water temperature"];
 
 const FAQ = [
   {
@@ -75,121 +45,129 @@ const FAQ = [
   },
 ];
 
-/**
- * The How Neptune Works page body, shared by /sandbox and /california.
- * `afterIntro` is rendered straight after section 01 ("Why a forecast
- * helps"); /california passes the forecast-vs-traditional comparison there.
- */
-export default async function HowItWorks({ afterIntro }: { afterIntro?: ReactNode } = {}) {
-  const page = <>
-    <PageHero
-      title="How Neptune Works"
-      section="About Neptune / 01"
-      headline="Neptune forecasts the chance of elevated bacteria at your beach: today, and for the next three days."
-      intro="No water testing kit, no lab. Just the official sampling record, the conditions driving the ocean right now, and a model that learns how the two fit together."
-    />
+function Arrow({ className }: { className?: string }) {
+  return (
+    <svg className={className ?? s.arrow} width="28" height="20" viewBox="0 0 28 20" aria-hidden="true">
+      <path d="M2 10h22M16 3l8 7-8 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
-    <EditorialSection number="01" title="Why a forecast helps">
-      <p>Official testing is the ground truth, and Neptune would not exist without it. But it has a gap built into it: samples are typically collected about once a week, and the lab needs another 24 to 48 hours to grow and count what is in them.</p>
-      <p>So the number posted today describes water that was scooped up days ago. It gives you a rearview mirror into how the water was. In between samples and results, it rains, tides turn, and swells arrive. That is the space a forecast fills, what the water should be like today, and in the future.</p>
-
-      {/* The gap, drawn rather than described. Two tracks on one timeline: the
-          sampling track is sparse and lands late, the forecast track is
-          continuous. aria-hidden with a text equivalent above, because a
-          screen reader gains nothing from the dots. */}
-      <div className={s.gapDiagram} aria-hidden="true">
-        <div className={s.gapTrack}>
-          <span className={s.gapTrackName}>Lab testing</span>
-          <div className={s.gapLine}>
-            <span className={s.gapSample} style={{ left: "8%" }} />
-            <span className={s.gapSample} style={{ left: "50%" }} />
-            <span className={s.gapSample} style={{ left: "92%" }} />
+/** The How Neptune Works page body, shared by /sandbox and /california. */
+export default async function HowItWorks() {
+  const page = (
+    <div className={`${s.page} ${montserrat.className}`}>
+      <section className={`${s.band} ${s.orange}`}>
+        <div className={`${s.inner} ${s.heroRow}`}>
+          <div className={s.heroText}>
+            <h1>How’s the water? Here’s how we know.</h1>
+            <p className={s.lead}>Neptune forecasts the chance of elevated bacteria at your beach for today and the next three days, without waiting on a lab.</p>
           </div>
-          <span className={s.gapNote}>A sample about weekly, then 24–48h in the lab</span>
+          {/* A real screenshot of a beach's reading card as a Pro member sees it,
+              with the next three days (Hermosa Beach, Dec 6 2026;
+              public/how-it-works/hermosa-card-pro.png), captured at phone width and
+              3x. It shows that day's reading, not today's. */}
+          <figure className={s.example}>
+            <Image
+              src="/how-it-works/hermosa-card-pro.png"
+              width={1098}
+              height={1006}
+              sizes="(max-width: 700px) 100vw, 420px"
+              loading="eager"
+              fetchPriority="high"
+              alt="Hermosa Beach on the Neptune board as a Pro member sees it: Moderate risk, 37% chance of unsafe bacteria levels, with the risk scale from Low to Very high, then the next three days: Monday Moderate, Tuesday Moderate, Wednesday Low."
+            />
+            <figcaption>Hermosa Beach · Pro view</figcaption>
+          </figure>
         </div>
-        <div className={s.gapTrack}>
-          <span className={s.gapTrackName}>Neptune</span>
-          <div className={s.gapLine}><span className={s.gapFill} /></div>
-          <span className={s.gapNote}>An estimate every day, plus three days ahead</span>
-        </div>
-      </div>
-    </EditorialSection>
+      </section>
 
-    {afterIntro}
-
-    <EditorialSection number="02" title="The process">
-      <ol className={s.steps}>
-        {STEPS.map((step, i) => (
-          <li key={step.title}>
-            <span className={s.stepNumber}>0{i + 1}</span>
-            <div><h3>{step.title}</h3><p>{step.body}</p></div>
-          </li>
-        ))}
-      </ol>
-    </EditorialSection>
-
-    <EditorialSection number="03" title="What the risk levels mean">
-      <p>The Neptune Index is a percentage. It is our model’s estimated probability that enterococcus exceeds {EPA_MPN_THRESHOLD} MPN/100mL at that beach. A lower percentage means an exceedance is less likely. A higher percentage means it is more likely.</p>
-
-      {/* Read straight off RISK_TIERS so the bands and colors here can never
-          drift from the legend on the board. */}
-      <ul className={s.tierKey}>
-        {RISK_TIERS.map((tier) => (
-          <li key={tier.label}>
-            <span className={s.tierSwatch} style={{ backgroundColor: tier.color }} />
-            <span className={s.tierRange} style={{ color: tier.textColor }}>{tier.range}%</span>
-            <span className={s.tierName}>{tier.label}</span>
-          </li>
-        ))}
-      </ul>
-
-      <p>Those labels come from the relationship we see in the record. When past forecasts are lined up against the official lab results that followed them, samples predicted in the lower ranges have tended to come back with lower bacteria levels, and samples predicted in the higher ranges have tended to come back higher.</p>
-      <p>So the labels describe a likelihood, and how that likelihood has borne out. They are not measured bacteria counts, is it the probability of unsafe levels of bacteria for that day. </p>
-
-      <p className={s.annotation}>A low reading means conditions look unfavorable for high bacteria, not that the water has been tested and cleared. A high reading is a reason for caution, not a closure. Official advisories and closures take precedence over anything on this page.</p>
-    </EditorialSection>
-
-    <EditorialSection number="04" title="Forecast vs. lab test">
-      <p>These answer different questions, and it is worth knowing which one you are reading.</p>
-      <div className={s.compare}>
-        {COMPARE.map((col) => (
-          <div key={col.kind} className={s.compareCol}>
-            <h3>{col.kind}</h3>
-            <p className={s.compareSub}>{col.sub}</p>
-            <ul>{col.points.map((p) => <li key={p}>{p}</li>)}</ul>
+      <section id="behind-the-forecast" className={`${s.band} ${s.teal}`}>
+        <div className={s.inner}>
+          <h2>Water changes faster than lab results arrive.</h2>
+          <p className={s.lead}>Official lab testing is the gold standard, but samples are usually collected about once a week, and results take 18 to 48 hours. By the time a result is posted, it describes water that has already moved on.</p>
+          <div className={s.flows}>
+            <div className={`${s.flow} ${s.flowLab}`}>
+              <div className={s.flowName}>Lab testing</div>
+              <div className={s.flowStep}>A sample is collected, about weekly</div>
+              <Arrow />
+              <div className={s.flowStep}>It sits in a lab for 18–48 hours</div>
+              <Arrow />
+              <div className={s.flowStep}>A result is posted for water that’s already changed</div>
+            </div>
+            <div className={`${s.flow} ${s.flowNeptune}`}>
+              <div className={s.flowName}>Neptune</div>
+              <div className={s.flowStep}>Today’s ocean and atmospheric conditions come in</div>
+              <Arrow />
+              <div className={s.flowStep}>Our model reads them every morning</div>
+              <Arrow />
+              <div className={`${s.flowStep} ${s.flowResult}`}>You get a forecast for today and the next three days</div>
+            </div>
           </div>
-        ))}
-      </div>
-      <p className={s.annotation}>One measures the past precisely. The other estimates now and next. We complement each other.</p>
-    </EditorialSection>
+        </div>
+      </section>
 
-    <EditorialSection number="05" title="How to use it">
-      <ol className={s.useSteps}>
-        {/* Heading and body wrapped together: the row is a two-column grid and
-            ::before already occupies the first, so leaving these as separate
-            children pushed the paragraph onto a second row 30px wide. */}
-        <li><div><h3>Find your beach</h3><p>Tap it on the map, or find it in the list.</p></div></li>
-        <li><div><h3>Read today, then the days ahead</h3><p>Today&rsquo;s band tells you what Neptune expects right now. The three-day outlook is for planning the weekend.</p></div></li>
-        <li><div><h3>Check the official notice before you get in</h3><p>Always. A posted advisory or closure overrides anything on this page.</p></div></li>
-      </ol>
-    </EditorialSection>
+      <section className={`${s.band} ${s.white}`}>
+        <div className={`${s.inner} ${s.splitRow}`}>
+          <div className={s.splitText}>
+            <h2>So we taught a model what risky water looks like.</h2>
+            <p className={s.body}>It learned from years of official enterococcus lab records, the same bacteria counts health agencies use to post advisories. Each day it pairs that history with what’s happening right now at the coast.</p>
+            <p className={s.body}>From there, it estimates the chance your beach exceeds <strong>{EPA_MPN_THRESHOLD} MPN/100mL</strong>, the safe-swimming threshold for ocean water. When an official test does come back, we compare it against what we predicted, so the model is always being checked against the real thing.</p>
+          </div>
+          <div className={s.watchCard}>
+            <h3>What it watches each day</h3>
+            <ul className={s.watchList}>{WATCHES.map((w) => <li key={w}>{w}</li>)}</ul>
+            {/* The live model takes 112 inputs (project-neptune
+                models/feature_columns.txt); about 104 are environmental, the
+                rest past lab results, calendar and the beach's angle. */}
+            <p className={s.watchMore}>…and over 100 environmental variables in all, including several days of history for each of these.</p>
+            <p>Predictions run every day. We can only verify them on days an official test is taken.</p>
+          </div>
+        </div>
+      </section>
 
-    <aside className={s.disclaimer} aria-label="Official advisories disclaimer">
-      <h2>Official advisories come first</h2>
-      <p>Neptune is a forecast, not a measurement, and not a health authority. It is built to sit alongside official monitoring, to tell you something on the days between tests. It is not built to replace it. Where a public health agency has posted an advisory or closed a beach, that decision stands regardless of what Neptune estimates.</p>
-    </aside>
+      <section className={`${s.band} ${s.orange}`}>
+        <div className={s.inner}>
+          <h2>That chance becomes the Neptune Index.</h2>
+          <p className={s.lead}>It’s a percentage: how likely the water is to be over the limit. Four bands make it easy to read at a glance.</p>
+          <ul className={s.bands}>
+            {RISK_TIERS.map((tier, i) => (
+              <li key={tier.range} style={{ background: BAND_STYLE[i].background, color: BAND_STYLE[i].color }}>
+                <strong>{BAND_STYLE[i].name}</strong><span>{tier.range}%</span>
+              </li>
+            ))}
+          </ul>
+          <p className={s.lead}>These are likelihoods, not measured counts. A low reading doesn’t mean the water was tested and cleared, and a high one is a reason for caution, not a closure.</p>
+        </div>
+      </section>
 
-    <EditorialSection number="06" title="Questions">
-      <div className={s.faq}>
-        {FAQ.map((item) => (
-          <details key={item.q}>
-            <summary>{item.q}</summary>
-            <p>{item.a}</p>
-          </details>
-        ))}
-      </div>
-    </EditorialSection>
-  </>;
+      <section className={`${s.band} ${s.white}`}>
+        <div className={s.inner}>
+          <aside className={s.advisory} aria-label="Official advisories">
+            <svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="M12 10v4M12 17v.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+            <div>
+              <h3>Official advisories always come first.</h3>
+              <p>Neptune is a forecast, not a measurement or a health authority. If an advisory or closure is posted, follow it.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section className={`${s.band} ${s.teal}`}>
+        <div className={`${s.inner} ${s.narrow}`}>
+          <h2>Questions</h2>
+          <div className={s.faq}>
+            {FAQ.map((item) => (
+              <details key={item.q}>
+                <summary>{item.q}<span className={s.plus} aria-hidden="true">+</span></summary>
+                <p>{item.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
   if (process.env.NODE_ENV !== "development") return page;
   return <LocalPageEditor initialDraft={await readHowItWorksDraft()}>{page}</LocalPageEditor>;
 }
