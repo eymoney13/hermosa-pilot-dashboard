@@ -21,8 +21,8 @@ import SandboxMenu from "./SandboxMenu";
 import CaliforniaAlertSignup, { type CaliforniaAlertSignupHandle } from "@/components/CaliforniaAlertSignup";
 import SandboxYourNeptune from "./SandboxYourNeptune";
 import NearbyBeaches from "./NearbyBeaches";
+import HeroBackdrop from "./HeroBackdrop";
 import { advisoryForCounty } from "@/lib/advisories";
-import NearestBeachCard from "./NearestBeachCard";
 import { useBeachOrigin } from "./useBeachOrigin";
 import BeachSearch from "./BeachSearch";
 import RiskTicker, { type TickerItem } from "./RiskTicker";
@@ -278,7 +278,6 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   // miles off.
   const { latitude: userLatitude, longitude: userLongitude, source: originSource } = beachOrigin.origin;
   const userLocation = useMemo<[number, number] | null>(() => originSource === "device" ? [userLatitude, userLongitude] : null, [originSource, userLatitude, userLongitude]);
-  const yesterdayByCode = useMemo(() => new globalThis.Map(tickerItems.map((item) => [item.code, item] as const)), [tickerItems]);
   const alertSignup = alertsEnabled && view !== "news" ? <CaliforniaAlertSignup ref={alertSignupRef} key={active?.code ?? view} beaches={beaches.map(b => ({code:b.code,name:b.name}))} beach={active?.code} pro={entitled} onSaved={() => setAlertsRevision(value => value + 1)} source={active ? "california_beach" : `california_${view}`} /> : null;
 
   // The landing view: a sidebar of cards on the left, the map filling the
@@ -286,8 +285,6 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   // and News keep the single-column layout.
   const splitLanding = view === "map" && !inDetail && beaches.length > 0;
   const homeLanding = view === "home" && !inDetail && beaches.length > 0;
-  // On the map, distances are measured from the searched city when there is one.
-  const cityOrigin = useMemo(() => searchedCity ? { latitude: searchedCity.city.latitude, longitude: searchedCity.city.longitude, source: "default" as const } : null, [searchedCity]);
   const searchProps = { beaches, counties: countyOf, outlookSites: outlookIndex.outlookSites, onSelectBeach: openBeach, onSelectOutlook: (siteId: string) => openOutlook(siteId), onSelectCity: openCity };
   const viewToggle = (
     <nav className={s.mapViewToggle} aria-label="Dashboard views">
@@ -331,16 +328,16 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
       {homeLanding && (
         <section className={s.home} aria-label="Find your beach">
           <div className={s.homeHero}>
+            <HeroBackdrop />
             <h1 ref={heading} tabIndex={-1} className={s.homeTitle}>Check your beach’s water quality.</h1>
             <div className={s.homeSearch}><BeachSearch {...searchProps} hero /></div>
             <div className={s.homeChips}>
               <button type="button" onClick={() => switchView("map")}><Map size={18} aria-hidden="true" /> Explore the map</button>
             </div>
-            {predictionDate && <p className={s.homeDate}>Forecast for <time dateTime={predictionDate}>{formatMonthDayYear(predictionDate)}</time></p>}
           </div>
           <div className={s.homeBody}>
             <div className={s.homeNearby}>
-              <NearbyBeaches beaches={beaches} location={beachOrigin} counties={countyOf} onSelect={openBeach} />
+              <NearbyBeaches beaches={beaches} location={beachOrigin} counties={countyOf} onSelect={openBeach} forecastDate={predictionDate ?? undefined} />
             </div>
             <section className={s.homeRequest} aria-label="Request a beach">
               <div>
@@ -378,7 +375,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
           <section id="beach-map" className={`${s.mapPanel} ${mapExpanded ? s.mapExpanded : ""}`} aria-label="Beach map">
             <OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={openBeach} outlookPins={mapPins} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} onLocated={beachOrigin.setDevice} cooperativeGestures={!mapExpanded} trackpadPinchZoom userLocation={userLocation} focus={searchedCity?.focus ?? beachFocus} />
             {/* Phones only: the search floats on the top of the map (beside the
-                map's locate button) and the nearest beach sits on its bottom. */}
+                map's locate button). */}
             {/* Under the map's Center on me button, in the same style. Fills the
                 screen; Esc or the same button brings it back. Expanded, there is
                 no page left to scroll, so one finger moves the map again
@@ -388,9 +385,6 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
             </button>
             <div className={s.mapSearch}>
               <BeachSearch {...searchProps} />
-            </div>
-            <div className={s.mapNearest}>
-              <NearestBeachCard beaches={beaches} origin={cityOrigin ?? beachOrigin.origin} yesterday={yesterdayByCode} onSelect={openBeach} />
             </div>
           </section>
         </div>

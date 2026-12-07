@@ -7,6 +7,7 @@ import { formatMonthDayYear, RISK_TIERS, STATUS_BAND, TIER_LABEL, type BeachData
 import { buildWindowCells } from "@/lib/window";
 import { haversineScore } from "@/lib/geo";
 import SpillNotice from "./SpillNotice";
+import { riskExplanation } from "./riskTone";
 import { beachProperties, type LockedFeature } from "@/lib/analytics";
 import WhyPrediction from "../WhyPrediction";
 import ForecastAccuracy from "../ForecastAccuracy";
@@ -115,7 +116,7 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
   // A spill closure has already raised this day's reading (lib/spills.ts), so
   // the line under it names the spill rather than predicted bacteria.
   const spillClosure = beach.spill?.tier === "closure" && day.drivers?.[0]?.factor === "Sewage spill";
-  const explanation = spillClosure ? "A sewage spill has been reported at this beach. Stay out of the water until it reopens." : day.status === "Normal" ? "Bacteria levels are predicted to be below the swimming threshold." : day.status === "Slightly elevated" ? "Bacteria levels may be elevated, but are predicted to remain below the swimming threshold." : "Bacteria levels are predicted to exceed the swimming threshold.";
+  const explanation = riskExplanation(day.status, spillClosure);
   const nearby = Number.isFinite(beach.latitude) && Number.isFinite(beach.longitude)
     ? beaches.filter((candidate) => candidate.code !== beach.code && Number.isFinite(candidate.latitude) && Number.isFinite(candidate.longitude))
       .sort((a, b) => distanceScore(beach, a) - distanceScore(beach, b) || a.code.localeCompare(b.code)).slice(0, 3)
