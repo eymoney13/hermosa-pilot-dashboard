@@ -1,0 +1,99 @@
+/* How Neptune Works: full-width colour bands. The editorial shell's <main>
+   is a 1040px column; this page opts out of it so each band runs edge to
+   edge, and keeps its own 1200px content column inside. */
+:global(main):has(> .page), :global(main):has(> * > .page) { max-width: none; padding: 0; }
+
+.page { --orange: #F28232; --teal: #38B0C9; --ink: #0E0E0E; --paper: #F7F7F5; color: var(--ink); background: #fff; }
+.page :where(h1, h2, h3, p, ul, ol, figure) { margin: 0; }
+.page :where(ul, ol) { padding: 0; list-style: none; }
+
+.band { padding: 104px 0; }
+.orange { background: var(--orange); }
+.teal { background: var(--teal); }
+.white { background: #fff; }
+.inner { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+.narrow { max-width: 900px; }
+
+.page h1 { font-size: clamp(44px, 6vw, 84px); line-height: .98; font-weight: 900; text-transform: uppercase; letter-spacing: -.01em; }
+.page h2 { font-size: clamp(34px, 4.4vw, 60px); line-height: 1.02; font-weight: 900; text-transform: uppercase; max-width: 900px; }
+.lead { margin-top: 24px; font-size: 20px; line-height: 1.55; font-weight: 600; max-width: 780px; }
+.body { margin-top: 20px; font-size: 20px; line-height: 1.6; font-weight: 500; }
+.body strong { font-weight: 800; }
+
+/* Hero */
+.heroRow { display: flex; flex-wrap: wrap; align-items: center; gap: 56px; }
+.heroText { flex: 999 1 520px; min-width: 0; }
+.heroText .lead { font-size: 22px; max-width: 600px; margin-top: 28px; }
+.example { flex: 1 1 340px; max-width: 420px; display: flex; flex-direction: column; gap: 12px; }
+.example img { display: block; width: 100%; height: auto; }
+.example figcaption { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+
+/* Lab testing vs Neptune */
+.flows { margin-top: 56px; display: flex; flex-direction: column; gap: 20px; }
+.flow { border-radius: 24px; padding: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.flowLab { background: #fff; }
+.flowLab .flowStep { background: var(--paper); }
+.flowNeptune { background: var(--orange); }
+.flowNeptune .flowStep { background: #fff; }
+.flowName { flex: 0 0 200px; font-size: 15px; font-weight: 900; text-transform: uppercase; }
+.flowStep { flex: 1 1 160px; border-radius: 14px; padding: 16px; font-weight: 700; font-size: 16px; line-height: 1.4; }
+.flowResult { border: 3px solid var(--ink); padding: 13px; font-weight: 800; }
+.arrow { flex: none; color: var(--ink); }
+
+/* The model */
+.splitRow { display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-start; }
+.splitText { flex: 999 1 480px; min-width: 0; }
+.watchCard { flex: 1 1 360px; background: var(--paper); border-radius: 28px; padding: 32px; box-sizing: border-box; }
+.watchCard h3 { font-size: 18px; font-weight: 800; }
+.watchList { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px; }
+.watchList li { background: var(--teal); padding: 12px 18px; border-radius: 999px; font-weight: 700; font-size: 16px; }
+.watchCard p { margin-top: 24px; font-size: 15px; line-height: 1.55; font-weight: 600; color: #3A3A3A; }
+.watchCard .watchMore { margin-top: 16px; font-size: 17px; font-weight: 800; color: var(--ink); }
+
+/* The index bands: widths follow the ranges (30, 20, 25, 26 points). */
+.bands { margin: 48px 0 8px; display: grid; grid-template-columns: 30fr 20fr 25fr 26fr; border: 3px solid var(--ink); border-radius: 22px; overflow: hidden; }
+.bands li { padding: 24px 20px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.bands li + li { border-left: 3px solid var(--ink); }
+.bands strong { font-size: 26px; font-weight: 900; text-transform: uppercase; overflow-wrap: anywhere; }
+.bands span { font-size: 16px; font-weight: 700; }
+
+.advisory { background: var(--orange); border-radius: 28px; padding: 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
+.advisory > div { flex: 1 1 480px; min-width: 0; }
+.advisory h3 { font-size: 28px; font-weight: 900; text-transform: uppercase; }
+.advisory p { margin-top: 10px; font-size: 18px; line-height: 1.55; font-weight: 500; }
+
+/* Questions */
+.faq { margin-top: 40px; display: flex; flex-direction: column; gap: 12px; }
+.faq details { background: #fff; border-radius: 20px; padding: 24px 28px; }
+.faq summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 20px; font-weight: 800; cursor: pointer; list-style: none; min-height: 44px; }
+.faq summary::-webkit-details-marker { display: none; }
+.plus { font-size: 28px; font-weight: 700; transition: transform .2s; flex: none; }
+.faq details[open] .plus { transform: rotate(45deg); }
+.faq details p { margin-top: 14px; font-size: 17px; line-height: 1.6; font-weight: 500; }
+.page :is(a, summary):focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+
+/* Phones: tighter bands; the flows stack with downward arrows. */
+@media (max-width: 700px) {
+  .band { padding: 64px 0; }
+  .inner { padding: 0 20px; }
+  .lead, .body { font-size: 17px; }
+  .heroText .lead { font-size: 18px; }
+  .heroRow, .splitRow { gap: 36px; }
+  .example { max-width: none; }
+  .flow { flex-direction: column; align-items: stretch; padding: 20px; gap: 10px; }
+  .flowName { flex: none; }
+  .flowStep { flex: none; }
+  .bands { grid-template-columns: 1fr 1fr; }
+  .bands li + li { border-left: 0; }
+  .bands li:nth-child(even) { border-left: 3px solid var(--ink); }
+  .bands li:nth-child(n + 3) { border-top: 3px solid var(--ink); }
+  .bands li { padding: 18px 14px; }
+  .bands strong { font-size: 17px; overflow-wrap: normal; }
+  .advisory { padding: 26px; }
+  .advisory h3 { font-size: 22px; }
+  .faq details { padding: 18px 20px; }
+  .faq summary { font-size: 17px; }
+  .watchCard { padding: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) { .plus { transition: none; } }
