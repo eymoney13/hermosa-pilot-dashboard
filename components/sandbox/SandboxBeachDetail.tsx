@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import posthog from "posthog-js";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Lock } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Lock, Maximize2 } from "lucide-react";
 import { formatMonthDayYear, RISK_TIERS, STATUS_BAND, TIER_LABEL, type BeachData, type Status } from "@/lib/data";
 import { buildWindowCells } from "@/lib/window";
 import { haversineScore } from "@/lib/geo";
@@ -10,6 +10,7 @@ import SpillNotice from "./SpillNotice";
 import { beachProperties, type LockedFeature } from "@/lib/analytics";
 import WhyPrediction from "../WhyPrediction";
 import ForecastAccuracy from "../ForecastAccuracy";
+import BeachLocationMap from "../BeachLocationMapClient";
 import s from "./SandboxDashboard.module.css";
 import NeptuneMark from "./NeptuneMark";
 
@@ -49,10 +50,12 @@ function scalePosition(probability: number) {
   return (i + Math.min(1, (pct - low) / (high - low))) * 25;
 }
 
-export default function SandboxBeachDetail({ beach, beaches, onSelect, onProMoment, advisory, alertSignup, reliability, environmental }: {
+export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap, onProMoment, advisory, alertSignup, reliability, environmental }: {
   beach: BeachData;
   beaches: BeachData[];
   onSelect: (code: string) => void;
+  /** Open the full map centred on this beach. */
+  onOpenMap?: () => void;
   // A locked forecast cell was tapped: the reader wanted tomorrow.
   onProMoment?: () => void;
   advisory: { label: string; href: string };
@@ -205,7 +208,15 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onProMome
         nearby beaches. */}
     <div className={s.detailRow}>
     <div className={s.slotAccuracy}><ForecastAccuracy accuracy={beach.accuracy} hidePercent={false} showOverallPercent /></div>
-    {nearby.length > 0 && <section className={`${s.nearbySection} ${s.slotNearby}`}><h3>Nearby beaches</h3><ul className={s.beaches}>{nearby.map((neighbor) => <li key={neighbor.code}><button onClick={() => onSelect(neighbor.code)}><span className={s.neighborInfo}><span className={s.beachName}>{neighbor.name}</span><span className={s.neighborMeta}>{(3958.8 * 2 * Math.asin(Math.sqrt(Math.min(1, distanceScore(beach, neighbor))))).toFixed(1)} mi away · {neighbor.probability < beach.probability ? "Lower" : neighbor.probability > beach.probability ? "Higher" : "Same"} predicted risk</span></span><span className={`${s.band} ${s.listReading} ${bandClass(neighbor.status)}`}><span>{STATUS_BAND[neighbor.status].short} risk</span></span><ArrowRight size={16} aria-hidden="true" /></button></li>)}</ul></section>}
+    {/* Where the beach is, then the beaches around it. */}
+    {(Number.isFinite(beach.latitude) && Number.isFinite(beach.longitude)) && <section className={`${s.nearbySection} ${s.slotNearby}`} aria-labelledby="beach-location-heading">
+      <h3 id="beach-location-heading">{nearby.length > 0 ? "Nearby beaches" : "Location"}</h3>
+      <div className={s.locationMap}>
+        <BeachLocationMap beach={beach} neighbors={nearby} onSelect={onSelect} />
+        {onOpenMap && <button type="button" className={s.locationMapOpen} onClick={onOpenMap}><Maximize2 size={14} aria-hidden="true" /> Open in map</button>}
+      </div>
+      {nearby.length > 0 && <ul className={s.beaches}>{nearby.map((neighbor) => <li key={neighbor.code}><button onClick={() => onSelect(neighbor.code)}><span className={s.neighborInfo}><span className={s.beachName}>{neighbor.name}</span><span className={s.neighborMeta}>{(3958.8 * 2 * Math.asin(Math.sqrt(Math.min(1, distanceScore(beach, neighbor))))).toFixed(1)} mi away · {neighbor.probability < beach.probability ? "Lower" : neighbor.probability > beach.probability ? "Higher" : "Same"} predicted risk</span></span><span className={`${s.band} ${s.listReading} ${bandClass(neighbor.status)}`}><span>{STATUS_BAND[neighbor.status].short} risk</span></span><ArrowRight size={16} aria-hidden="true" /></button></li>)}</ul>}
+    </section>}
     </div>
   </div>;
 }

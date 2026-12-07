@@ -116,3 +116,16 @@ export function matchCities(query: string, limit = 4): CoastalCity[] {
     .slice(0, limit)
     .map((x) => x.city);
 }
+
+/**
+ * Whether a beach's name puts it in this city: "Hermosa Beach - 26th St" is in
+ * Hermosa Beach. Beaches carry no city field, and their names nearly always
+ * lead with the town. Aliases under four letters ("LA", "OB") are skipped,
+ * since they turn up inside unrelated words.
+ */
+export function isBeachInCity(beachName: string, city: CoastalCity) {
+  const name = beachName.toLowerCase();
+  return [city.name, ...(city.aliases ?? [])]
+    .filter((n) => n.length >= 4)
+    .some((n) => new RegExp(`\\b${n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(name));
+}

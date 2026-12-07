@@ -799,3 +799,20 @@
   .homeBody { padding: 40px 16px 0; }
   .homeNearby h2, .homeRequest h2 { font-size: 20px; }
 }
+
+/* Every heading on the board (home, map sidebar, beach pages, Pro offer,
+   FAQ) is set in Montserrat, like the editorial pages. */
+.root :is(h1, h2, h3, h4) { font-family: var(--font-montserrat), sans-serif; }
+
+/* Beach page: "View on map" at the end of the county line, and the small
+   location map at the top of the nearby-beaches section. */
+.viewOnMap { display: inline-flex; align-items: center; gap: 4px; padding: 0; color: #2c8487; font: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: rgba(44,132,135,.35); text-underline-offset: 3px; vertical-align: baseline; }
+.viewOnMap:hover { text-decoration-color: currentColor; }
+.viewOnMap svg { flex-shrink: 0; transform: translateY(1px); }
+.locationMap { position: relative; isolation: isolate; height: 220px; margin: 12px 0 14px; border: 1px solid #dce5e2; border-radius: 12px; overflow: hidden; background: #eef2f1; }
+.locationMap :global(.leaflet-container) { background: #eef2f1; cursor: default; }
+.locationMapOpen { position: absolute; z-index: 1000; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 1px solid #e5e7eb; border-radius: 999px; background: #fff; color: #173a3c; font-size: 13px; font-weight: 650; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.locationMapOpen:hover { background: #f6f8f7; }
+.locationMapOpen:focus-visible, .viewOnMap:focus-visible { outline: 3px solid #2c8487; outline-offset: 2px; }
+@media (max-width: 600px) { .locationMap { height: 190px; } }
+.locationMap :global(.leaflet-control-attribution) { font-size: 9px; line-height: 1.3; }
