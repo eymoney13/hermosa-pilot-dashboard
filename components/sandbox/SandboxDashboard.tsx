@@ -7,7 +7,7 @@ import Link from "next/link";
 import ProLapsedNotice from "./ProLapsedNotice";
 import type { AccountState } from "@/lib/subscription";
 import { UserButton } from "@clerk/nextjs";
-import { ArrowLeft, ArrowRight, ChevronRight, List, Map, MapPin, Maximize2, Minimize2, Waves } from "lucide-react";
+import { ArrowRight, ChevronRight, List, Map, MapPin, Maximize2, Minimize2, Waves } from "lucide-react";
 import { formatMonthDayYear, orderForList, STATUS_BAND, type BeachData } from "@/lib/data";
 import type { NewsItem } from "@/lib/news";
 import { beachProperties, type CtaLocation } from "@/lib/analytics";
@@ -31,7 +31,7 @@ import s from "./SandboxDashboard.module.css";
 import { Montserrat } from "next/font/google";
 import type { OutlookNetwork, BeachSite, OutlookStation, SiteStation } from "@/lib/outlooks/types";
 import type { MapFocus, OutlookPin } from "../OverviewMap";
-import { DEFAULT_CITY_ZOOM, type CoastalCity } from "@/lib/coastalCities";
+import { COASTAL_CITIES, DEFAULT_CITY_ZOOM, type CoastalCity } from "@/lib/coastalCities";
 import OutlookDetail from "../outlooks/OutlookDetail";
 import o from "../outlooks/Outlooks.module.css";
 import { groupByCounty, outlookListSites, registryCounties } from "@/lib/outlooks/board";
@@ -41,6 +41,15 @@ const montserrat = Montserrat({ subsets: ["latin"], weight: ["600", "700", "800"
 
 type Layer = "all" | "forecasts" | "outlooks";
 const NO_BEACHES: BeachData[] = [];
+
+/** What is on screen, kept in each browser history entry; see the popstate handler. */
+type NavState = {
+  view: "home" | "list" | "map" | "news";
+  selected: string | null;
+  outlook: { siteId: string; code: string } | null;
+  city: string | null;
+  beachFocus: MapFocus | null;
+};
 const NO_PINS: OutlookPin[] = [];
 const NO_TICKER: TickerItem[] = [];
 
@@ -82,6 +91,8 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   const [searchedCity, setSearchedCity] = useState<{ city: CoastalCity; focus: MapFocus } | null>(null);
   // "View on map" from a beach page: the map opens on that beach.
   const [beachFocus, setBeachFocus] = useState<MapFocus | null>(null);
+  // Expand map: the map panel fills the screen until the reader closes it.
+  const [mapExpanded, setMapExpanded] = useState(false);
   const [selected, setSelected] = useState<string | null>(() => openForecast && entitled ? orderForList(beaches, listTopStations)[0]?.code ?? null : null);
   // Outlooks (flag-gated). An outlook page is keyed by beach site and station.
   const [selectedOutlook, setSelectedOutlook] = useState<{ siteId: string; code: string } | null>(null);
@@ -176,7 +187,6 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
     if (pin) openOutlook(pin.siteId, pin.id);
   };
   const currentPlace = navPlaces.find((p) => p.code === (active?.code ?? activeOutlookStation?.station.code));
-  const closeDetail = () => { setSelected(null); setSelectedOutlook(null); setProMoment(null); focusHeading(); };
   const mapBeaches = outlooks && layer === "outlooks" ? NO_BEACHES : beaches;
   const mapPins = outlooks && layer !== "forecasts" ? outlookIndex.pins : NO_PINS;
   const showForecastRows = !outlooks || layer !== "outlooks";
@@ -220,14 +230,43 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
     setMapExpanded(false);
     requestAnimationFrame(() => window.scrollTo({ top: 0 }));
   };
-  const backTo = view === "map" ? "map" : view === "home" ? "search" : "beaches";
+  // The browser's back and forward buttons step between screens (home, map,
+  // a beach) instead of leaving the site: each screen change adds a history
+  // entry carrying what is on screen, and going back puts that back. The URL
+  // does not change.
+  const nav: NavState = { view, selected, outlook: selectedOutlook, city: searchedCity?.city.name ?? null, beachFocus };
+  const navKey = JSON.stringify(nav);
+  const lastNavKey = useRef<string | null>(null);
+  useEffect(() => {
+    const entry = JSON.parse(navKey) as NavState;
+    if (lastNavKey.current === null) window.history.replaceState({ ...window.history.state, neptuneNav: entry }, "");
+    else if (lastNavKey.current !== navKey) window.history.pushState({ ...window.history.state, neptuneNav: entry }, "");
+    lastNavKey.current = navKey;
+  }, [navKey]);
+  useEffect(() => {
+    const restore = (event: PopStateEvent) => {
+      const entry = (event.state as { neptuneNav?: NavState } | null)?.neptuneNav;
+      if (!entry) return;
+      // Mark it as already in history, so the effect above does not push it again.
+      lastNavKey.current = JSON.stringify(entry);
+      const city = entry.city ? COASTAL_CITIES.find((c) => c.name === entry.city) : undefined;
+      setView(entry.view);
+      setSelected(entry.selected);
+      setSelectedOutlook(entry.outlook);
+      setSearchedCity(city ? { city, focus: { latitude: city.latitude, longitude: city.longitude, zoom: city.zoom ?? DEFAULT_CITY_ZOOM } } : null);
+      setBeachFocus(entry.beachFocus);
+      setProMoment(null);
+      setMapExpanded(false);
+      requestAnimationFrame(() => window.scrollTo({ top: 0 }));
+    };
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
 
   const alertSignupRef = useRef<CaliforniaAlertSignupHandle>(null);
   // Where "near you" is measured from: shared by the nearby list and the
   // phone map's nearest-beach card.
   const beachOrigin = useBeachOrigin(fallbackCenter);
-  // Expand map: the map panel fills the screen until the reader closes it.
-  const [mapExpanded, setMapExpanded] = useState(false);
   useEffect(() => {
     if (!mapExpanded) return;
     const close = (event: KeyboardEvent) => { if (event.key === "Escape") setMapExpanded(false); };
@@ -319,7 +358,6 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
             {/* Three separate blocks so a phone can put the map between the
                 title and the list (see the max-width: 900px rules). */}
             <div className={`${s.card} ${s.cardPlain} ${s.sidebarIntro}`}>
-              <button type="button" className={s.homeBack} onClick={() => switchView("home")}><ArrowLeft size={15} aria-hidden="true" /> New search</button>
               {searchedCity ? <>
                 <h1 ref={heading} tabIndex={-1} className={s.cardTitle}>{searchedCity.city.name}</h1>
                 <p className={s.cardLead}>Today’s bacteria forecast for the beaches around {searchedCity.city.name}, {searchedCity.city.county}.</p>
@@ -406,7 +444,6 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
         {activeOutlookSite && activeOutlookStation ? (
           <>
             <div className={s.beachNav}>
-              <button onClick={closeDetail}><ArrowLeft size={17} /> <span className={s.backFull}>Back to {backTo}</span><span className={s.backShort}>{backTo[0].toUpperCase() + backTo.slice(1)}</span></button>
               {/* North and South share this bar at every width. */}
               {currentPlace && <div className={s.navNeighbors}><BeachNeighborNav beach={currentPlace} beaches={navPlaces} onSelect={openPlace} /></div>}
             </div>
@@ -421,7 +458,6 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
         ) : active ? (
           <>
             <div className={s.beachNav}>
-              <button onClick={() => { setSelected(null); setProMoment(null); focusHeading(); }}><ArrowLeft size={17} /> <span className={s.backFull}>Back to {backTo}</span><span className={s.backShort}>{backTo[0].toUpperCase() + backTo.slice(1)}</span></button>
               <div className={s.navNeighbors}><BeachNeighborNav beach={currentPlace ?? active} beaches={navPlaces} onSelect={openPlace} /></div>
               <label><span className={s.srOnly}>Choose a beach</span><select value={active.code} onChange={(event) => openBeach(event.target.value)}>{ordered.map((beach) => <option key={beach.code} value={beach.code}>{beach.name}</option>)}</select></label>
             </div>
