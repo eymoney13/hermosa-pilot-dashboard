@@ -17,3 +17,18 @@
 .moderate { --fill: #D5C82E; --on-fill: #3f3a05; }
 .high { --fill: #cc3333; --on-fill: #fff; }
 @media (prefers-reduced-motion: reduce) { .root input { transition: none; } }
+
+/* City results: a pin before the name, and a quiet "Map" tag where a beach shows its risk. */
+.cityIcon { flex-shrink: 0; color: #2c8487; }
+.option .cityIcon + .text { margin-right: auto; }
+.cityTag { flex-shrink: 0; font-size: 11px; font-weight: 600; color: #2c8487; }
+
+/* The homepage hero search. */
+.hero { max-width: 640px; }
+.hero .icon { left: 22px; color: #2c8487; }
+.hero input { height: 60px; padding: 0 22px 0 54px; border-radius: 999px; border-color: #d6dfdc; background: #fff; font-size: 17px; box-shadow: 0 10px 30px -12px rgba(23,58,60,.35); }
+.hero input:focus { border-color: #2c8487; box-shadow: 0 0 0 4px rgba(44,132,135,.18), 0 10px 30px -12px rgba(23,58,60,.35); }
+.hero .list { top: calc(100% + 8px); border-radius: 16px; max-height: 420px; text-align: left; }
+.hero .option { padding: 11px 12px; }
+.hero .name { font-size: 15px; }
+@media (max-width: 600px) { .hero input { height: 54px; font-size: 16px; } }

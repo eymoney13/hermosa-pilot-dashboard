@@ -18,7 +18,7 @@ export type CtaLocation = "california_bottom" | "header_get_pro" | "list_banner"
 export type LockedFeature = "three_day_forecast" | "water_quality_history" | "email_alerts";
 
 // Which view the card sat under when it was seen or clicked.
-export type PageContext = "beach_page" | "list" | "map" | "news";
+export type PageContext = "beach_page" | "home" | "list" | "map" | "news";
 
 export function beachProperties(beach: BeachData, region: string) {
   return {

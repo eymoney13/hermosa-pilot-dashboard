@@ -28,16 +28,28 @@ import BeachSearch from "./BeachSearch";
 import RiskTicker, { type TickerItem } from "./RiskTicker";
 import NeptuneMark from "./NeptuneMark";
 import s from "./SandboxDashboard.module.css";
+import { Montserrat } from "next/font/google";
 import type { OutlookNetwork, BeachSite, OutlookStation, SiteStation } from "@/lib/outlooks/types";
-import type { OutlookPin } from "../OverviewMap";
+import type { MapFocus, OutlookPin } from "../OverviewMap";
+import { DEFAULT_CITY_ZOOM, type CoastalCity } from "@/lib/coastalCities";
 import OutlookDetail from "../outlooks/OutlookDetail";
 import o from "../outlooks/Outlooks.module.css";
 import { groupByCounty, outlookListSites, registryCounties } from "@/lib/outlooks/board";
+
+// The homepage's type, shared with How Neptune Works and Why It Matters.
+const montserrat = Montserrat({ subsets: ["latin"], weight: ["600", "700", "800", "900"], variable: "--font-montserrat" });
 
 type Layer = "all" | "forecasts" | "outlooks";
 const NO_BEACHES: BeachData[] = [];
 const NO_PINS: OutlookPin[] = [];
 const NO_TICKER: TickerItem[] = [];
+
+// Stops the page scrolling under the full-screen map; returns the undo.
+function lockPageScroll() {
+  const overflow = document.body.style.overflow;
+  document.body.style.overflow = "hidden";
+  return () => { document.body.style.overflow = overflow; };
+}
 
 const ORANGE_COUNTY_STATIONS = ["OSB04", "0", "BNB05", "DSB4Z"];
 
@@ -64,7 +76,10 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   tickerItems?: TickerItem[];
 }) {
   const [alertsRevision, setAlertsRevision] = useState(0);
-  const [view, setView] = useState<"list" | "map" | "news">("map");
+  // "home" is the landing page: a search and the beaches near the reader. The
+  // map opens from a search, zoomed to the place searched.
+  const [view, setView] = useState<"home" | "list" | "map" | "news">("home");
+  const [searchedCity, setSearchedCity] = useState<{ city: CoastalCity; focus: MapFocus } | null>(null);
   const [selected, setSelected] = useState<string | null>(() => openForecast && entitled ? orderForList(beaches, listTopStations)[0]?.code ?? null : null);
   // Outlooks (flag-gated). An outlook page is keyed by beach site and station.
   const [selectedOutlook, setSelectedOutlook] = useState<{ siteId: string; code: string } | null>(null);
@@ -177,7 +192,20 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
     }
     return groups.map((g) => ({ ...g, count: g.beaches.length + g.outlookSites.length })).filter((g) => g.count > 0);
   })();
-  const switchView = (next: typeof view) => { setView(next); setSelected(null); setSelectedOutlook(null); setProMoment(null); posthog.capture("dashboard_view_selected", { board_location: "California", region: "southbay", view: next }); };
+  const switchView = (next: typeof view) => { setView(next); setSearchedCity(null); setSelected(null); setSelectedOutlook(null); setProMoment(null); posthog.capture("dashboard_view_selected", { board_location: "California", region: "southbay", view: next }); };
+  // A searched city opens the map on it. A new object each time, so searching
+  // the same city again re-centres a map the reader has since moved.
+  const openCity = (city: CoastalCity) => {
+    posthog.capture("city_searched", { board_location: "California", city: city.name, county: city.county, from_view: view });
+    setSearchedCity({ city, focus: { latitude: city.latitude, longitude: city.longitude, zoom: city.zoom ?? DEFAULT_CITY_ZOOM } });
+    setView("map");
+    setSelected(null);
+    setSelectedOutlook(null);
+    setProMoment(null);
+    setMapExpanded(false);
+    requestAnimationFrame(() => window.scrollTo({ top: 0 }));
+  };
+  const backTo = view === "map" ? "map" : view === "home" ? "search" : "beaches";
 
   const alertSignupRef = useRef<CaliforniaAlertSignupHandle>(null);
   // Where "near you" is measured from: shared by the nearby list and the
@@ -188,10 +216,9 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   useEffect(() => {
     if (!mapExpanded) return;
     const close = (event: KeyboardEvent) => { if (event.key === "Escape") setMapExpanded(false); };
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockPageScroll();
     document.addEventListener("keydown", close);
-    return () => { document.body.style.overflow = overflow; document.removeEventListener("keydown", close); };
+    return () => { unlock(); document.removeEventListener("keydown", close); };
   }, [mapExpanded]);
   // Only a location the reader shared gets the blue dot; the IP guess can be
   // miles off.
@@ -204,6 +231,10 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   // right. Only the map view before a beach is opened; the list, a beach page
   // and News keep the single-column layout.
   const splitLanding = view === "map" && !inDetail && beaches.length > 0;
+  const homeLanding = view === "home" && !inDetail && beaches.length > 0;
+  // On the map, distances are measured from the searched city when there is one.
+  const cityOrigin = useMemo(() => searchedCity ? { latitude: searchedCity.city.latitude, longitude: searchedCity.city.longitude, source: "default" as const } : null, [searchedCity]);
+  const searchProps = { beaches, counties: countyOf, outlookSites: outlookIndex.outlookSites, onSelectBeach: openBeach, onSelectOutlook: (siteId: string) => openOutlook(siteId), onSelectCity: openCity };
   const viewToggle = (
     <nav className={s.mapViewToggle} aria-label="Dashboard views">
       <button aria-current={view === "map" ? "page" : undefined} onClick={() => switchView("map")}><Map size={14} /> Map</button>
@@ -224,12 +255,13 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
     <main className={s.root}>
       <TrustWelcome />
 
-      <header className={`${s.header} ${splitLanding ? s.headerWide : ""} ${inDetail ? s.headerFull : ""}`}>
+      <header className={`${s.header} ${splitLanding || homeLanding ? s.headerWide : ""} ${inDetail ? s.headerFull : ""}`}>
         {/* The homepage header carries the short name; the sub-pages keep the
             Project Neptune wordmark. */}
         <a href="https://projectneptune.co" aria-label="Neptune home" className={s.brand}><NeptuneMark className={s.brandMark} /><span>NEPTUNE</span></a>
+        {/* The homepage has its own, bigger search; a second one here would compete. */}
         <div className={s.headerSearch}>
-          <BeachSearch beaches={beaches} counties={countyOf} outlookSites={outlookIndex.outlookSites} onSelectBeach={openBeach} onSelectOutlook={(siteId) => openOutlook(siteId)} />
+          {!homeLanding && <BeachSearch {...searchProps} />}
         </div>
         <div className={s.account}>{!entitled && <a className={s.headerPro} href="#sandbox-pro" onClick={() => {
           setProMoment("header_get_pro");
@@ -241,18 +273,49 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
           });
         }}>Get Pro</a>}{signedIn && <UserButton />}<SandboxMenu account={account} /></div>
       </header>
-      {splitLanding && <RiskTicker items={tickerItems} onSelect={openBeach} />}
+      {(splitLanding || homeLanding) && <RiskTicker items={tickerItems} onSelect={openBeach} />}
+      {homeLanding && (
+        <section className={`${s.home} ${montserrat.variable}`} aria-label="Find your beach">
+          <div className={s.homeHero}>
+            <h1 ref={heading} tabIndex={-1} className={s.homeTitle}>Check your beach’s water quality.</h1>
+            <p className={s.homeLead}>Daily bacteria forecasts for California beaches. Search a city to see the beaches around it.</p>
+            <div className={s.homeSearch}><BeachSearch {...searchProps} hero /></div>
+            <div className={s.homeChips}>
+              <button type="button" onClick={() => switchView("map")}><Map size={18} aria-hidden="true" /> Explore the map</button>
+            </div>
+            {predictionDate && <p className={s.homeDate}>Forecast for <time dateTime={predictionDate}>{formatMonthDayYear(predictionDate)}</time></p>}
+          </div>
+          <div className={s.homeBody}>
+            <div className={s.homeNearby}>
+              <NearbyBeaches beaches={beaches} location={beachOrigin} counties={countyOf} onSelect={openBeach} />
+            </div>
+            <section className={s.homeRequest} aria-label="Request a beach">
+              <div>
+                <h2>Don’t see your beach?</h2>
+                <p>Tell us where you swim, surf or take the kids, and help decide where we forecast next.</p>
+              </div>
+              <Link href="/california/request-beach">Request your beach <ArrowRight size={18} aria-hidden="true" /></Link>
+            </section>
+          </div>
+        </section>
+      )}
       {splitLanding && (
         <div className={s.split}>
           <aside className={s.sidebar}>
             {/* Three separate blocks so a phone can put the map between the
                 title and the list (see the max-width: 900px rules). */}
             <div className={`${s.card} ${s.cardPlain} ${s.sidebarIntro}`}>
-              <h1 ref={heading} tabIndex={-1} className={s.cardTitle}>How’s the water quality?</h1>
-              <p className={s.cardLead}>Neptune is the Air Quality Index of the ocean. Daily bacteria forecasts for your beach.</p>
+              <button type="button" className={s.homeBack} onClick={() => switchView("home")}><ArrowLeft size={15} aria-hidden="true" /> New search</button>
+              {searchedCity ? <>
+                <h1 ref={heading} tabIndex={-1} className={s.cardTitle}>{searchedCity.city.name}</h1>
+                <p className={s.cardLead}>Today’s bacteria forecast for the beaches around {searchedCity.city.name}, {searchedCity.city.county}.</p>
+              </> : <>
+                <h1 ref={heading} tabIndex={-1} className={s.cardTitle}>How’s the water quality?</h1>
+                <p className={s.cardLead}>Neptune is the Air Quality Index of the ocean. Daily bacteria forecasts for your beach.</p>
+              </>}
             </div>
             <div className={s.sidebarNearby}>
-              <NearbyBeaches beaches={beaches} location={beachOrigin} counties={countyOf} onSelect={openBeach} />
+              <NearbyBeaches beaches={beaches} location={beachOrigin} counties={countyOf} onSelect={openBeach} place={searchedCity && { name: searchedCity.city.name, latitude: searchedCity.city.latitude, longitude: searchedCity.city.longitude }} />
             </div>
             <section className={s.requestPlain} aria-label="Get more from Neptune">
               <h2 className={s.cardSubtitle}>Don’t see your beach?</h2>
@@ -261,7 +324,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
             </section>
           </aside>
           <section id="beach-map" className={`${s.mapPanel} ${mapExpanded ? s.mapExpanded : ""}`} aria-label="Beach map">
-            <OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={openBeach} outlookPins={mapPins} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} onLocated={beachOrigin.setDevice} cooperativeGestures={!mapExpanded} trackpadPinchZoom userLocation={userLocation} />
+            <OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={openBeach} outlookPins={mapPins} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} onLocated={beachOrigin.setDevice} cooperativeGestures={!mapExpanded} trackpadPinchZoom userLocation={userLocation} focus={searchedCity?.focus ?? null} />
             {/* Phones only: the search floats on the top of the map (beside the
                 map's locate button) and the nearest beach sits on its bottom. */}
             {/* Under the map's Center on me button, in the same style. Fills the
@@ -272,17 +335,17 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
               {mapExpanded ? <Minimize2 size={20} aria-hidden="true" /> : <Maximize2 size={20} aria-hidden="true" />}
             </button>
             <div className={s.mapSearch}>
-              <BeachSearch beaches={beaches} counties={countyOf} outlookSites={outlookIndex.outlookSites} onSelectBeach={openBeach} onSelectOutlook={(siteId) => openOutlook(siteId)} />
+              <BeachSearch {...searchProps} />
             </div>
             <div className={s.mapNearest}>
-              <NearestBeachCard beaches={beaches} origin={beachOrigin.origin} yesterday={yesterdayByCode} onSelect={openBeach} />
+              <NearestBeachCard beaches={beaches} origin={cityOrigin ?? beachOrigin.origin} yesterday={yesterdayByCode} onSelect={openBeach} />
             </div>
           </section>
         </div>
       )}
       {/* On the landing view the Pro comparison follows straight on from the
           map, at the same width, as part of the page rather than a new section. */}
-      {splitLanding && !entitled && (
+      {(splitLanding || homeLanding) && !entitled && (
         <div className={s.splitFollow}>
           <SandboxProOffer compact promoReady={promoReady} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} ctaLocation={proMoment ?? "california_bottom"} pageContext={view} />
         </div>
@@ -290,7 +353,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
       <div className={`${s.content} ${inDetail ? s.contentWide : ""}`}>
         {accountState?.kind === "lapsed" && accountState.endedAt && <ProLapsedNotice endedAt={accountState.endedAt} promo={accountState.promo} onInterest={() => setProMoment("lapsed_notice")} properties={{ page_context: active ? "beach_page" : view, ...(active ? beachProperties(active, "southbay") : {}) }} />}
         {/* Not on a beach page: there the beach itself is the heading. */}
-        {splitLanding || inDetail ? null : (view === "map" || view === "list") ? (
+        {splitLanding || homeLanding || inDetail ? null : (view === "map" || view === "list") ? (
           <section className={s.mapIntroduction} aria-label="Beach water quality forecast">
             <h1>Beach water quality.<br /><span>Predicted like the weather.</span></h1>
             <p className={s.mapDescription}>Find your beach. Read the risk. Make your next beach day more informed.</p>
@@ -329,7 +392,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
         {activeOutlookSite && activeOutlookStation ? (
           <>
             <div className={s.beachNav}>
-              <button onClick={closeDetail}><ArrowLeft size={17} /> <span className={s.backFull}>Back to {view === "map" ? "map" : "beaches"}</span><span className={s.backShort}>{view === "map" ? "Map" : "Beaches"}</span></button>
+              <button onClick={closeDetail}><ArrowLeft size={17} /> <span className={s.backFull}>Back to {backTo}</span><span className={s.backShort}>{backTo[0].toUpperCase() + backTo.slice(1)}</span></button>
               {/* North and South share this bar at every width. */}
               {currentPlace && <div className={s.navNeighbors}><BeachNeighborNav beach={currentPlace} beaches={navPlaces} onSelect={openPlace} /></div>}
             </div>
@@ -344,7 +407,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
         ) : active ? (
           <>
             <div className={s.beachNav}>
-              <button onClick={() => { setSelected(null); setProMoment(null); focusHeading(); }}><ArrowLeft size={17} /> <span className={s.backFull}>Back to {view === "map" ? "map" : "beaches"}</span><span className={s.backShort}>{view === "map" ? "Map" : "Beaches"}</span></button>
+              <button onClick={() => { setSelected(null); setProMoment(null); focusHeading(); }}><ArrowLeft size={17} /> <span className={s.backFull}>Back to {backTo}</span><span className={s.backShort}>{backTo[0].toUpperCase() + backTo.slice(1)}</span></button>
               <div className={s.navNeighbors}><BeachNeighborNav beach={currentPlace ?? active} beaches={navPlaces} onSelect={openPlace} /></div>
               <label><span className={s.srOnly}>Choose a beach</span><select value={active.code} onChange={(event) => openBeach(event.target.value)}>{ordered.map((beach) => <option key={beach.code} value={beach.code}>{beach.name}</option>)}</select></label>
             </div>
@@ -359,7 +422,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
           </>
         ) : beaches.length === 0 ? (
           <div className={s.empty}><h2>No readings published yet.</h2><p>The daily forecast will appear here when it is available.</p></div>
-        ) : splitLanding ? null : view === "news" ? <NewsTab items={news} /> : (
+        ) : splitLanding || homeLanding ? null : view === "news" ? <NewsTab items={news} /> : (
           <section className={s.overview}>
             {view !== "map" && <>
             <div className={s.sectionHeading}><h2 ref={heading} tabIndex={-1}>Today’s water quality</h2><span>{outlooks ? listGroups.reduce((total, group) => total + group.count, 0) : beaches.length} beaches</span></div>
@@ -372,8 +435,8 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
 
           </section>
         )}
-        {!inDetail && view !== "map" && alertSignup}
-        {!entitled && !activeOutlookStation && !splitLanding && <SandboxProOffer promoReady={promoReady} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} ctaLocation={proMoment ?? "california_bottom"} pageContext={active ? "beach_page" : view} beach={active} compact={inDetail} />}
+        {!inDetail && view !== "map" && view !== "home" && alertSignup}
+        {!entitled && !activeOutlookStation && !splitLanding && !homeLanding && <SandboxProOffer promoReady={promoReady} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} ctaLocation={proMoment ?? "california_bottom"} pageContext={active ? "beach_page" : view} beach={active} compact={inDetail} />}
         {!inDetail && view === "map" && !splitLanding && alertSignup && <div className={s.guideAlert}>{alertSignup}</div>}
         {/* List and map only. Inside a beach card the reader is looking at one
             beach, and a list of every beach they follow is a different job; on

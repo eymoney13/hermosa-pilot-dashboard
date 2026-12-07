@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import type { BeachData } from "@/lib/data";
-import type { MarkerStyle, OutlookPin } from "./OverviewMap";
+import type { MapFocus, MarkerStyle, OutlookPin } from "./OverviewMap";
 
 const OverviewMap = dynamic(() => import("./OverviewMap"), {
   ssr: false,
@@ -26,6 +26,7 @@ export default function OverviewMapClient({
   cooperativeGestures,
   trackpadPinchZoom,
   userLocation,
+  focus,
 }: {
   beaches: BeachData[];
   fallbackCenter: [number, number];
@@ -41,6 +42,7 @@ export default function OverviewMapClient({
   cooperativeGestures?: boolean;
   trackpadPinchZoom?: boolean;
   userLocation?: [number, number] | null;
+  focus?: MapFocus | null;
 }) {
   return (
     <div className="h-[460px] w-full sm:h-[560px]">
@@ -59,6 +61,7 @@ export default function OverviewMapClient({
         cooperativeGestures={cooperativeGestures}
         trackpadPinchZoom={trackpadPinchZoom}
         userLocation={userLocation}
+        focus={focus}
       />
     </div>
   );
