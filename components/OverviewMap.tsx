@@ -91,14 +91,16 @@ function dotIcon(beach: BeachData, binaryVerdict: boolean, markerStyle: MarkerSt
 
 /**
  * A Water Quality Outlook beach: environmental conditions only, never a risk.
- * Drawn as a small outlined blue ring so it reads as secondary to the coloured
- * forecast pills and can never be mistaken for a green/yellow/red reading.
+ * Drawn as a white dot with a purple ring so it reads as secondary to the
+ * coloured forecast pills and can never be mistaken for a green/yellow/red reading.
  */
 export interface OutlookPin {
   /** Station code: one pin per outlook monitoring station. */
   id: string;
   siteId: string;
   name: string;
+  /** The beach's name, for its map label ("Marina del Rey (Mothers' Beach)", not "MDRH-3"). */
+  siteName?: string;
   latitude: number;
   longitude: number;
 }
@@ -117,11 +119,13 @@ function outlookIcon(): L.DivIcon {
     // Preview builds, leaving these pins 0px tall. Inline styles travel with
     // the marker itself.
     html:
-      // A small solid blue dot, centred in a 16px box so it stays easy to tap.
+      // A white dot with a purple ring, centred in a 16px box so it stays
+      // easy to tap. White and purple stand out against both the map and
+      // the green/yellow/red forecast pins.
       '<div class="nb-outlook-dot" style="box-sizing:border-box;width:16px;height:16px;' +
       'display:flex;align-items:center;justify-content:center;cursor:pointer">' +
-      '<span style="display:block;width:10px;height:10px;border-radius:9999px;' +
-      'background:#2f6fb3;box-shadow:0 1px 2px rgba(0,0,0,0.3)"></span></div>',
+      '<span style="box-sizing:border-box;display:block;width:14px;height:14px;border-radius:9999px;' +
+      'background:#fff;border:3px solid #7b3fbf;box-shadow:0 1px 3px rgba(0,0,0,0.35)"></span></div>',
     className: "nb-overview-icon",
     iconSize: [w, h],
     iconAnchor: [w / 2, h / 2],
@@ -248,6 +252,13 @@ const CANDIDATE_DIRECTIONS: Array<[number, number]> = [
 // zooming in is what actually resolves a crowded stretch of coast.
 const CANDIDATE_RINGS = [1, 1.6, 2.2, 3];
 
+/**
+ * Anything that can carry a name label: a forecast beach, or an outlook pin.
+ * Outlook labels are `optional`: placed after every forecast label, and left
+ * off where they would only fit by overlapping something.
+ */
+export type LabelPoint = { code: string; name: string; latitude: number; longitude: number; optional?: boolean };
+
 export interface LabelPlacement {
   code: string;
   text: string;
@@ -277,7 +288,7 @@ export interface LabelPlacement {
  */
 function placeLabels(
   map: L.Map,
-  beaches: BeachData[],
+  beaches: LabelPoint[],
   // Half the marker's width and height. A scalar radius until the pins started
   // carrying words: a band pill is three times as wide as it is tall, and
   // treating it as a circle of one or the other either let labels sit on top of
@@ -319,9 +330,10 @@ function placeLabels(
       return d > 0 && d < 90 ? n + 1 : n;
     }, 0)
   );
+  // Forecast labels claim their spots first; outlook labels fill what is left.
   const order = points
     .map((_, i) => i)
-    .sort((a, b) => crowding[b] - crowding[a]);
+    .sort((a, b) => Number(!!points[a].beach.optional) - Number(!!points[b].beach.optional) || crowding[b] - crowding[a]);
 
   // Dots are obstacles too — a label across another beach's marker hides it.
   const dotRects: Rect[] = points
@@ -348,6 +360,7 @@ function placeLabels(
     const text = beach.name;
 
     if (!visible[i]) {
+      if (beach.optional) continue;
       // Off-screen: park it beside the dot and move on. No collision
       // bookkeeping, so it cannot displace anything that is actually in view.
       const w = textWidth(text, m) + m.padX * 2 + LABEL_BORDER;
@@ -409,6 +422,7 @@ function placeLabels(
       }
     }
 
+    if (!best && beach.optional) continue;
     if (!best) {
       // Nothing cleared. Fall back to the first ring beside the dot and accept
       // the overlap — a label you can half-read beats one that isn't there —
@@ -448,7 +462,7 @@ function BeachLabels({
   labelMinZoom,
   onSelect,
 }: {
-  beaches: BeachData[];
+  beaches: LabelPoint[];
   dotHalf: { x: number; y: number };
   labelMinZoom: number;
   onSelect: (code: string) => void;
@@ -519,6 +533,7 @@ function BeachLabels({
           className: "nb-map-label-icon",
           html:
             `${tether}<span class="nb-map-label" style="font-size:${p.m.fontSize}px;` +
+            (beach.optional ? "color:#5b2f99;" : "") +
             `padding:${p.m.padY}px ${p.m.padX}px;line-height:${p.m.lineHeight}px">` +
             `${escapeHtml(p.text)}</span>`,
           iconSize: [p.w, h],
@@ -904,6 +919,27 @@ export default function OverviewMap({
     return [avgLat, avgLon];
   }, [points, fallbackCenter]);
   const outlookDot = useMemo(() => outlookIcon(), []);
+  // Outlook pins get name labels too, one per beach (a site's first station),
+  // placed after the forecast labels so they never push one aside.
+  const labelPoints = useMemo<LabelPoint[]>(() => {
+    // One label per beach, hung off its middle station: Long Beach's dozen
+    // stations stretch for miles, and a label at one end reads as naming
+    // that end only.
+    const bySite = new Map<string, OutlookPin[]>();
+    for (const p of outlookPins) bySite.set(p.siteId, [...(bySite.get(p.siteId) ?? []), p]);
+    const outlookLabels: LabelPoint[] = [...bySite.values()].map((pins) => {
+      const sorted = [...pins].sort((a, b) => a.longitude - b.longitude);
+      const p = sorted[Math.floor((sorted.length - 1) / 2)];
+      return { code: `o:${p.id}`, name: p.siteName ?? p.name, latitude: p.latitude, longitude: p.longitude, optional: true };
+    });
+    return [...beaches, ...outlookLabels];
+  }, [beaches, outlookPins]);
+  const outlookById = useMemo(() => new Map(outlookPins.map((p) => [p.id, p])), [outlookPins]);
+  const selectLabel = useCallback((code: string) => {
+    if (!code.startsWith("o:")) return onSelect(code);
+    const pin = outlookById.get(code.slice(2));
+    if (pin) onSelectOutlook?.(pin.siteId, pin.id);
+  }, [onSelect, onSelectOutlook, outlookById]);
   // The map is client-only (ssr: false), so storage can be read up front.
   const [hintOpen, setHintOpen] = useState(() => tapHint && !readHintSeen());
   const dismissHint = (method: "close" | "beach_tap") => {
@@ -963,7 +999,7 @@ export default function OverviewMap({
           they stack above them. */}
       <BeachLabels
         labelMinZoom={labelMinZoom}
-        beaches={beaches}
+        beaches={labelPoints}
         dotHalf={
           binaryVerdict
             ? { x: PLAIN_DOT[0] / 2, y: PLAIN_DOT[1] / 2 }
@@ -971,7 +1007,7 @@ export default function OverviewMap({
             ? { x: RING_DOT[0] / 2, y: RING_DOT[1] / 2 }
             : { x: BAND_DOT[0] / 2, y: BAND_DOT[1] / 2 }
         }
-        onSelect={onSelect}
+        onSelect={selectLabel}
       />
     </MapContainer>
   );

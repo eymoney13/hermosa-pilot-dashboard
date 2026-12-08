@@ -112,7 +112,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
     const outlookSites = outlookListSites(outlooks, new globalThis.Set(beaches.map((b) => b.code)));
     const pins: OutlookPin[] = (outlooks?.sites ?? []).flatMap((site) => site.stations
       .filter((st) => st.kind === "outlook" && Number.isFinite(st.station.latitude) && Number.isFinite(st.station.longitude))
-      .map((st) => ({ id: st.station.code, siteId: site.id, name: st.station.name, latitude: st.station.latitude, longitude: st.station.longitude })));
+      .map((st) => ({ id: st.station.code, siteId: site.id, name: st.station.name, siteName: site.name, latitude: st.station.latitude, longitude: st.station.longitude })));
     return { byCode, sites, outlookSites, pins, counties: registryCounties(outlooks) };
   }, [outlooks, beaches]);
   const activeOutlookSite = selectedOutlook ? outlookIndex.sites.get(selectedOutlook.siteId) : undefined;
@@ -365,7 +365,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
               </>}
             </div>
             <div className={s.sidebarNearby}>
-              <NearbyBeaches beaches={beaches} location={beachOrigin} counties={countyOf} onSelect={openBeach} place={searchedCity?.city ?? null} featureFirst />
+              <NearbyBeaches beaches={beaches} location={beachOrigin} counties={countyOf} onSelect={openBeach} place={searchedCity?.city ?? null} featureFirst outlookSites={outlookIndex.outlookSites} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} />
             </div>
             <section className={s.requestPlain} aria-label="Get more from Neptune">
               <h2 className={s.cardSubtitle}>Don’t see your beach?</h2>
