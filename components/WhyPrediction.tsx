@@ -101,42 +101,46 @@ function sampleLevel(mpn: number) {
   return SAMPLE_LEVELS[mpn >= 104 ? 2 : mpn > 35 ? 1 : 0];
 }
 
-function LatestSample({ date, mpn }: { date: string | null; mpn: number }) {
-  const level = sampleLevel(mpn);
+function LatestSample({ rows }: { rows: { date: string | null; mpn: number }[] }) {
   return (
     <div>
       <h3 className="text-[17px] font-bold text-gray-900">Latest Sample</h3>
+      <table className="mt-2 w-full border-collapse text-[13px]">
+        <thead>
+          <tr>
+            <th scope="col" className="border-b-2 border-[#d9dee3] pb-1.5 pr-2 text-left font-bold text-gray-900">Date</th>
+            <th scope="col" className="border-b-2 border-[#d9dee3] pb-1.5 pr-2 text-center font-bold text-gray-900">Enterococcus</th>
+            <th scope="col" className="border-b-2 border-[#d9dee3] pb-1.5 text-right font-bold text-gray-900">Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ date, mpn }, i) => {
+            const level = sampleLevel(mpn);
+            return (
+              <tr key={`${date}-${i}`}>
+                <td className="border-b border-[#e3e7eb] py-2 pr-2 text-left tabular-nums text-gray-700">{date ?? "—"}</td>
+                <td className="border-b border-[#e3e7eb] py-2 pr-2 text-center tabular-nums text-gray-700">
+                  {Math.round(mpn).toLocaleString("en-US")}
+                </td>
+                <td className={`border-b border-[#e3e7eb] py-2 text-right font-medium ${level.text}`}>
+                  {level.name} Bacteria
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
       <ul
-        className="mt-2.5 flex flex-wrap gap-x-[18px] gap-y-1.5 text-[13px] text-gray-500"
+        className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-gray-500"
         aria-label="Enterococcus levels"
       >
         {SAMPLE_LEVELS.map((l) => (
-          <li key={l.name} className="inline-flex items-center gap-1.5">
-            <i className={`inline-block h-2 w-2 rounded-full ${l.dot}`} aria-hidden="true" />
+          <li key={l.name} className="inline-flex items-center gap-1">
+            <i className={`inline-block h-1.5 w-1.5 rounded-full ${l.dot}`} aria-hidden="true" />
             <b className={`font-semibold ${l.text}`}>{l.name}</b> {l.range}
           </li>
         ))}
       </ul>
-      <table className="mt-3.5 w-full border-collapse text-[13px] sm:text-sm">
-        <thead>
-          <tr>
-            <th scope="col" className="border-b-2 border-[#d9dee3] pb-2.5 pr-2 text-left font-bold text-gray-900">Date</th>
-            <th scope="col" className="border-b-2 border-[#d9dee3] pb-2.5 pr-2 text-center font-bold text-gray-900">Enterococcus</th>
-            <th scope="col" className="border-b-2 border-[#d9dee3] pb-2.5 text-right font-bold text-gray-900">Result</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td className="border-b border-[#e3e7eb] py-3 pr-2 text-left tabular-nums text-gray-700">{date ?? "—"}</td>
-            <td className="border-b border-[#e3e7eb] py-3 pr-2 text-center tabular-nums text-gray-700">
-              {Math.round(mpn).toLocaleString("en-US")}
-            </td>
-            <td className={`border-b border-[#e3e7eb] py-3 text-right font-medium ${level.text}`}>
-              {level.name} Bacteria
-            </td>
-          </tr>
-        </tbody>
-      </table>
     </div>
   );
 }
@@ -367,7 +371,7 @@ export default function WhyPrediction({
             )}
 
             {labResult && (
-              <LatestSample date={sampleDate} mpn={Number(lastResult)} />
+              <LatestSample rows={[{ date: sampleDate, mpn: Number(lastResult) }]} />
             )}
 
             {showAccuracy && <ForecastAccuracy

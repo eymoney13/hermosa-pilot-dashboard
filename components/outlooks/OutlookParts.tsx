@@ -199,12 +199,7 @@ export function LabHistory({ labs }: { labs: LabResult[] }) {
   return (
     <section className={o.section} aria-label="Latest samples">
       <h3>Latest Samples</h3>
-      <ul className={o.labLegend} aria-label="Enterococcus levels">
-        <li><i className={o.dotLow} aria-hidden="true" /><b className={o.levelLow}>Low</b> 0–35</li>
-        <li><i className={o.dotModerate} aria-hidden="true" /><b className={o.levelModerate}>Moderate</b> 36–103</li>
-        <li><i className={o.dotHigh} aria-hidden="true" /><b className={o.levelHigh}>High</b> ≥104</li>
-      </ul>
-      {labs.length === 0 ? <p className={o.sub}>No laboratory results in the past two years.</p> : (
+      {labs.length === 0 ? <p className={o.sub}>No laboratory results in the past two years.</p> : (<>
         <table className={o.labs}>
           <thead><tr><th scope="col">Date</th><th scope="col">Enterococcus</th><th scope="col">Result</th></tr></thead>
           <tbody>
@@ -217,7 +212,12 @@ export function LabHistory({ labs }: { labs: LabResult[] }) {
             ))}
           </tbody>
         </table>
-      )}
+        <ul className={o.labLegend} aria-label="Enterococcus levels">
+          <li><i className={o.dotLow} aria-hidden="true" /><b className={o.levelLow}>Low</b> 0–35</li>
+          <li><i className={o.dotModerate} aria-hidden="true" /><b className={o.levelModerate}>Moderate</b> 36–103</li>
+          <li><i className={o.dotHigh} aria-hidden="true" /><b className={o.levelHigh}>High</b> ≥104</li>
+        </ul>
+      </>)}
     </section>
   );
 }
