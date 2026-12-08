@@ -65,15 +65,14 @@ function LockedBody() {
   );
 }
 
-// "May 7, 2026" style. lib/data's formatLongDate includes the weekday;
-// here we want a more compact form for the inline metadata line.
+// "10/26/2026", the way the Latest Sample table reads.
 function formatSampleDate(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   if (!y || !m || !d) return iso;
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
     timeZone: "UTC",
-    month: "long",
-    day: "numeric",
+    month: "2-digit",
+    day: "2-digit",
     year: "numeric",
   });
 }
@@ -89,16 +88,57 @@ function sampleDateFor(
   return formatSampleDate(subtractDays(predictionDate, daysSinceSample));
 }
 
-// How long ago that was, on its own so it can carry its own weight on screen.
-// A date alone does not tell a reader whether this reading still describes the
-// water: these beaches are sampled about weekly, so the difference between two
-// days old and three weeks old is the difference between a current measurement
-// and a historical one, and it was previously the faintest text in the section.
-function sampleAgeFor(daysSinceSample: number | null): string | null {
-  if (daysSinceSample == null) return null;
-  if (daysSinceSample === 0) return "Taken today";
-  if (daysSinceSample === 1) return "Taken 1 day ago";
-  return `Taken ${daysSinceSample} days ago`;
+// The latest lab sample, laid out like the outlook pages' Latest Samples
+// (components/outlooks/OutlookParts.tsx): a level key, then a Date /
+// Enterococcus / Result table, with the result in words.
+const SAMPLE_LEVELS = [
+  { name: "Low", range: "0–35", text: "text-[#2d8a4e]", dot: "bg-[#2d8a4e]" },
+  { name: "Moderate", range: "36–103", text: "text-[#8a6d0b]", dot: "bg-[#d5c82e]" },
+  { name: "High", range: "≥104", text: "text-[#e8502e]", dot: "bg-[#e8502e]" },
+] as const;
+
+function sampleLevel(mpn: number) {
+  return SAMPLE_LEVELS[mpn >= 104 ? 2 : mpn > 35 ? 1 : 0];
+}
+
+function LatestSample({ date, mpn }: { date: string | null; mpn: number }) {
+  const level = sampleLevel(mpn);
+  return (
+    <div>
+      <h3 className="text-[17px] font-bold text-gray-900">Latest Sample</h3>
+      <ul
+        className="mt-2.5 flex flex-wrap gap-x-[18px] gap-y-1.5 text-[13px] text-gray-500"
+        aria-label="Enterococcus levels"
+      >
+        {SAMPLE_LEVELS.map((l) => (
+          <li key={l.name} className="inline-flex items-center gap-1.5">
+            <i className={`inline-block h-2 w-2 rounded-full ${l.dot}`} aria-hidden="true" />
+            <b className={`font-semibold ${l.text}`}>{l.name}</b> {l.range}
+          </li>
+        ))}
+      </ul>
+      <table className="mt-3.5 w-full border-collapse text-[13px] sm:text-sm">
+        <thead>
+          <tr>
+            <th scope="col" className="border-b-2 border-[#d9dee3] pb-2.5 pr-2 text-left font-bold text-gray-900">Date</th>
+            <th scope="col" className="border-b-2 border-[#d9dee3] pb-2.5 pr-2 text-center font-bold text-gray-900">Enterococcus</th>
+            <th scope="col" className="border-b-2 border-[#d9dee3] pb-2.5 text-right font-bold text-gray-900">Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className="border-b border-[#e3e7eb] py-3 pr-2 text-left tabular-nums text-gray-700">{date ?? "—"}</td>
+            <td className="border-b border-[#e3e7eb] py-3 pr-2 text-center tabular-nums text-gray-700">
+              {Math.round(mpn).toLocaleString("en-US")}
+            </td>
+            <td className={`border-b border-[#e3e7eb] py-3 text-right font-medium ${level.text}`}>
+              {level.name} Bacteria
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 // The arrow beside a factor, pointing the way that factor is taking water
@@ -219,7 +259,6 @@ export default function WhyPrediction({
     return () => clearTimeout(t);
   }, [open]);
   const sampleDate = sampleDateFor(daysSinceSample, predictionDate);
-  const sampleAge = sampleAgeFor(daysSinceSample);
   const labResult = labSampleResult(lastResult);
   const directions = directionsByFactor(drivers);
   const notes = new Map(drivers.filter((d) => d.note).map((d) => [d.factor, d.note as string]));
@@ -291,9 +330,9 @@ export default function WhyPrediction({
 
             {!hideContributingFactors && factors.length > 0 && (
               <div>
-                <p className="text-xs uppercase tracking-wider text-gray-500 mb-3">
-                  Top contributing factors
-                </p>
+                <h3 className="text-[17px] font-bold text-gray-900 mb-2">
+                  Top Contributing Factors
+                </h3>
                 <p className="text-xs text-gray-500 mb-3">
                   These factors influence the model’s prediction, pushing risk up or down.
                 </p>
@@ -328,29 +367,7 @@ export default function WhyPrediction({
             )}
 
             {labResult && (
-              <div>
-                <p className="text-xs uppercase tracking-wider text-gray-500 mb-3">
-                  Latest Lab Sample Result
-                </p>
-                {/* Date first, reading it as "on this day, the water measured
-                    this" rather than as a number whose date is a footnote. The
-                    two wrap together on a narrow card instead of the date
-                    stranding itself on a line of its own. */}
-                <p className="text-sm leading-relaxed text-gray-700">
-                  {sampleDate && (
-                    <span className="font-medium text-gray-900">
-                      {sampleDate}
-                      {" · "}
-                    </span>
-                  )}
-                  {labResult}
-                </p>
-                {sampleAge && (
-                  <p className="mt-2 text-sm font-semibold text-gray-900">
-                    {sampleAge}
-                  </p>
-                )}
-              </div>
+              <LatestSample date={sampleDate} mpn={Number(lastResult)} />
             )}
 
             {showAccuracy && <ForecastAccuracy

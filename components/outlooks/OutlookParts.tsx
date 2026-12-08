@@ -26,6 +26,13 @@ export function formatDay(iso: string): string {
   });
 }
 
+/** "10/26/2026", the way the Latest Samples table reads. */
+function formatSampleDate(iso: string): string {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
+    timeZone: "UTC", month: "2-digit", day: "2-digit", year: "numeric",
+  });
+}
+
 export function formatUpdated(iso: string | null): string | null {
   if (!iso) return null;
   const t = Date.parse(iso);
@@ -190,21 +197,22 @@ export function OutlookPanel({ outlook, stale, generatedAt, title = "Water Quali
 
 export function LabHistory({ labs }: { labs: LabResult[] }) {
   return (
-    <section className={o.section} aria-label="Past laboratory results">
-      <h3>Past laboratory results</h3>
-      <p className={o.sub}>
-        Enterococcus bacteria measured in water samples by the monitoring agency. These are historical samples,
-        not today&apos;s water quality. Levels: Low 0–35, Moderate 36–103, High 104 and above (California&apos;s single-sample standard is 104 MPN/100 mL).
-      </p>
+    <section className={o.section} aria-label="Latest samples">
+      <h3>Latest Samples</h3>
+      <ul className={o.labLegend} aria-label="Enterococcus levels">
+        <li><i className={o.dotLow} aria-hidden="true" /><b className={o.levelLow}>Low</b> 0–35</li>
+        <li><i className={o.dotModerate} aria-hidden="true" /><b className={o.levelModerate}>Moderate</b> 36–103</li>
+        <li><i className={o.dotHigh} aria-hidden="true" /><b className={o.levelHigh}>High</b> ≥104</li>
+      </ul>
       {labs.length === 0 ? <p className={o.sub}>No laboratory results in the past two years.</p> : (
         <table className={o.labs}>
-          <thead><tr><th scope="col">Collected</th><th scope="col">Result ({labs[0].units})</th><th scope="col">Level</th></tr></thead>
+          <thead><tr><th scope="col">Date</th><th scope="col">Enterococcus</th><th scope="col">Result</th></tr></thead>
           <tbody>
             {labs.map((l, i) => (
               <tr key={`${l.sampleDate}-${i}`}>
-                <td>{formatDay(l.sampleDate)}</td>
-                <td className={levelClass(l.resultMpn)}>{l.display}</td>
-                <td className={levelClass(l.resultMpn)}>{sampleLevel(l.resultMpn)}</td>
+                <td>{formatSampleDate(l.sampleDate)}</td>
+                <td>{l.display}</td>
+                <td className={levelClass(l.resultMpn)}>{sampleLevel(l.resultMpn)} Bacteria</td>
               </tr>
             ))}
           </tbody>
