@@ -18,12 +18,15 @@
 .emptyButton { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; margin-top: 6px; padding: 0 22px; border-radius: 999px; background: #2c8487; color: #fff; font-size: 15px; font-weight: 700; }
 .emptyButton:hover { background: #24706f; }
 
-/* The Save star on a beach page, beside its name. */
-.star { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 38px; padding: 0 14px 0 11px; border: 1px solid #dce5e2; border-radius: 999px; background: #fff; color: #173a3c; font-family: var(--font-montserrat), sans-serif; font-size: 14px; font-weight: 700; transition: background .15s, border-color .15s; }
-.star:hover { border-color: #e0a100; }
-.star svg { color: #8a9a9c; }
-.star[aria-pressed="true"] { border-color: #f0d27a; background: #fdf6e3; }
-.star[aria-pressed="true"] svg { color: #e0a100; fill: currentColor; }
+/* The star beside a beach's name: just the star, grey outline, gold and
+   filled once saved. It takes the heading's font size and one line of its
+   height (1lh), so it sits centred on the name's first line. */
+.star { display: inline-grid; place-items: center; flex: none; height: 1lh; padding: 0; font-size: clamp(23px,4vw,32px); color: #8a9a9c; transition: color .15s; }
+.star svg { width: .8em; height: .8em; }
+.star:hover { color: #e0a100; }
+.star[aria-pressed="true"] { color: #e0a100; }
+.star[aria-pressed="true"] svg { fill: currentColor; }
+.star:focus-visible { outline-offset: 2px; border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { .star { transition: none; } }
 
 @media (max-width: 900px) { .root { padding: 18px 16px 8px; } }

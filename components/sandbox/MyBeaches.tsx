@@ -24,8 +24,7 @@ export function StarButton({ starKey, name }: { starKey: string; name: string })
         posthog.capture(now ? "beach_starred" : "beach_unstarred", { board_location: "California", star_key: starKey, beach_name: name });
       }}
     >
-      <Star size={18} aria-hidden="true" />
-      <span>{on ? "Saved" : "Save"}</span>
+      <Star size={26} aria-hidden="true" />
     </button>
   );
 }
@@ -65,7 +64,7 @@ export default function MyBeaches({ beaches, counties, sites, onSelect, onSelect
         <div className={s.empty}>
           <span className={s.emptyIcon} aria-hidden="true"><Star size={26} /></span>
           <h2>No beaches saved yet</h2>
-          <p>Tap the <strong>Save</strong> star on any beach and it will show up here, with today’s reading, every time you open Neptune.</p>
+          <p>Tap the star next to any beach’s name and it will show up here, with today’s reading, every time you open Neptune.</p>
           <button type="button" className={s.emptyButton} onClick={onSearch}><Search size={17} aria-hidden="true" /> Find a beach</button>
         </div>
       ) : (

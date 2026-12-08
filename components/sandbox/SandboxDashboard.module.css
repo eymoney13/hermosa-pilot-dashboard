@@ -655,6 +655,7 @@
 @media (min-width: 1100px) {
   .contentWide { max-width: 1440px; }
   .contentWide .beachHeading { margin: 8px 0 16px; }
+  .contentWide .beachTitleRow > button { margin-top: 8px; }
   .contentWide .beachNav { padding: 6px 0; }
   .contentWide .beachNavigation { margin-top: 8px; }
   .contentWide .predictionHero { padding: 22px 26px; }
@@ -695,8 +696,12 @@
    each panel, and today's risk colour (--tone, set on .detail) as the accent. */
 .root:has(.contentWide) { background: #f1f3f2; }
 .root:has(.contentWide) .beachNav { background: #f1f3f2; }
-.beachTitleRow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.beachTitleRow { display: flex; align-items: flex-start; gap: 6px 8px; }
+/* A long name wraps beside the star rather than pushing it onto its own line. */
+.beachTitleRow .beachHeading { min-width: 0; }
 .beachTitleRow .beachHeading { margin-bottom: 0; }
+/* The star matches the heading's top margin so it lines up with the name. */
+.beachTitleRow > button { margin-top: 24px; }
 .beachSub { margin: 4px 0 18px; font-size: 14px; color: var(--muted); }
 .slotAccuracy, .slotNearby, .slotEnvironmental { background: #fff; border: 1px solid #e3e9e6; border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 2px rgba(23,58,60,.05); }
 .slotNearby h3 { font-size: 16px; font-weight: 650; }
@@ -758,6 +763,7 @@
   /* No rule under the bar, and the title sits close below it. */
   .beachNav { gap: 4px 12px; padding: 8px 0 2px; border-bottom: 0; }
   .beachTitleRow .beachHeading { margin-top: 6px; }
+  .beachTitleRow > button { margin-top: 6px; }
   .beachNav > button { min-height: 40px; }
   /* Phones: previous/next and Back cover moving around; the full list was a
      second row of chrome above the reading. */
@@ -863,8 +869,8 @@
 .tabBar button:hover { color: #173a3c; }
 .tabBar button[aria-current="page"]:hover { color: #24706f; }
 @media (min-width: 901px) {
-  .tabBar { left: 50%; right: auto; bottom: 18px; width: 380px; transform: translateX(-50%); padding: 6px; border: 1px solid #dce5e2; border-radius: 999px; box-shadow: 0 10px 30px -12px rgba(23,58,60,.45); }
-  .tabBar button { grid-auto-flow: column; align-items: center; gap: 7px; min-height: 44px; border-radius: 999px; font-size: 13px; }
+  .tabBar { left: 50%; right: auto; bottom: 18px; width: 440px; transform: translateX(-50%); padding: 6px; border: 1px solid #dce5e2; border-radius: 999px; box-shadow: 0 10px 30px -12px rgba(23,58,60,.45); }
+  .tabBar button { grid-auto-flow: column; justify-content: center; align-items: center; gap: 7px; min-height: 44px; border-radius: 999px; font-size: 13px; }
   .tabBar button[aria-current="page"] { background: #e8f3f2; }
   .root { padding-bottom: 96px; }
 }

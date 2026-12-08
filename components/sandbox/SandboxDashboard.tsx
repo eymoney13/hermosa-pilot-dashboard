@@ -453,9 +453,9 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
             <div ref={beachNavigation} className={s.beachNavigation}>
             </div>
             <div className={o.headingRow}>
+              <StarButton starKey={outlookStar(activeOutlookSite.id, activeOutlookStation.station.code)} name={activeOutlookSite.name} />
               <h2 ref={heading} tabIndex={-1} className={s.beachHeading}>{activeOutlookSite.name}{activeOutlookSite.multiStation && activeOutlookStation.station.name !== activeOutlookSite.name ? ` · ${activeOutlookStation.station.name}` : ""}</h2>
               <span className={o.comingSoonPill}>Forecast coming soon</span>
-              <StarButton starKey={outlookStar(activeOutlookSite.id, activeOutlookStation.station.code)} name={activeOutlookSite.name} />
             </div>
             <OutlookDetail key={activeOutlookStation.station.code} site={activeOutlookSite} station={activeOutlookStation} stale={outlooks?.stale ?? false} generatedAt={outlooks?.generatedAt ?? null} forecastBeaches={beaches} onSelectForecast={openBeach} />
           </>
@@ -469,8 +469,8 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
             </div>
             {/* The name, then the county. */}
             <div className={s.beachTitleRow}>
-              <h2 ref={heading} tabIndex={-1} className={s.beachHeading}>{active.name}</h2>
               <StarButton starKey={forecastStar(active.code)} name={active.name} />
+              <h2 ref={heading} tabIndex={-1} className={s.beachHeading}>{active.name}</h2>
             </div>
             <p className={s.beachSub}>{countyOf.get(active.code) ? `${countyOf.get(active.code)}, California · ` : ""}{new Date(`${active.predictionDate}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })}{Number.isFinite(active.latitude) && Number.isFinite(active.longitude) && <> · <button type="button" className={s.viewOnMap} onClick={() => openBeachOnMap(active)}><MapPin size={13} aria-hidden="true" />View on map</button></>}</p>
             <SandboxBeachDetail key={active.code} beach={active} beaches={beaches} onSelect={openBeach} onOpenMap={() => openBeachOnMap(active)} onProMoment={() => setProMoment("beach_forecast_lock")} advisory={activeAdvisory} alertSignup={alertSignup} />
