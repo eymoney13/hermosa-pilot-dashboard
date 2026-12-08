@@ -31,10 +31,28 @@
 .notifyButton:disabled { opacity: .7; cursor: not-allowed; }
 .notifyNote { font-size: 12px !important; color: var(--o-muted) !important; }
 
+/* Past results read like a county beach page's test results: plain bold
+   headings over a heavier rule, the count centred, the result in words. */
 .labs { margin-top: 14px; width: 100%; border-collapse: collapse; font-size: 14px; }
-.labs th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--o-muted); font-weight: 600; padding: 0 8px 8px 0; border-bottom: 1px solid var(--o-line); }
-.labs td { padding: 10px 8px 10px 0; border-bottom: 1px solid var(--o-line); font-variant-numeric: tabular-nums; }
+.labs th { text-align: left; font-size: 14px; color: #1f2933; font-weight: 700; padding: 0 8px 10px 0; border-bottom: 2px solid #d9dee3; }
+.labs td { padding: 12px 8px 12px 0; border-bottom: 1px solid #e3e7eb; color: #2b3640; font-variant-numeric: tabular-nums; }
+.labs td:nth-child(2), .labs th:nth-child(2) { text-align: center; }
 .labs td:last-child, .labs th:last-child { text-align: right; padding-right: 0; }
+.labs td.levelLow, .labs td.levelModerate, .labs td.levelHigh { font-weight: 500; }
+.labs td.levelLow { color: #2d8a4e; }
+.labs td.levelModerate { color: #8a6d0b; }
+.labs td.levelHigh { color: #e8502e; }
+/* The level key between the heading and the table, in the table's colours. */
+.labLegend { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--o-muted); }
+.labLegend li { display: inline-flex; align-items: center; gap: 6px; }
+.labLegend b { font-weight: 600; }
+.labLegend .levelLow { color: #2d8a4e; }
+.labLegend .levelModerate { color: #8a6d0b; }
+.labLegend .levelHigh { color: #e8502e; }
+.dotLow, .dotModerate, .dotHigh { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+.dotLow { background: #2d8a4e; }
+.dotModerate { background: #d5c82e; }
+.dotHigh { background: #e8502e; }
 .above { font-weight: 700; }
 /* Lab reading levels, in the site's band text tones (dark enough to read on white). */
 .levelLow { color: #3c6435; font-weight: 700; }
