@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import posthog from "posthog-js";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Lock, Maximize2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Maximize2 } from "lucide-react";
 import { formatMonthDayYear, RISK_TIERS, STATUS_BAND, TIER_LABEL, type BeachData, type Status } from "@/lib/data";
 import { buildWindowCells } from "@/lib/window";
 import { haversineScore } from "@/lib/geo";
 import SpillNotice from "./SpillNotice";
-import { riskExplanation } from "./riskTone";
+import { riskSummary } from "./riskTone";
 import { beachProperties, type LockedFeature } from "@/lib/analytics";
 import WhyPrediction from "../WhyPrediction";
 import ForecastAccuracy from "../ForecastAccuracy";
@@ -22,6 +22,11 @@ function dateLabel(iso: string, weekday = false) {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
     timeZone: "UTC", ...(weekday ? { weekday: "long" as const } : { month: "short" as const, day: "numeric" as const }),
   });
+}
+
+/** "Wed", for a locked day's card. */
+function shortWeekday(iso: string) {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short" });
 }
 
 const distanceScore = haversineScore;
@@ -116,7 +121,7 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
   // A spill closure has already raised this day's reading (lib/spills.ts), so
   // the line under it names the spill rather than predicted bacteria.
   const spillClosure = beach.spill?.tier === "closure" && day.drivers?.[0]?.factor === "Sewage spill";
-  const explanation = riskExplanation(day.status, spillClosure);
+  const explanation = riskSummary(day.status, spillClosure);
   const nearby = Number.isFinite(beach.latitude) && Number.isFinite(beach.longitude)
     ? beaches.filter((candidate) => candidate.code !== beach.code && Number.isFinite(candidate.latitude) && Number.isFinite(candidate.longitude))
       .sort((a, b) => distanceScore(beach, a) - distanceScore(beach, b) || a.code.localeCompare(b.code)).slice(0, 3)
@@ -131,9 +136,11 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
     <div className={s.detailMain}>
     {beach.spill && <SpillNotice spill={beach.spill} advisory={advisory} />}
     <section className={`${s.predictionHero} ${bandClass(day.status)}`} aria-label="Selected forecast">
-      {/* Today's date sits beside the county above the card; only a chosen
-          forecast day needs saying here. */}
-      {!isToday && <div className={s.predictionHeader}>
+      {/* Say which day the reading is for: "Today's risk" for today (its date
+          sits beside the county above the card), or the chosen forecast day. */}
+      {isToday ? <div className={s.predictionHeader}>
+        <p className={s.eyebrow}>Today’s risk</p>
+      </div> : <div className={s.predictionHeader}>
         <p className={s.eyebrow}>Forecast</p>
         <span>{`${dateLabel(day.date, true)}, ${dateLabel(day.date)}`}</span>
       </div>}
@@ -165,10 +172,15 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
       {!isToday && <button type="button" className={s.todayButton} onClick={() => setSelectedDate(today.date)}><ArrowLeft size={18} aria-hidden="true" />Back to today</button>}
       {forecasts.length > 0 ? <>
         <div ref={forecastRow} className={s.futureDays}>{forecasts.map((forecast) => forecast.locked ? (
+          // A locked day: the card a reader would get, its percentage left
+          // blank, so it is plain what unlocking fills in.
           <a href="#sandbox-pro" onClick={() => lockedClicked("three_day_forecast", forecast.date)} key={forecast.date} className={`${s.futureDay} ${s.futureLocked}`} aria-label={`${formatMonthDayYear(forecast.date)}: unlock forecast with Neptune Pro`}>
-            <span className={s.futureDayName}>{dateLabel(forecast.date, true)}</span>
-            <span className={s.futureDate}>{dateLabel(forecast.date)}</span>
-            <Lock size={18} aria-hidden="true" /><strong>Pro forecast</strong>
+            <span className={s.futureLockedTop}>
+              <span className={s.futureLockedDay}>{shortWeekday(forecast.date)}</span>
+              <span className={s.futureDate}>{dateLabel(forecast.date)}</span>
+            </span>
+            <strong className={s.futureLockedPct} aria-hidden="true">––%</strong>
+            <i className={s.futureLockedBar} aria-hidden="true" />
           </a>
         ) : (
           <button key={forecast.date} type="button" className={`${s.futureDay} ${bandClass(forecast.status)}`} onClick={() => setSelectedDate(forecast.date)} aria-pressed={day.date === forecast.date} aria-label={`${formatMonthDayYear(forecast.date)}: ${bandLabel(forecast.status)}`}>
@@ -177,7 +189,7 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
             <strong>{STATUS_BAND[forecast.status].short} risk</strong>
           </button>
         ))}</div>
-        {forecasts.some((forecast) => forecast.locked) && <p className={s.forecastUnlock}>Plan ahead with 3-day forecasts. <a href="#sandbox-pro" onClick={() => lockedClicked("three_day_forecast", forecasts.find((forecast) => forecast.locked)!.date, "forecast_unlock")}>Unlock Pro <ArrowUpRight size={14} aria-hidden="true" /></a></p>}
+        {forecasts.some((forecast) => forecast.locked) && <a className={s.futureUnlockButton} href="#sandbox-pro" onClick={() => lockedClicked("three_day_forecast", forecasts.find((forecast) => forecast.locked)!.date, "forecast_unlock")}>Unlock 3-day forecast <ArrowRight size={18} aria-hidden="true" /></a>}
       </> : <p className={s.supporting}>The next three days’ forecasts are not available yet.</p>}
     </section>
 
