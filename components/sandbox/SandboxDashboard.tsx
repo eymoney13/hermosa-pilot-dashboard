@@ -28,7 +28,7 @@ import BeachSearch from "./BeachSearch";
 import RiskTicker, { type TickerItem } from "./RiskTicker";
 import NeptuneMark from "./NeptuneMark";
 import s from "./SandboxDashboard.module.css";
-import { Montserrat } from "next/font/google";
+import { montserrat } from "@/lib/fonts/montserrat";
 import type { OutlookNetwork, BeachSite, OutlookStation, SiteStation } from "@/lib/outlooks/types";
 import type { MapFocus, OutlookPin } from "../OverviewMap";
 import { COASTAL_CITIES, DEFAULT_CITY_ZOOM, type CoastalCity } from "@/lib/coastalCities";
@@ -37,7 +37,6 @@ import o from "../outlooks/Outlooks.module.css";
 import { groupByCounty, outlookListSites, registryCounties } from "@/lib/outlooks/board";
 
 // The homepage's type, shared with How Neptune Works and Why It Matters.
-const montserrat = Montserrat({ subsets: ["latin"], weight: ["600", "700", "800", "900"], variable: "--font-montserrat" });
 
 type Layer = "all" | "forecasts" | "outlooks";
 const NO_BEACHES: BeachData[] = [];
