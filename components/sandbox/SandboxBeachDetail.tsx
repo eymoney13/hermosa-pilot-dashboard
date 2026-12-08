@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import posthog from "posthog-js";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Lock, Maximize2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Maximize2 } from "lucide-react";
 import { formatMonthDayYear, RISK_TIERS, STATUS_BAND, TIER_LABEL, type BeachData, type Status } from "@/lib/data";
 import { buildWindowCells } from "@/lib/window";
 import { haversineScore } from "@/lib/geo";
@@ -171,10 +171,6 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
     <section className={s.futureSection} aria-label="Next three days">
       {!isToday && <button type="button" className={s.todayButton} onClick={() => setSelectedDate(today.date)}><ArrowLeft size={18} aria-hidden="true" />Back to today</button>}
       {forecasts.length > 0 ? <>
-        <div className={s.futureHead}>
-          <h3>Next 3 days</h3>
-          {forecasts.some((forecast) => forecast.locked) && <span className={s.futureProTag}><Lock size={14} aria-hidden="true" />Pro</span>}
-        </div>
         <div ref={forecastRow} className={s.futureDays}>{forecasts.map((forecast) => forecast.locked ? (
           // A locked day: the card a reader would get, its percentage left
           // blank, so it is plain what unlocking fills in.
