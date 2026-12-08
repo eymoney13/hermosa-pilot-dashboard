@@ -114,8 +114,11 @@ export default function BeachSearch({ beaches, counties, outlookSites, onSelectB
               aria-selected={index === highlight}
               className={s.option}
               onPointerEnter={() => setHighlight(index)}
-              // pointerdown, not click: it lands before the input blurs.
-              onPointerDown={(event) => { event.preventDefault(); choose(result); }}
+              // Choose on click, which a touch that turns into a scroll never
+              // fires, so a finger can scroll the list without picking a row.
+              // mousedown's default is blocked to keep focus in the input.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => choose(result)}
             >
               {result.kind === "city" && <MapPin size={16} className={s.cityIcon} aria-hidden="true" />}
               <span className={s.text}>
