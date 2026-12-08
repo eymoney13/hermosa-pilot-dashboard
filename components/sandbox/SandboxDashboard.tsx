@@ -61,8 +61,10 @@ function lockPageScroll() {
 
 const ORANGE_COUNTY_STATIONS = ["OSB04", "0", "BNB05", "DSB4Z"];
 
-export default function SandboxDashboard({ beaches, predictionDate, fallbackCenter, listTopStations, entitled, alertsEnabled, checkoutReady, promoReady = false, openForecast = false, signedIn = entitled, accountState, account, faq, news, newsEnabled, advisory, outlooks = null, tickerItems = NO_TICKER }: {
+export default function SandboxDashboard({ beaches, predictionDate, fallbackCenter, listTopStations, entitled, alertsEnabled, checkoutReady, promoReady = false, openForecast = false, signedIn = entitled, accountState, account, faq, news, newsEnabled, advisory, outlooks = null, tickerItems = NO_TICKER, initialView = "home" }: {
   beaches: BeachData[];
+  /** The screen to open on; the homepage search unless a caller (or a test) wants the map. */
+  initialView?: "home" | "map";
   predictionDate: string | null;
   fallbackCenter: [number, number];
   listTopStations?: string[];
@@ -86,7 +88,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   const [alertsRevision, setAlertsRevision] = useState(0);
   // "home" is the landing page: a search and the beaches near the reader. The
   // map opens from a search, zoomed to the place searched.
-  const [view, setView] = useState<"home" | "list" | "map" | "news">("home");
+  const [view, setView] = useState<"home" | "list" | "map" | "news">(initialView);
   const [searchedCity, setSearchedCity] = useState<{ city: CoastalCity; focus: MapFocus } | null>(null);
   // "View on map" from a beach page: the map opens on that beach.
   const [beachFocus, setBeachFocus] = useState<MapFocus | null>(null);
