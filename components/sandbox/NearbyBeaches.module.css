@@ -37,3 +37,34 @@
 .meta { font-size: 11.5px; }
 .risk { font-size: 12.5px; }
 .spill { color: #b42323; font-weight: 700; }
+
+/* A searched city's own beaches, then the ones around it. */
+.group + .group { margin-top: 22px; }
+.asOf { margin: -6px 0 10px; font-size: 12px; font-weight: 600; color: #607174; }
+
+/* A searched city's first beach, opened up so its forecast shows without a tap. */
+.featured { margin-bottom: 12px; padding: 16px; border: 1px solid #dce5e2; border-left: 5px solid var(--fill); border-radius: 12px; background: #fff; box-shadow: 0 6px 18px -12px rgba(23,58,60,.35); }
+.featuredTop { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.featuredBadge { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 10px; background: var(--fill); color: var(--on-fill); font-size: 17px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.featuredName { font-size: 16px; font-weight: 800; line-height: 1.25; color: #173a3c; }
+.featuredText { margin-top: 12px; font-size: 14px; line-height: 1.45; color: #2b3f41; }
+.featuredDays { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.featuredDays li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--fill) 16%, #fff); font-size: 12px; color: #4a5f61; }
+.featuredDays strong { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--tone); }
+.featuredDays .dayLocked { background: #f1f4f3; }
+.featuredDays .dayLocked strong { color: #607174; }
+.featuredButton { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; margin-top: 14px; border-radius: 999px; background: #2c8487; color: #fff; font-size: 15px; font-weight: 700; transition: background .15s; }
+.featuredButton:hover { background: #246f72; }
+.featuredButton:focus-visible { outline: 3px solid #173a3c; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .featuredButton { transition: none; } }
+.featuredTease { display: grid; gap: 2px; width: 100%; margin-top: 10px; padding: 0; text-align: left; font-size: 13.5px; line-height: 1.4; color: #173a3c; }
+.featuredTease strong { font-weight: 700; }
+.featuredTease span { display: inline-flex; align-items: center; gap: 4px; font-weight: 650; color: #2c8487; text-decoration: underline; text-decoration-color: rgba(44,132,135,.35); text-underline-offset: 3px; }
+.featuredTease:hover span { text-decoration-color: currentColor; }
+.featuredTease:focus-visible { outline: 3px solid #2c8487; outline-offset: 3px; border-radius: 4px; }
+/* Phones: the risk word moves under the name so the name has the width. */
+@media (max-width: 600px) {
+  .featuredTop { grid-template-columns: 48px minmax(0, 1fr); row-gap: 4px; }
+  .featuredTop .featuredBadge { grid-row: span 2; width: 48px; height: 48px; font-size: 16px; }
+  .featuredTop .risk { grid-column: 2; }
+}

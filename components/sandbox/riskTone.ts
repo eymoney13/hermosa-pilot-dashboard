@@ -16,3 +16,14 @@ export function riskTone(status: BeachData["status"]): RiskTone {
   if (status === "Slightly elevated") return "moderate";
   return "low";
 }
+
+/**
+ * The one-line reading under a risk figure. A spill closure has already raised
+ * the day's reading (lib/spills.ts), so it names the spill instead.
+ */
+export function riskExplanation(status: BeachData["status"], spillClosure = false) {
+  if (spillClosure) return "A sewage spill has been reported at this beach. Stay out of the water until it reopens.";
+  if (status === "Normal") return "Bacteria levels are predicted to be below the swimming threshold.";
+  if (status === "Slightly elevated") return "Bacteria levels may be elevated, but are predicted to remain below the swimming threshold.";
+  return "Bacteria levels are predicted to exceed the swimming threshold.";
+}

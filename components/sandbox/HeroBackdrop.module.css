@@ -1,0 +1,9 @@
+.root { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: #053563; }
+/* Every photo in the same spot; only the current one is opaque, and the
+   1.5s opacity transition is the cross-fade. */
+.photo { object-fit: cover; object-position: center; opacity: 0; transition: opacity 1.5s ease-in-out; }
+.visible { opacity: 1; }
+/* The brand navy (#053563, the Neptune mark's ink) over every photo, a touch
+   heavier at the top and bottom where the headline and search sit. */
+.wash { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,53,99,.72) 0%, rgba(5,53,99,.52) 45%, rgba(5,53,99,.66) 100%); }
+@media (prefers-reduced-motion: reduce) { .photo { transition: none; } }

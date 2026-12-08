@@ -646,7 +646,7 @@ function TapHint({ beaches, onDismiss }: { beaches: BeachData[]; onDismiss: () =
   );
 }
 
-function NearbyLocation({ beaches, extras = NO_POINTS, onLocated }: { beaches: MapPoint[]; extras?: MapPoint[]; onLocated?: (latitude: number, longitude: number) => void }) {
+function NearbyLocation({ beaches, extras = NO_POINTS, onLocated, autoLocate = true }: { beaches: MapPoint[]; extras?: MapPoint[]; onLocated?: (latitude: number, longitude: number) => void; autoLocate?: boolean }) {
   const map = useMap();
   const interacted = useRef(false);
   const [message, setMessage] = useState("");
@@ -669,6 +669,8 @@ function NearbyLocation({ beaches, extras = NO_POINTS, onLocated }: { beaches: M
     return true;
   }, [beaches, extras, map]);
   useEffect(() => {
+    // A map opened on a searched place stays there; the IP guess would move it.
+    if (!autoLocate) return;
     const controller = new AbortController();
     const container = map.getContainer();
     const mark = () => { interacted.current = true; };
@@ -686,7 +688,7 @@ function NearbyLocation({ beaches, extras = NO_POINTS, onLocated }: { beaches: M
       container.removeEventListener("wheel", mark);
       container.removeEventListener("keydown", mark);
     };
-  }, [map, focus]);
+  }, [map, focus, autoLocate]);
   const locate = () => {
     interacted.current = true;
     posthog.capture("map_interacted", { interaction_type: "locate" });
@@ -804,10 +806,11 @@ const USER_LOCATION_ICON = L.divIcon({
  * When the position first arrives or changes, the map frames the reader and
  * their three nearest beaches, the same view the locate button gives.
  */
-function UserLocation({ position, beaches }: { position: [number, number]; beaches: MapPoint[] }) {
+function UserLocation({ position, beaches, frame = true }: { position: [number, number]; beaches: MapPoint[]; frame?: boolean }) {
   const map = useMap();
   const [latitude, longitude] = position;
   useEffect(() => {
+    if (!frame) return;
     const nearest = beaches
       .filter((b) => Number.isFinite(b.latitude) && Number.isFinite(b.longitude))
       .map((b) => ({ b, d: map.distance([latitude, longitude], [b.latitude, b.longitude]) }))
@@ -821,6 +824,20 @@ function UserLocation({ position, beaches }: { position: [number, number]; beach
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, latitude, longitude]);
   return <Marker position={position} icon={USER_LOCATION_ICON} interactive={false} keyboard={false} zIndexOffset={1000} />;
+}
+
+export type MapFocus = { latitude: number; longitude: number; zoom: number };
+
+/**
+ * Opens the map on a searched place, and moves it when the reader searches
+ * another one while the map is already open.
+ */
+function FocusView({ focus }: { focus: MapFocus }) {
+  const map = useMap();
+  useEffect(() => {
+    map.setView([focus.latitude, focus.longitude], focus.zoom);
+  }, [map, focus]);
+  return null;
 }
 
 /**
@@ -853,6 +870,7 @@ export default function OverviewMap({
   cooperativeGestures = false,
   trackpadPinchZoom = false,
   userLocation = null,
+  focus = null,
 }: {
   beaches: BeachData[];
   fallbackCenter: [number, number];
@@ -872,6 +890,8 @@ export default function OverviewMap({
   trackpadPinchZoom?: boolean;
   /** The reader's precise position, shown as a blue dot. null hides it. */
   userLocation?: [number, number] | null;
+  /** A searched place to open on, instead of framing every beach. */
+  focus?: MapFocus | null;
   /** Water Quality Outlook beaches. Empty unless the outlooks flag is on. */
   outlookPins?: OutlookPin[];
   onSelectOutlook?: (siteId: string, code: string) => void;
@@ -895,8 +915,8 @@ export default function OverviewMap({
 
   return (
     <MapContainer
-      center={center}
-      zoom={13}
+      center={focus ? [focus.latitude, focus.longitude] : center}
+      zoom={focus?.zoom ?? 13}
       scrollWheelZoom={false}
       style={{ height: "100%", width: "100%" }}
     >
@@ -906,14 +926,14 @@ export default function OverviewMap({
         subdomains={BASEMAP_SUBDOMAINS}
         maxZoom={BASEMAP_MAX_ZOOM}
       />
-      <FitAll beaches={points} />
+      {focus ? <FocusView focus={focus} /> : <FitAll beaches={points} />}
       <MapInteractionAnalytics />
       {hintOpen && beaches.length > 0 && <TapHint beaches={beaches} onDismiss={() => dismissHint("close")} />}
-      {locateNearby && <NearbyLocation beaches={beaches} extras={outlookPins} onLocated={onLocated} />}
+      {locateNearby && <NearbyLocation beaches={beaches} extras={outlookPins} onLocated={onLocated} autoLocate={!focus} />}
       {cooperativeGestures && <CooperativeGestures />}
       <TrackContainerSize />
       {trackpadPinchZoom && <TrackpadPinchZoom />}
-      {userLocation && <UserLocation position={userLocation} beaches={beaches} />}
+      {userLocation && <UserLocation position={userLocation} beaches={beaches} frame={!focus} />}
       {/* Outlooks first and pushed down the stack: forecasts stay on top. */}
       {outlookPins.map((p) => (
         <Marker

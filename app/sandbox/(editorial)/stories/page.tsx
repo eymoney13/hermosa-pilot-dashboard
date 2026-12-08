@@ -2,7 +2,7 @@ import LocalPageEditor from "@/components/local-editor/LocalPageEditor";
 import { readPageDraft } from "@/lib/local-editor/howItWorksDraft";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Montserrat } from "next/font/google";
+import { montserrat } from "@/lib/fonts/montserrat";
 import { RISK_TIERS } from "@/components/california-sandbox/lib/data";
 import base from "../how-it-works/HowItWorks.module.css";
 import s from "./Stories.module.css";
@@ -21,7 +21,6 @@ export const metadata: Metadata = { title: "Why It Matters · Neptune" };
 // It does not claim a water test established a cause, because no such test is
 // in evidence. Keep it that way.
 
-const montserrat = Montserrat({ subsets: ["latin"], weight: ["500", "600", "700", "800", "900"] });
 
 // The mailbox a person actually reads. Mirrors lib/alertSend.ts's REPLY_TO
 // rather than importing it, which would pull the server-only mail stack into a

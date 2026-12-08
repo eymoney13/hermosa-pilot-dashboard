@@ -30,6 +30,8 @@ const STUBS = {
   'server-only': {},
   'posthog-js': {__esModule: true, default: {capture() {}}},
   '@clerk/nextjs': {UserButton: () => null},
+  // next/font/local only works inside the Next build; a font object is enough here.
+  'next/font/local': {__esModule: true, default: () => ({className: 'font', variable: 'font-var', style: {}})},
   'next/link': {__esModule: true, default: ({href, children, ...p}) => React.createElement('a', {href, ...p}, children)},
   // Leaflet can't render on the server; record what the map was given instead.
   'components/OverviewMapClient.tsx': {__esModule: true, default: (p) => { mapProps.push(p); return null; }},
@@ -275,9 +277,10 @@ await check('a no-label forecast renders exactly as the same forecast with a lab
 });
 await check('the map gets coloured forecast pins for both, and no outlook pin for them', () => {
   const {map} = render(net, 'DHS102B');
-  // openForecast lands on the beach page, so render the overview too.
+  // openForecast lands on the beach page, so render the map view too (the
+  // homepage opens on search, with no map).
   const overview = renderToStaticMarkup(React.createElement(SandboxDashboard, {
-    beaches: on.beaches, predictionDate: on.predictionDate, fallbackCenter: [33.9, -118.4], entitled: false,
+    initialView: 'map', beaches: on.beaches, predictionDate: on.predictionDate, fallbackCenter: [33.9, -118.4], entitled: false,
     alertsEnabled: false, checkoutReady: false, account: null, faq: null, news: [], newsEnabled: false, advisory: {label: 'A', href: '#'}, outlooks: net,
   }));
   assert.equal(map.length, 0);   // the beach page has no map

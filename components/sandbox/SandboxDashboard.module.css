@@ -537,7 +537,17 @@
   .sidebarIntro { order: 1; }
   .mapPanel { order: 2; position: relative; }
   .sidebarNearby { order: 3; }
-  .sidebar > :last-child { order: 4; }
+  .sidebar > :last-child { order: 5; }
+  /* After a city search the answer comes before the map: the city's own
+     beaches (with the opened-up forecast), then the map, then the beaches
+     around it. The nearby panel steps aside so its two groups can be
+     ordered on either side of the map. With no beaches in the city, the
+     nearby group (which then holds the forecast card) goes first. */
+  .sidebarNearby:has([data-searched]), .sidebarNearby > [data-searched] { display: contents; }
+  .split:has([data-searched]) .mapPanel { order: 3; }
+  .sidebarNearby > [data-searched] > [data-group="in-city"] { order: 2; }
+  .sidebarNearby > [data-searched] > [data-group="near"] { order: 4; margin-top: 0; }
+  .split:not(:has([data-group="in-city"])) .sidebarNearby > [data-searched] > [data-group="near"] { order: 2; }
   .mapPanel > div:first-child { height: clamp(320px, 60svh, 520px); }
   .card { padding: 22px 20px; }
   .cardTitle { font-size: clamp(27px, 6vw, 34px); }
@@ -585,9 +595,9 @@
 .sidebarNearby > section { margin-top: 0; }
 
 /* Phones, landing view: the search floats on the top of the map beside the
-   map's own locate button, and the nearest beach card sits on its bottom. The
+   map's own locate button. The
    header drops its search row there, so everything moves up. */
-.mapSearch, .mapNearest { display: none; }
+.mapSearch { display: none; }
 @media (max-width: 900px) {
   .headerWide .headerSearch { display: none; }
   .mapPanel { border-radius: 18px; }
@@ -595,7 +605,6 @@
   .mapSearch { display: block; position: absolute; z-index: 1000; top: 12px; left: 12px; right: 68px; }
   .mapSearch > div { max-width: none; }
   .mapSearch input { background: #fff; border-color: #fff; box-shadow: 0 4px 14px -6px rgba(23,58,60,.35); }
-  .mapNearest { display: block; position: absolute; z-index: 1000; left: 12px; right: 12px; bottom: 12px; }
   /* Pinch zooms on a phone; the +/- buttons would sit under the search. */
   .mapPanel :global(.leaflet-control-zoom) { display: none; }
   /* The card covers the bottom edge, so the credits move under the search. */
@@ -714,15 +723,12 @@
 .navNeighbors { display: block; flex: 1; min-width: 0; }
 .navNeighbors > nav { margin-bottom: 0; }
 .beachNavigation { margin-top: 0; }
-.backShort { display: none; }
 @media (min-width: 1100px) {
   .navNeighbors { max-width: 620px; margin: 0 auto; }
 }
 /* Phones: one row of "← Map · North · South", the beach picker on the line
    below. */
 @media (max-width: 640px) {
-  .backFull { display: none; }
-  .backShort { display: inline; }
   /* No rule under the bar, and the title sits close below it. */
   .beachNav { gap: 4px 12px; padding: 8px 0 2px; border-bottom: 0; }
   .beachTitleRow .beachHeading { margin-top: 6px; }
@@ -754,3 +760,67 @@
   .futureDay { gap: 4px; padding: 10px 10px; }
   .futureDay svg { margin-top: 6px; }
 }
+
+/* Homepage: one search, front and centre, with the beaches near the reader
+   underneath. The map opens from a search, zoomed to the place searched. */
+.root:has(.home) { background: #fff; }
+/* Matches the editorial pages (How Neptune Works, Why It Matters): Montserrat,
+   heavy uppercase headlines, ink text, orange and turquoise pills and blocks. */
+.home { --orange: #F28232; --turquoise: #38B0C9; --black: #0E0E0E; padding: 0 32px 8px; font-family: var(--font-montserrat), sans-serif; color: var(--black); }
+@media (max-width: 900px) { .home { padding: 0 0 8px; } }
+/* Full width, over the rotating beach photos (HeroBackdrop) and their navy
+   wash; everything in it sits above the photos. */
+.homeHero {
+  position: relative; isolation: isolate; margin: 0 -32px; min-height: 520px; padding: 96px 24px 88px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+}
+.homeHero > :not(:first-child) { position: relative; z-index: 1; }
+/* The search sits above its neighbours so its results list covers the button below. */
+.homeHero > .homeSearch { z-index: 2; }
+.homeTitle { color: #fff; text-shadow: 0 2px 18px rgba(5,53,99,.45); max-width: 20ch; font-size: clamp(26px, 6.5vw, 52px); line-height: 1.02; overflow-wrap: break-word; font-weight: 900; text-transform: uppercase; letter-spacing: -.01em; }
+.homeTitle:focus { outline: none; }
+.homeSearch { width: 100%; max-width: 680px; margin-top: 36px; }
+.homeSearch > div { margin: 0 auto; }
+.homeSearch input[type="search"] { font-family: inherit; font-weight: 600; border: 0; box-shadow: 0 12px 32px -12px rgba(0,0,0,.45); }
+.homeSearch input[type="search"]:focus { box-shadow: 0 0 0 4px rgba(56,176,201,.7), 0 12px 32px -12px rgba(0,0,0,.45); }
+.homeSearch svg { color: var(--black); }
+.homeChips { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 22px; }
+.homeChips button { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 14px 26px; border-radius: 999px; background: var(--orange); color: var(--black); font-family: inherit; font-size: 16px; font-weight: 800; text-transform: uppercase; }
+.homeChips button:hover { filter: brightness(.96); }
+.homeBody { max-width: 760px; margin: 0 auto; padding: 56px 24px 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+.homeNearby { scroll-margin-top: 24px; }
+.homeNearby > section { margin-top: 0; }
+.homeNearby h2 { font-size: 24px; font-weight: 900; text-transform: uppercase; color: var(--black); }
+/* The request block sits on the page, with a turquoise pill. */
+.homeRequest { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
+.homeRequest > div { flex: 1 1 320px; min-width: 0; }
+.homeRequest h2 { font-size: 24px; font-weight: 900; text-transform: uppercase; }
+.homeRequest p { margin-top: 8px; font-size: 16px; line-height: 1.5; font-weight: 600; color: #3A3A3A; }
+.homeRequest a { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 14px 26px; border-radius: 999px; background: var(--turquoise); color: var(--black); font-size: 16px; font-weight: 800; text-transform: uppercase; max-width: 100%; box-sizing: border-box; }
+.homeRequest a:hover { filter: brightness(.96); }
+.home :is(a, button):focus-visible { outline: 3px solid var(--black); outline-offset: 4px; }
+.homeHero :is(a, button):focus-visible { outline-color: #fff; }
+@media (max-width: 900px) {
+  .homeHero { margin: 0; min-height: 440px; padding: 56px 16px 56px; }
+  .homeSearch { margin-top: 26px; }
+  .homeChips button { min-height: 48px; padding: 12px 22px; font-size: 15px; }
+  .homeBody { padding: 40px 16px 0; }
+  .homeNearby h2, .homeRequest h2 { font-size: 20px; }
+}
+
+/* Every heading on the board (home, map sidebar, beach pages, Pro offer,
+   FAQ) is set in Montserrat, like the editorial pages. */
+.root :is(h1, h2, h3, h4) { font-family: var(--font-montserrat), sans-serif; }
+
+/* Beach page: "View on map" at the end of the county line, and the small
+   location map at the top of the nearby-beaches section. */
+.viewOnMap { display: inline-flex; align-items: center; gap: 4px; padding: 0; color: #2c8487; font: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: rgba(44,132,135,.35); text-underline-offset: 3px; vertical-align: baseline; }
+.viewOnMap:hover { text-decoration-color: currentColor; }
+.viewOnMap svg { flex-shrink: 0; transform: translateY(1px); }
+.locationMap { position: relative; isolation: isolate; height: 220px; margin: 12px 0 14px; border: 1px solid #dce5e2; border-radius: 12px; overflow: hidden; background: #eef2f1; }
+.locationMap :global(.leaflet-container) { background: #eef2f1; cursor: default; }
+.locationMapOpen { position: absolute; z-index: 1000; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 1px solid #e5e7eb; border-radius: 999px; background: #fff; color: #173a3c; font-size: 13px; font-weight: 650; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.locationMapOpen:hover { background: #f6f8f7; }
+.locationMapOpen:focus-visible, .viewOnMap:focus-visible { outline: 3px solid #2c8487; outline-offset: 2px; }
+@media (max-width: 600px) { .locationMap { height: 190px; } }
+.locationMap :global(.leaflet-control-attribution) { font-size: 9px; line-height: 1.3; }

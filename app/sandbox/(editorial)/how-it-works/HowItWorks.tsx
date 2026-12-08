@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Montserrat } from "next/font/google";
+import { montserrat } from "@/lib/fonts/montserrat";
 import LocalPageEditor from "@/components/local-editor/LocalPageEditor";
 import { readHowItWorksDraft } from "@/lib/local-editor/howItWorksDraft";
 import { EPA_MPN_THRESHOLD, RISK_TIERS } from "@/components/california-sandbox/lib/data";
@@ -13,7 +13,6 @@ import s from "./HowItWorks.module.css";
 // from lib/data, and nothing claims an accuracy figure (the board reports
 // accuracy per station). Nothing suggests Neptune measures water: it forecasts.
 
-const montserrat = Montserrat({ subsets: ["latin"], weight: ["500", "600", "700", "800", "900"] });
 
 // The bands' fills here are darker than the board's swatches so white and dark
 // text both read on them; the ranges come from RISK_TIERS.
