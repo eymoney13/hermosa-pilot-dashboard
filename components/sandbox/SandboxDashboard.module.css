@@ -549,6 +549,12 @@
    bottom edge lines up with the Request your beach button. */
 .mapPanel > div:first-child { height: 100%; }
 .split + .content { padding-top: 8px; }
+/* When the sidebar runs long (a city with many beaches), the map stops at
+   the screen's height and stays in view while the list scrolls, rather than
+   stretching so tall that the searched place sits below the fold. */
+@media (min-width: 901px) {
+  .split > .mapPanel { position: sticky; top: 16px; align-self: start; height: min(100%, calc(100svh - 32px)); }
+}
 @media (max-width: 900px) {
   .split { grid-template-columns: 1fr; gap: 16px; padding: 4px 18px 24px; }
   /* One column: the title, then the map, then the nearby list and the

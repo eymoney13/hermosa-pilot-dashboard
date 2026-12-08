@@ -5,7 +5,7 @@
 .panel { border: 1px solid #cfdcec; border-left: 4px solid var(--o-blue); background: var(--o-blue-bg); border-radius: 4px; padding: 22px 24px; }
 .eyebrowRow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-items: baseline; font-size: 12px; color: var(--o-muted); }
 .label { display: inline-flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; font-size: 11px; color: var(--o-blue); }
-.ring { width: 10px; height: 10px; border-radius: 999px; background: #2f6fb3; display: inline-block; flex-shrink: 0; }
+.ring { box-sizing: border-box; width: 12px; height: 12px; border-radius: 999px; background: #fff; border: 3px solid #7b3fbf; display: inline-block; flex-shrink: 0; }
 .headline { margin-top: 12px; font-size: 24px; line-height: 1.25; font-weight: 700; }
 .explanation { margin-top: 10px; font-size: 15px; line-height: 1.6; }
 .notice { margin-top: 14px; padding: 10px 12px; background: #fff; border: 1px dashed #b9c8da; border-radius: 4px; font-size: 13px; line-height: 1.5; color: #3d4b5c; }

@@ -4,8 +4,9 @@ import { useId, useMemo } from "react";
 import { ArrowRight, Lock, LoaderCircle, MapPin } from "lucide-react";
 import { isBeachInCity, type CoastalCity } from "@/lib/coastalCities";
 import { STATUS_BAND, type BeachData } from "@/lib/data";
+import type { BeachSite } from "@/lib/outlooks/types";
 import { riskExplanation, riskPercent, riskTone } from "./riskTone";
-import { formatMiles, useNearestBeaches, type BeachOrigin, type Origin } from "./useBeachOrigin";
+import { formatMiles, milesBetween, useNearestBeaches, type BeachOrigin, type Origin } from "./useBeachOrigin";
 import s from "./NearbyBeaches.module.css";
 
 const COUNT = 5;
@@ -13,6 +14,12 @@ const COUNT = 5;
 const IN_CITY_MILES = 15;
 
 type Ranked = { beach: BeachData; miles: number };
+/** An outlook-only beach in a searched city's lists: conditions only, no risk. */
+/** `station` is set when a city lists each of one beach's stations on its own row. */
+type RankedOutlook = { site: BeachSite; miles: number; station?: string };
+type Row = Ranked | RankedOutlook;
+
+const NO_SITES: BeachSite[] = [];
 
 /**
  * The five forecast beaches closest to the reader, or to a searched city. For
@@ -21,7 +28,7 @@ type Ranked = { beach: BeachData; miles: number };
  * browser's precise location is only asked for when the reader presses the
  * button.
  */
-export default function NearbyBeaches({ beaches, location, counties, onSelect, place: searched = null, forecastDate, featureFirst = false }: {
+export default function NearbyBeaches({ beaches, location, counties, onSelect, place: searched = null, forecastDate, featureFirst = false, outlookSites = NO_SITES, onSelectOutlook }: {
   beaches: BeachData[];
   /** Shared with the phone map's nearest-beach card; see useBeachOrigin. */
   location: BeachOrigin;
@@ -34,6 +41,12 @@ export default function NearbyBeaches({ beaches, location, counties, onSelect, p
   forecastDate?: string;
   /** Open the closest beach's forecast up top even without a searched city (the map view). */
   featureFirst?: boolean;
+  /**
+   * Outlook-only beaches. A searched city lists them beside its forecast
+   * beaches, by distance, so every beach the search knows shows up.
+   */
+  outlookSites?: BeachSite[];
+  onSelectOutlook?: (siteId: string, stationCode?: string) => void;
 }) {
   const { busy, error, locate } = location;
   const searchedOrigin = useMemo<Origin | null>(() => searched ? { latitude: searched.latitude, longitude: searched.longitude, source: "approximate" } : null, [searched]);
@@ -44,16 +57,51 @@ export default function NearbyBeaches({ beaches, location, counties, onSelect, p
   // on screen (the city's own closest beach, else the closest one), so the
   // reading is there without a tap.
   const featured = searched || featureFirst ? inCity[0] ?? ranked[0] ?? null : null;
-  const inCityRest = inCity.filter((r) => r !== featured);
-  const nearest = useMemo(() => ranked.filter((r) => !inCity.includes(r) && r !== featured).slice(0, COUNT), [ranked, inCity, featured]);
+  // Outlook beaches join a searched city's lists, ranked by distance with the
+  // forecast beaches. "Beaches near me" stays forecasts only.
+  const outlooks = useMemo<RankedOutlook[]>(() => searched && onSelectOutlook ? outlookSites
+    .filter((site) => Number.isFinite(site.latitude) && Number.isFinite(site.longitude))
+    .map((site) => ({ site, miles: milesBetween([searched.latitude, searched.longitude], [site.latitude, site.longitude]) }))
+    .sort((a, b) => a.miles - b.miles) : [], [outlookSites, searched, onSelectOutlook]);
+  const citySites = useMemo(() => searched ? outlooks.filter((r) => r.miles <= IN_CITY_MILES && isBeachInCity(r.site.name, searched)) : [], [outlooks, searched]);
+  // The city's own outlook beaches list every monitoring station on its own
+  // row: Long Beach (City Beach) is one beach with a dozen stations along
+  // miles of shore, and one row for all of them hid most of the city.
+  const outlooksInCity = useMemo<RankedOutlook[]>(() => searched ? citySites.flatMap(({ site }) => site.stations
+    .filter((st) => st.kind === "outlook" && Number.isFinite(st.station.latitude) && Number.isFinite(st.station.longitude))
+    .map((st) => ({ site, station: st.station.code, miles: milesBetween([searched.latitude, searched.longitude], [st.station.latitude, st.station.longitude]) })))
+    .sort((a, b) => a.miles - b.miles) : [], [citySites, searched]);
+  const byMiles = (a: Row, b: Row) => a.miles - b.miles;
+  const inCityRest: Row[] = [...inCity.filter((r) => r !== featured), ...outlooksInCity].sort(byMiles);
+  const nearest = useMemo<Row[]>(() => [
+    ...ranked.filter((r) => !inCity.includes(r) && r !== featured),
+    ...outlooks.filter((r) => !citySites.includes(r)),
+  ].sort(byMiles).slice(0, COUNT), [ranked, inCity, featured, outlooks, citySites]);
+  const hasInCity = inCity.length + outlooksInCity.length > 0;
   const inCityId = useId();
   const nearId = useId();
 
   const place = origin.source === "default" ? "South Bay, Los Angeles" : ranked[0] ? `Near ${ranked[0].beach.name}` : "Near you";
 
-  const rows = (list: Ranked[]) => (
+  const rows = (list: Row[]) => (
     <ul className={s.list}>
-      {list.map(({ beach, miles }) => {
+      {list.map((row) => {
+        if ("site" in row) {
+          const { site, miles, station } = row;
+          return (
+            <li key={`o:${site.id}:${station ?? ""}`}>
+              <button type="button" className={s.outlookRow} onClick={() => onSelectOutlook?.(site.id, station)}>
+                <span className={s.outlookBadge} aria-hidden="true"><i /></span>
+                <span className={s.info}>
+                  <span className={s.name}>{site.name}</span>
+                  <span className={s.meta}>{station && site.stations.length > 1 ? `Station ${station} · ` : ""}{formatMiles(miles)} away{site.county ? ` · ${site.county} County` : ""}</span>
+                </span>
+                <span className={s.outlookTag}>Outlook</span>
+              </button>
+            </li>
+          );
+        }
+        const { beach, miles } = row;
         const county = counties.get(beach.code);
         return (
           <li key={beach.code}>
@@ -74,8 +122,8 @@ export default function NearbyBeaches({ beaches, location, counties, onSelect, p
   return (
     // data-* hooks let the map view reorder the two groups around the map on a
     // phone (SandboxDashboard.module.css).
-    <section className={s.root} aria-labelledby={inCity.length ? inCityId : nearId} data-searched={searched ? "" : undefined}>
-      {inCity.length > 0 && searched && (
+    <section className={s.root} aria-labelledby={hasInCity ? inCityId : nearId} data-searched={searched ? "" : undefined}>
+      {hasInCity && searched && (
         <div className={s.group} role="group" aria-labelledby={inCityId} data-group="in-city">
           <div className={s.heading}><h2 id={inCityId}>Beaches in {searched.name}</h2></div>
           {featured && inCity.includes(featured) && <FeaturedBeach item={featured} county={counties.get(featured.beach.code)} onSelect={onSelect} />}

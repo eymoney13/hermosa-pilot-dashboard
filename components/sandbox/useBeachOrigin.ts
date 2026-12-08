@@ -83,7 +83,7 @@ export function useBeachOrigin(fallbackCenter: [number, number]): BeachOrigin {
 }
 
 // Great-circle distance in miles.
-function milesBetween(a: [number, number], b: [number, number]) {
+export function milesBetween(a: [number, number], b: [number, number]) {
   const rad = Math.PI / 180;
   const dLat = (b[0] - a[0]) * rad;
   const dLon = (b[1] - a[1]) * rad;
