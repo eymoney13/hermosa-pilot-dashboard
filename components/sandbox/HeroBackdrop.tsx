@@ -11,7 +11,6 @@ const PHOTOS = [
   { src: "/home-hero/manhattan-beach-pier.jpg", alt: "Manhattan Beach pier" },
   { src: "/home-hero/laguna-beach.jpg", alt: "Laguna Beach" },
   { src: "/home-hero/santa-barbara.jpg", alt: "A beach in Santa Barbara" },
-  { src: "/home-hero/san-francisco.jpg", alt: "A beach in San Francisco" },
 ];
 
 const INTERVAL_MS = 20_000;
