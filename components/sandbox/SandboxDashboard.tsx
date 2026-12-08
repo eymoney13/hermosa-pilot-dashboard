@@ -364,7 +364,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
               </>}
             </div>
             <div className={s.sidebarNearby}>
-              <NearbyBeaches beaches={beaches} location={beachOrigin} counties={countyOf} onSelect={openBeach} place={searchedCity?.city ?? null} />
+              <NearbyBeaches beaches={beaches} location={beachOrigin} counties={countyOf} onSelect={openBeach} place={searchedCity?.city ?? null} featureFirst />
             </div>
             <section className={s.requestPlain} aria-label="Get more from Neptune">
               <h2 className={s.cardSubtitle}>Don’t see your beach?</h2>

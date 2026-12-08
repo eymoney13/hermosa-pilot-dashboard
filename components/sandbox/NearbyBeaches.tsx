@@ -21,7 +21,7 @@ type Ranked = { beach: BeachData; miles: number };
  * browser's precise location is only asked for when the reader presses the
  * button.
  */
-export default function NearbyBeaches({ beaches, location, counties, onSelect, place: searched = null, forecastDate }: {
+export default function NearbyBeaches({ beaches, location, counties, onSelect, place: searched = null, forecastDate, featureFirst = false }: {
   beaches: BeachData[];
   /** Shared with the phone map's nearest-beach card; see useBeachOrigin. */
   location: BeachOrigin;
@@ -32,21 +32,24 @@ export default function NearbyBeaches({ beaches, location, counties, onSelect, p
   place?: CoastalCity | null;
   /** The day the figures are for (YYYY-MM-DD), shown small under the heading. */
   forecastDate?: string;
+  /** Open the closest beach's forecast up top even without a searched city (the map view). */
+  featureFirst?: boolean;
 }) {
   const { busy, error, locate } = location;
   const searchedOrigin = useMemo<Origin | null>(() => searched ? { latitude: searched.latitude, longitude: searched.longitude, source: "approximate" } : null, [searched]);
   const origin = searchedOrigin ?? location.origin;
   const ranked = useNearestBeaches(beaches, origin, Infinity);
   const inCity = useMemo(() => searched ? ranked.filter((r) => r.miles <= IN_CITY_MILES && isBeachInCity(r.beach.name, searched)) : [], [ranked, searched]);
-  // A searched city opens with one beach's forecast already on screen (its own
-  // closest beach, else the closest one), so the reading is there without a tap.
-  const featured = searched ? inCity[0] ?? ranked[0] ?? null : null;
+  // A searched city (or the map view) opens with one beach's forecast already
+  // on screen (the city's own closest beach, else the closest one), so the
+  // reading is there without a tap.
+  const featured = searched || featureFirst ? inCity[0] ?? ranked[0] ?? null : null;
   const inCityRest = inCity.filter((r) => r !== featured);
   const nearest = useMemo(() => ranked.filter((r) => !inCity.includes(r) && r !== featured).slice(0, COUNT), [ranked, inCity, featured]);
   const inCityId = useId();
   const nearId = useId();
 
-  const place = origin.source === "default" ? "South Bay, Los Angeles" : nearest[0] ? `Near ${nearest[0].beach.name}` : "Near you";
+  const place = origin.source === "default" ? "South Bay, Los Angeles" : ranked[0] ? `Near ${ranked[0].beach.name}` : "Near you";
 
   const rows = (list: Ranked[]) => (
     <ul className={s.list}>
