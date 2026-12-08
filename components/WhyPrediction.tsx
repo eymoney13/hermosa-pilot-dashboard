@@ -104,7 +104,7 @@ function sampleLevel(mpn: number) {
 function LatestSample({ rows }: { rows: { date: string | null; mpn: number }[] }) {
   return (
     <div>
-      <h3 className="text-[17px] font-bold text-gray-900">Latest Sample</h3>
+      <h3 className="text-[15px] font-bold text-gray-900">Latest Sample</h3>
       <table className="mt-2 w-full border-collapse text-[13px]">
         <thead>
           <tr>
