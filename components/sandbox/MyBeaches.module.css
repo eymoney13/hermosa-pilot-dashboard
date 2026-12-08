@@ -1,0 +1,29 @@
+/* The My Beaches tab. Rows reuse NearbyBeaches.module.css. */
+.root { max-width: 720px; margin: 0 auto; padding: 24px 32px 8px; font-family: var(--font-montserrat), sans-serif; }
+.title { font-size: clamp(26px, 5vw, 34px); font-weight: 800; letter-spacing: -.03em; color: #173a3c; margin: 0 0 16px; }
+.title:focus { outline: none; }
+
+.list { margin-top: 0; }
+/* The row opens the beach; the star beside it takes the beach off the list. */
+.item { display: flex; align-items: center; }
+.item > button:first-child { flex: 1; min-width: 0; }
+.item > .unstar { display: grid; place-items: center; flex: none; width: 44px; padding: 0; height: 44px; margin-right: 6px; border-radius: 999px; color: #e0a100; }
+.item > .unstar svg { fill: currentColor; }
+.item > .unstar:hover { background: #fdf6e3; }
+
+.empty { display: grid; justify-items: center; gap: 10px; padding: 36px 24px; border: 1px dashed #c9d6d2; border-radius: 16px; background: #fff; text-align: center; }
+.emptyIcon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 999px; background: #fdf6e3; color: #e0a100; }
+.empty h2 { font-size: 18px; font-weight: 700; color: #173a3c; }
+.empty p { max-width: 340px; font-size: 14px; line-height: 1.5; color: #4a5f61; }
+.emptyButton { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; margin-top: 6px; padding: 0 22px; border-radius: 999px; background: #2c8487; color: #fff; font-size: 15px; font-weight: 700; }
+.emptyButton:hover { background: #24706f; }
+
+/* The Save star on a beach page, beside its name. */
+.star { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 38px; padding: 0 14px 0 11px; border: 1px solid #dce5e2; border-radius: 999px; background: #fff; color: #173a3c; font-family: var(--font-montserrat), sans-serif; font-size: 14px; font-weight: 700; transition: background .15s, border-color .15s; }
+.star:hover { border-color: #e0a100; }
+.star svg { color: #8a9a9c; }
+.star[aria-pressed="true"] { border-color: #f0d27a; background: #fdf6e3; }
+.star[aria-pressed="true"] svg { color: #e0a100; fill: currentColor; }
+@media (prefers-reduced-motion: reduce) { .star { transition: none; } }
+
+@media (max-width: 900px) { .root { padding: 18px 16px 8px; } }
