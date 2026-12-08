@@ -43,7 +43,7 @@
 .labs td.levelModerate { color: #8a6d0b; }
 .labs td.levelHigh { color: #e8502e; }
 /* The level key between the heading and the table, in the table's colours. */
-.labLegend { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--o-muted); }
+.labLegend { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--o-muted); }
 .labLegend li { display: inline-flex; align-items: center; gap: 6px; }
 .labLegend b { font-weight: 600; }
 .labLegend .levelLow { color: #2d8a4e; }
