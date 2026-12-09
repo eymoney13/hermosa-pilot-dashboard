@@ -27,6 +27,7 @@ export default function OverviewMapClient({
   trackpadPinchZoom,
   userLocation,
   focus,
+  viewKey,
 }: {
   beaches: BeachData[];
   fallbackCenter: [number, number];
@@ -43,6 +44,7 @@ export default function OverviewMapClient({
   trackpadPinchZoom?: boolean;
   userLocation?: [number, number] | null;
   focus?: MapFocus | null;
+  viewKey?: string;
 }) {
   return (
     <div className="h-[460px] w-full sm:h-[560px]">
@@ -62,6 +64,7 @@ export default function OverviewMapClient({
         trackpadPinchZoom={trackpadPinchZoom}
         userLocation={userLocation}
         focus={focus}
+        viewKey={viewKey}
       />
     </div>
   );
