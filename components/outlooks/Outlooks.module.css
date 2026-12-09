@@ -124,3 +124,31 @@
 .requestError { color: #a63d36 !important; font-weight: 600; }
 .requestDone { margin-top: 14px !important; padding: 10px 12px; border-radius: 4px; background: var(--o-blue-bg); color: var(--o-ink) !important; font-weight: 600; }
 .trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+/* The panel's Last Sample: the Latest Samples table, one row, tighter. */
+.labs.lastSample { margin-top: 6px; font-size: 13.5px; }
+.labs.lastSample th { padding-bottom: 6px; font-size: 13px; border-bottom-color: #cfdcec; }
+.labs.lastSample td { padding: 8px 8px 2px 0; border-bottom: 0; font-size: 15px; }
+.labs.lastSample td:last-child { padding-right: 0; font-weight: 700; }
+
+/* Outlook page layout. Desktop: two stacked columns (see OutlookDetail), so
+   neither side leaves a gap waiting for the other; the fine print spans both.
+   Narrower: one column, panel → forecast box → samples → advisories →
+   nearby → fine print. */
+@media (min-width: 1100px) {
+  .outlookDetail { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 32px; }
+  .outlookMain, .outlookSide { display: grid; gap: 22px; align-content: start; min-width: 0; }
+  .outlookMain > *, .outlookSide > *, .outlookMain > * > section, .outlookSide > * > section { margin-top: 0; }
+  .slotFinePrint { grid-column: 1 / -1; }
+  /* Tighter sample rows, so the right column ends about where the left does. */
+  .outlookSide .labs td { padding-top: 8px; padding-bottom: 8px; }
+}
+@media (max-width: 1099px) {
+  .outlookMain, .outlookSide { display: contents; }
+  .slotPanel { order: 1; }
+  .slotForecast { order: 2; }
+  .slotLabs { order: 3; }
+  .slotAdvisory { order: 4; }
+  .slotNearby { order: 5; }
+  .slotFinePrint { order: 6; }
+}
