@@ -35,7 +35,7 @@ export default async function Activate({searchParams}: {searchParams: Promise<{s
   return <main className="mx-auto max-w-lg px-6 py-20">
     <p className="text-sm text-teal-700">Neptune Pro</p>
     <h1 className="mt-3 text-3xl font-semibold">{purchase?.active ? "Activate your Pro account" : "Check your purchase"}</h1>
-    {purchase?.active ? <><p className="mt-5">{purchase.freeUntil ? "Your free Neptune Pro is ready. No card needed. " : "Your payment is confirmed. "}Create an account or sign in, and verify the same email address you used at checkout.</p>
+    {purchase?.active ? <><p className="mt-5">{purchase.freeUntil ? "Your free Neptune Pro is ready. No card needed. " : purchase.trialEnds ? `Your free trial has started and runs until ${new Date(purchase.trialEnds).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" })}. ` : "Your payment is confirmed. "}Create an account or sign in, and verify the same email address you used at checkout.</p>
       {query.error === "retry" ? <p role="alert" className="mt-4">We couldn’t finish activation just now. Please try again. You do not need to check out again.</p> : query.error && <p role="alert" className="mt-4">We couldn’t link this purchase. Verify your checkout email in your account, or sign in to the account that originally activated it. If you have another subscription, contact support before paying again.</p>}
       <ActivatePurchase action={continueActivation} automatic={!query.error} />
       {user && <p className="mt-4 text-sm">Manage your verified email addresses from your account menu on the dashboard.</p>}

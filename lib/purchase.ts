@@ -3,12 +3,13 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { currentUser, clerkClient } from "@clerk/nextjs/server";
 import { proMailConfigured, sendProMail } from "./proMailer";
-import { checkoutPrices } from "./checkoutPrices";
+import { checkoutPrices, monthlyUpsellPrice } from "./checkoutPrices";
 import { checkoutPromotion } from "./promoCheckout";
 import { CheckoutError } from "./checkoutError";
 import { promoEnabled, reconcilePromo } from "./promoAccess";
 import { purchaseEmail } from "./purchaseEmail";
 import { stripe, subscriptionDb as db, siteUrl, PRO_PLANS, isProPlan, hasLiveSubscription, type ProPlan, type Stripe } from "./subscription";
+import { PRO_TRIAL_DAYS } from "./proPlans";
 import { normalizedEmail, verifiedBuyer, paymentFirstAllowed, paidCheckout } from "./purchasePolicy";
 
 export function isPaymentFirstEnabled(): boolean { return paymentFirstAllowed(process.env); }
@@ -20,13 +21,18 @@ function validEmail(email: string) { return email.length <= 254 && /^[^\s@]+@[^\
 
 // POST only. The database elects a single checkout attempt for an email across
 // tabs/processes. Stripe idempotency makes retries return that same checkout.
-export async function startPurchase(plan: ProPlan, rawEmail: string, rawPosthogId = "", browserAttempt = "", rawPromoCode?: string): Promise<string> {
+// cancelPath: where Stripe's back link returns the buyer, a same-site path.
+export async function startPurchase(plan: ProPlan, rawEmail: string, rawPosthogId = "", browserAttempt = "", rawPromoCode?: string, cancelPath = "/california#sandbox-pro"): Promise<string> {
+  if (!/^\/[A-Za-z0-9/_#-]*$/.test(cancelPath) || cancelPath.startsWith("//")) throw new Error("Invalid return path");
   if (!isPaymentFirstEnabled()) throw new CheckoutError("configuration", "Checkout is unavailable");
   if (!proMailConfigured()) throw new CheckoutError("configuration", "Activation email is not configured");
   siteUrl(); // Validate the return origin before creating anything at Stripe.
   const prices = await checkoutPrices();
   if (rawPromoCode !== undefined && plan !== "monthly") throw new Error("Free-month promotions require monthly checkout");
   const promotion = rawPromoCode === undefined ? "" : await checkoutPromotion(rawPromoCode, prices.monthly);
+  // Monthly checkout (not a promo redemption) opens on the price that carries
+  // Stripe's switch-to-yearly offer, when one is configured.
+  const upsell = plan === "monthly" && !promotion ? await monthlyUpsellPrice(prices.yearly) : null;
   const buyerEmail = normalizedEmail(rawEmail);
   if (!buyerEmail && !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(browserAttempt)) throw new Error("Invalid checkout attempt");
   if (buyerEmail && !validEmail(buyerEmail)) throw new Error("Enter a valid checkout email");
@@ -96,21 +102,28 @@ export async function startPurchase(plan: ProPlan, rawEmail: string, rawPosthogI
   if (existing?.status === "complete") return `${siteUrl()}/pro/recover`;
   if (existing?.status === "open" && existing.url) {
     const items = await stripe().checkout.sessions.listLineItems(existing.id, { limit: 2 });
-    if (items.data.length === 1 && !items.has_more && items.data[0].quantity === 1 && items.data[0].price?.id === prices[plan] &&
+    if (items.data.length === 1 && !items.has_more && items.data[0].quantity === 1 && (items.data[0].price?.id === prices[plan] || (!!upsell && items.data[0].price?.id === upsell)) &&
         (existing.metadata?.redeem_promotion_id || "") === promotion) return existing.url;
     // Pre-migration checkout links used newly generated products, which cannot
     // enforce the monthly-only coupon restriction. Retire them before retrying.
     await stripe().checkout.sessions.expire(existing.id);
     await db()`UPDATE pro_checkout_attempts SET expires_at = now() - interval '1 second'
       WHERE email = ${email} AND attempt_id = ${attempt.attempt_id}`;
-    return startPurchase(plan, rawEmail, rawPosthogId, browserAttempt, rawPromoCode);
+    return startPurchase(plan, rawEmail, rawPosthogId, browserAttempt, rawPromoCode, cancelPath);
   }
   if (new Date(attempt.expires_at).getTime() - Date.now() < 31 * 60_000) throw new Error("Please try again after this checkout expires");
   const history = user ? await db()`SELECT stripe_customer_id, promo_redeemed_at FROM pro_subscriptions WHERE clerk_user_id = ${user.id} ORDER BY updated_at DESC` : [];
   const customer = history.find(row => row.stripe_customer_id)?.stripe_customer_id;
   const redeemed = history.some(row => row.promo_redeemed_at);
   if (promotion && redeemed) throw new CheckoutError("ineligible_account", "This account has already redeemed a free promo");
-  const noCardPromo = promoEnabled() && attempt.plan === "monthly";
+  // A free trial for a first subscription. Not with a promo code (that is its
+  // own free month), and not for a signed-in account that has subscribed
+  // before. A signed-out buyer is unknown until Stripe has their email, so a
+  // returning subscriber who checks out signed out can still get one.
+  const trialDays = promotion || history.length ? 0 : PRO_TRIAL_DAYS;
+  // The no-card promo path reads a $0 checkout as a promo month; a trial
+  // checkout is also $0 today, so the two never combine.
+  const noCardPromo = !trialDays && promoEnabled() && attempt.plan === "monthly";
   const session = await stripe().checkout.sessions.create({
     mode: "subscription", ...(customer ? { customer } : buyerEmail ? { customer_email: buyerEmail } : {}), payment_method_types: ["card"],
     ...(promotion ? { discounts: [{ promotion_code: promotion }] } : { allow_promotion_codes: !noCardPromo || !redeemed }),
@@ -118,15 +131,17 @@ export async function startPurchase(plan: ProPlan, rawEmail: string, rawPosthogI
     payment_method_collection: noCardPromo ? "if_required" : "always",
     expires_at: Math.floor(new Date(attempt.expires_at).getTime() / 1000),
     // Analytics join key only. Shape-checked because it arrives from the form.
-    metadata: { flow: "payment_first_v1", plan: attempt.plan, attempt_id: attempt.attempt_id,
+    metadata: { flow: "payment_first_v1", plan: attempt.plan, attempt_id: attempt.attempt_id, trial_days: String(trialDays),
       ...(noCardPromo ? { promo_no_card: "1" } : {}),
       ...(promotion ? { redeem_promotion_id: promotion } : {}),
       ...(/^[\w$.:-]{1,200}$/.test(rawPosthogId) ? { posthog_distinct_id: rawPosthogId } : {}) },
-    custom_text: { submit: { message: (promotion ? "Free month of Neptune Pro. No card required. Access ends automatically after one month." : noCardPromo ? "Eligible free monthly promos end automatically unless you choose Keep Pro. Paid subscriptions renew until canceled." : "Renews automatically until canceled.") + " After checkout, activate your account using the same email. Full refund within 7 days of your first purchase; contact ethan@projectneptune.co." } },
-    subscription_data: { metadata: { flow: "payment_first_v1", plan: attempt.plan } },
-    line_items: [{ quantity: 1, price: prices[attempt.plan] }],
+    custom_text: { submit: { message: trialDays ? `Your ${trialDays}-day free trial starts today. You won't be charged until it ends; cancel anytime before then in Manage Pro. After checkout, activate your account using the same email.` : (promotion ? "Free month of Neptune Pro. No card required. Access ends automatically after one month." : noCardPromo ? "Eligible free monthly promos end automatically unless you choose Keep Pro. Paid subscriptions renew until canceled." : "Renews automatically until canceled.") + " After checkout, activate your account using the same email. Full refund within 7 days of your first purchase; contact ethan@projectneptune.co." } },
+    subscription_data: { ...(trialDays ? { trial_period_days: trialDays } : {}), metadata: { flow: "payment_first_v1", plan: attempt.plan, trial_days: String(trialDays) } },
+    // The no-card promo path keeps the original monthly price: its coupons
+    // apply to that product only.
+    line_items: [{ quantity: 1, price: upsell && !noCardPromo ? upsell : prices[attempt.plan] }],
     success_url: `${siteUrl()}/pro/activate?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${siteUrl()}/california#sandbox-pro`,
+    cancel_url: `${siteUrl()}${cancelPath}`,
   }, { idempotencyKey: `neptune-purchase-${attempt.attempt_id}` });
   if (promoEnabled()) await db()`INSERT INTO pro_direct_checkout_reconcile (checkout_session_id) VALUES (${session.id}) ON CONFLICT DO NOTHING`;
   await db()`UPDATE pro_checkout_attempts SET checkout_session_id = ${session.id} WHERE email = ${email} AND attempt_id = ${attempt.attempt_id}`;
@@ -147,21 +162,27 @@ export async function syncPurchase(sessionId: string) {
   if (!subId || !customerId || !email || !isProPlan(session.metadata?.plan)) return null;
   const sub = await reconcilePromo(await stripe().subscriptions.retrieve(subId), session.metadata?.promo_no_card === "1" && (session.amount_total === 0 || session.payment_status === "no_payment_required"), normalizedEmail(email));
   const end = subscriptionPeriodEnd(sub);
-  const plan = session.metadata!.plan as ProPlan;
+  // What was actually bought: checkout can switch a monthly start to yearly
+  // (Stripe's upsell), so the subscription's own interval wins over the plan
+  // the checkout was opened with.
+  const interval = sub.items?.data[0]?.price?.recurring?.interval;
+  const plan: ProPlan = interval === "year" ? "yearly" : interval === "month" ? "monthly" : session.metadata!.plan as ProPlan;
   await db()`INSERT INTO pro_subscriptions
     (clerk_user_id, stripe_customer_id, stripe_subscription_id, status, current_period_end,
      price_cents, plan, checkout_session_id, checkout_email, stripe_observed_at, promo_access_ends_at, promo_redeemed_at, ended_at)
     VALUES (NULL, ${customerId}, ${subId}, ${sub.status}, ${end?.toISOString() ?? null},
-      ${PRO_PLANS[plan].cents}, ${plan}, ${session.id}, ${normalizedEmail(email)}, ${observed}, ${sub.metadata.promo_no_card === "1" && sub.cancel_at ? new Date(sub.cancel_at * 1000).toISOString() : null}, ${sub.metadata.promo_redeemed_at ? new Date(Number(sub.metadata.promo_redeemed_at) * 1000).toISOString() : null}, ${sub.ended_at ? new Date(sub.ended_at * 1000).toISOString() : null})
+      ${sub.items?.data[0]?.price?.unit_amount ?? PRO_PLANS[plan].cents}, ${plan}, ${session.id}, ${normalizedEmail(email)}, ${observed}, ${sub.metadata.promo_no_card === "1" && sub.cancel_at ? new Date(sub.cancel_at * 1000).toISOString() : null}, ${sub.metadata.promo_redeemed_at ? new Date(Number(sub.metadata.promo_redeemed_at) * 1000).toISOString() : null}, ${sub.ended_at ? new Date(sub.ended_at * 1000).toISOString() : null})
     ON CONFLICT (stripe_subscription_id) DO UPDATE SET
       status = EXCLUDED.status, current_period_end = EXCLUDED.current_period_end,
       promo_access_ends_at = EXCLUDED.promo_access_ends_at,
       promo_redeemed_at = COALESCE(pro_subscriptions.promo_redeemed_at, EXCLUDED.promo_redeemed_at), ended_at = EXCLUDED.ended_at,
       stripe_observed_at = EXCLUDED.stripe_observed_at, updated_at = now()
     WHERE pro_subscriptions.stripe_observed_at <= EXCLUDED.stripe_observed_at`;
-  return { sessionId: session.id, email: normalizedEmail(email), subscriptionId: subId,
+  return { sessionId: session.id, email: normalizedEmail(email), subscriptionId: subId, plan,
     freeUntil: sub.metadata.promo_no_card === "1" && sub.cancel_at ? new Date(sub.cancel_at * 1000).toISOString() : undefined,
-    active: sub.status === "active" && !!end && end.getTime() > Date.now() && !(sub.metadata.promo_no_card === "1" && sub.cancel_at && sub.cancel_at * 1000 <= Date.now()) };
+    // A free trial is Pro from the first day; this is when it ends.
+    trialEnds: sub.status === "trialing" && sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : undefined,
+    active: (sub.status === "active" || sub.status === "trialing") && !!end && end.getTime() > Date.now() && !(sub.metadata.promo_no_card === "1" && sub.cancel_at && sub.cancel_at * 1000 <= Date.now()) };
 }
 export async function refreshPurchaseSubscription(id: string): Promise<void> {
   const observed = new Date().toISOString();

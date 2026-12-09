@@ -1,7 +1,8 @@
 import { promoEnabled } from "@/lib/promoAccess";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { accountRequired } from "@/lib/accessGate";
 import DashboardTabs from "@/components/DashboardTabs";
 import SandboxDashboard from "@/components/sandbox/SandboxDashboard";
 import ProjectNeptuneLogo from "@/components/ProjectNeptuneLogo";
@@ -66,7 +67,7 @@ export default async function LocationPage({
   searchParams,
 }: {
   params: Promise<{ location: string }>;
-  searchParams: Promise<{ pro?: string }>;
+  searchParams: Promise<{ pro?: string; welcome?: string }>;
 }) {
   const { location } = await params;
   const config = getLocation(location);
@@ -98,6 +99,9 @@ export default async function LocationPage({
   ]);
 
   const { entitled } = access;
+  // Accounts required: proxy.ts already sent signed-out readers to the landing
+  // page; this is the server's own check, in case the proxy is bypassed.
+  if (location === "california" && accountRequired() && !access.signedIn) redirect("/");
   // The panel shows the newest few; the spill check below reads every item.
   const news = latestNews(feedItems);
 
@@ -124,6 +128,8 @@ export default async function LocationPage({
   if (location === "california") {
     const { isPaymentFirstEnabled } = await import("@/lib/purchase");
     const openForecast = entitled && (await searchParams).pro === "activated";
+    // Just made a free account on /sign-up.
+    const welcomeFree = access.signedIn && !entitled && (await searchParams).welcome === "free";
     // Water Quality Outlooks: null (and no file read) unless NEPTUNE_OUTLOOKS_ENABLED
     // is "true". Forecast payloads are not attached here; the client already has
     // the redacted `beaches` and joins on station code, so nothing paid is
@@ -156,6 +162,7 @@ export default async function LocationPage({
         accountState={access.state}
         alertsEnabled={alertsEnabled}
         openForecast={openForecast}
+        welcomeFree={welcomeFree}
         checkoutReady={isClerkConfigured() && isStripeConfigured() && isPaymentFirstEnabled()}
         promoReady={promoEnabled()}
         account={<AccountControl location={config.slug} hideAvatar={access.signedIn} />}

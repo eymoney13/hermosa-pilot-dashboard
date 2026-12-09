@@ -35,7 +35,7 @@ const events=[];const analytics={planProperties:plan=>({plan:plan==='yearly'?'an
 for(const path of ['components/sandbox/SandboxProOffer.tsx','components/california-sandbox/components/sandbox/SandboxProOffer.tsx']){
  const css={__esModule:true,default:new Proxy({},{get:(_,key)=>key})};
  let selectedPlan="yearly";
- const Offer=load(path,{'next/link':link,react:{...React,useRef:()=>({current:null}),useEffect:()=>{},useState:()=>[selectedPlan,next=>{selectedPlan=next;}]},'posthog-js':{__esModule:true,default:{capture:(...args)=>events.push(args)}},'@/lib/analytics':analytics,'@/components/california-sandbox/lib/analytics':analytics,'./SandboxDashboard.module.css':css,'./SandboxProOffer.module.css':css}).default;
+ const Offer=load(path,{'next/link':link,react:{...React,useRef:()=>({current:null}),useEffect:()=>{},useState:()=>[selectedPlan,next=>{selectedPlan=next;}]},'posthog-js':{__esModule:true,default:{capture:(...args)=>events.push(args)}},'@/lib/analytics':analytics,'@/lib/proPlans':{PRO_PLANS:{monthly:{cents:500,label:'$5/month'},yearly:{cents:5000,label:'$50/year'}},PRO_TRIAL_DAYS:14,YEARLY_SAVING_PERCENT:17,formatDollars:c=>`$${c/100}`},'@/components/california-sandbox/lib/analytics':analytics,'./SandboxDashboard.module.css':css,'./SandboxProOffer.module.css':css}).default;
  const props={checkoutReady:true,promoReady:true,alertsEnabled:true,ctaLocation:'dashboard',pageContext:'dashboard'};
  const tree=Offer(props);const rendered=renderToStaticMarkup(tree);
  assert.match(rendered,/Have a (?:promo )?code\?/);assert.match(rendered,/href="\/pro\/redeem"/);

@@ -9,9 +9,10 @@ export default function DashboardClerkProvider({ children }: { children: ReactNo
   const inSandbox = ["/sandbox", "/california", "/pro"].some(path => pathname === path || pathname?.startsWith(`${path}/`));
 
   // Clerk configures UserButton sign-out at the provider level. Preserve the
-  // default on other boards; sandbox members return to its anonymous free view.
+  // default on other boards; California readers go to /, which is the landing
+  // page when accounts are required and the forecast app when they are not.
   return (
-    <ClerkProvider afterSignOutUrl={inSandbox ? "/california" : undefined}>
+    <ClerkProvider afterSignOutUrl={inSandbox ? "/" : undefined}>
       {children}
     </ClerkProvider>
   );

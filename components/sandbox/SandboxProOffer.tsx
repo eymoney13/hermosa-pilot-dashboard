@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { BeachData } from "@/lib/data";
 import { beachProperties, planProperties, type CtaLocation, type PageContext } from "@/lib/analytics";
+import { formatDollars, PRO_PLANS, PRO_TRIAL_DAYS, YEARLY_SAVING_PERCENT } from "@/lib/proPlans";
 import card from "./SandboxProOffer.module.css";
 
 // Sandbox-only Pro upgrade card.
@@ -26,7 +27,7 @@ export default function SandboxProOffer({ checkoutReady, promoReady = false, ale
   const [plan, setPlan] = useState<"yearly" | "monthly">("yearly");
   const context = { board_location: "California", cta_location: ctaLocation, page_context: pageContext, ...(beach ? beachProperties(beach, "southbay") : {}) };
   const clicked = (plan: "monthly" | "yearly") => {
-    posthog.capture("pro_cta_clicked", { ...context, ...planProperties(plan) });
+    posthog.capture("pro_cta_clicked", { ...context, trial_days: PRO_TRIAL_DAYS, ...planProperties(plan) });
     posthog.capture("alert_upgrade_clicked", { page_source: "california_pro_offer", selected_beach: beach?.code ?? null, subscriber_plan: "free" });
   };
 
@@ -51,12 +52,13 @@ export default function SandboxProOffer({ checkoutReady, promoReady = false, ale
 
   const planSelector = (
     <div className={card.planSelector} role="group" aria-label="Choose billing period">
-      <button type="button" aria-pressed={plan === "yearly"} onClick={() => setPlan("yearly")}><strong>$20<span>/year</span></strong><small>Save 17%</small></button>
-      <button type="button" aria-pressed={plan === "monthly"} onClick={() => setPlan("monthly")}><strong>$2<span>/month</span></strong></button>
+      <button type="button" aria-pressed={plan === "yearly"} onClick={() => setPlan("yearly")}><strong>{formatDollars(PRO_PLANS.yearly.cents)}<span>/year</span></strong><small>Save {YEARLY_SAVING_PERCENT}%</small></button>
+      <button type="button" aria-pressed={plan === "monthly"} onClick={() => setPlan("monthly")}><strong>{formatDollars(PRO_PLANS.monthly.cents)}<span>/month</span></strong></button>
     </div>
   );
   const checkout = <>
-    {checkoutReady ? <Link className={card.upgradeCta} prefetch={false} onClick={() => clicked(plan)} href={`/pro/start?plan=${plan}&from=%2Fcalifornia`}>Get Neptune Pro <span aria-hidden="true">→</span></Link> : <button className={card.upgradeCta} type="button" disabled>Get Neptune Pro <span aria-hidden="true">→</span></button>}
+    {checkoutReady ? <Link className={card.upgradeCta} prefetch={false} onClick={() => clicked(plan)} href={`/pro/start?plan=${plan}&from=%2Fcalifornia`}>Start {PRO_TRIAL_DAYS}-day free trial <span aria-hidden="true">→</span></Link> : <button className={card.upgradeCta} type="button" disabled>Start {PRO_TRIAL_DAYS}-day free trial <span aria-hidden="true">→</span></button>}
+    {checkoutReady && <p className={card.trialNote}>{PRO_TRIAL_DAYS} days free, then {PRO_PLANS[plan].label}. Cancel anytime.</p>}
     {checkoutReady && promoReady && <Link className={card.redeemLink} prefetch={false} href="/pro/redeem" onClick={() => posthog.capture("promo_redemption_clicked", context)}>Have a code? <span>Redeem</span></Link>}
     {!checkoutReady && <p className={card.previewNote}>Checkout is currently unavailable in this preview.</p>}
   </>;
@@ -77,7 +79,7 @@ export default function SandboxProOffer({ checkoutReady, promoReady = false, ale
         <article className={card.pro} aria-label="Neptune Pro">
           <header className={card.planHeader}>{!compact && <p className={card.eyebrow}>More days. More beaches.</p>}<h3>Neptune Pro</h3></header>
           {compact && <div className={card.priceRow}>
-            <p className={card.price}><strong>{plan === "yearly" ? "$20" : "$2"}</strong><span>{plan === "yearly" ? "/year" : "/month"}</span></p>
+            <p className={card.price}><strong>{formatDollars(PRO_PLANS[plan].cents)}</strong><span>{plan === "yearly" ? "/year" : "/month"}</span></p>
             {planSelector}
           </div>}
           <div className={card.feature}><p className={card.eyebrow}>Forecast access</p><h4>Today + the next 3 days</h4><p>Find the day that fits your plans.</p><div className={card.days} aria-label="Today and the next three days included"><span>Today</span><span>Day 1</span><span>Day 2</span><span>Day 3</span></div></div>

@@ -7,7 +7,8 @@ import Link from "next/link";
 import ProLapsedNotice from "./ProLapsedNotice";
 import type { AccountState } from "@/lib/subscription";
 import { UserButton } from "@clerk/nextjs";
-import { ArrowRight, ChevronRight, List, Map, MapPin, Maximize2, Minimize2, Search, Star, Waves } from "lucide-react";
+import { ArrowRight, ChevronRight, List, Map, MapPin, Maximize2, Minimize2, Search, Star, Waves, X } from "lucide-react";
+import { PRO_TRIAL_DAYS } from "@/lib/proPlans";
 import { formatMonthDayYear, orderForList, STATUS_BAND, type BeachData } from "@/lib/data";
 import type { NewsItem } from "@/lib/news";
 import { beachProperties, type CtaLocation } from "@/lib/analytics";
@@ -65,7 +66,7 @@ function lockPageScroll() {
 
 const ORANGE_COUNTY_STATIONS = ["OSB04", "0", "BNB05", "DSB4Z"];
 
-export default function SandboxDashboard({ beaches, predictionDate, fallbackCenter, listTopStations, entitled, alertsEnabled, checkoutReady, promoReady = false, openForecast = false, signedIn = entitled, accountState, account, faq, news, newsEnabled, advisory, outlooks = null, tickerItems = NO_TICKER, initialView = "home" }: {
+export default function SandboxDashboard({ beaches, predictionDate, fallbackCenter, listTopStations, entitled, alertsEnabled, checkoutReady, promoReady = false, openForecast = false, welcomeFree = false, signedIn = entitled, accountState, account, faq, news, newsEnabled, advisory, outlooks = null, tickerItems = NO_TICKER, initialView = "home" }: {
   beaches: BeachData[];
   /** The screen to open on; the homepage search unless a caller (or a test) wants the map. */
   initialView?: "home" | "map";
@@ -79,6 +80,8 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   checkoutReady: boolean;
   promoReady?: boolean;
   openForecast?: boolean;
+  /** Just created a free account: a welcome line with a nudge towards the Pro trial. */
+  welcomeFree?: boolean;
   account: ReactNode;
   faq: ReactNode;
   news: NewsItem[];
@@ -125,6 +128,15 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
     posthog.capture("water_quality_dashboard_viewed", {board_location:"California", region:"southbay", access: entitled ? "pro" : "free"});
     if (openForecast && entitled) posthog.capture("pro_activation_dashboard_opened", {board_location:"California"});
   }, [entitled, openForecast]);
+  const [welcome, setWelcome] = useState(welcomeFree);
+  useEffect(() => {
+    if (!welcomeFree) return;
+    posthog.capture("free_account_created", { board_location: "California" });
+    // Off the address bar, so a reload or a shared link doesn't welcome again.
+    const url = new URL(window.location.href);
+    url.searchParams.delete("welcome");
+    window.history.replaceState(window.history.state, "", url);
+  }, [welcomeFree]);
   // The last link that sent the reader to the Pro card. Cleared whenever the
   // page changes under them, so a stale click is never credited later.
   const [proMoment, setProMoment] = useState<CtaLocation | null>(null);
@@ -342,6 +354,12 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
         }}>Get Pro</a>}{signedIn && <UserButton />}<SandboxMenu account={account} /></div>
       </header>
       {(splitLanding || homeLanding) && <RiskTicker items={tickerItems} onSelect={openBeach} />}
+      {welcome && (
+        <div className={s.welcome} role="status">
+          <p><strong>Your free account is ready.</strong> Today’s forecast for every beach is yours. Want the next 3 days too? <a href="#sandbox-pro" onClick={() => { setWelcome(false); setProMoment("welcome_banner"); }}>Try Pro free for {PRO_TRIAL_DAYS} days</a></p>
+          <button type="button" aria-label="Dismiss" onClick={() => setWelcome(false)}><X size={18} aria-hidden="true" /></button>
+        </div>
+      )}
       {homeLanding && (
         <section className={s.home} aria-label="Find your beach">
           <div className={s.homeHero}>

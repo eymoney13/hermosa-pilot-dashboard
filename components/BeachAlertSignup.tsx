@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Lock, Mail, X } from "lucide-react";
 import posthog from "posthog-js";
+import { formatDollars, PRO_PLANS, YEARLY_SAVING_CENTS } from "@/lib/proPlans";
 import { subscribeToAlerts } from "@/app/actions/alerts";
 import { IDLE_ALERT_STATE, type AlertFormState } from "@/lib/alertForm";
 
@@ -220,11 +221,11 @@ export default function BeachAlertSignup({
                 <div className="mt-1 grid w-full max-w-xs grid-cols-2 gap-2">
                   {(
                     [
-                      { plan: "monthly", label: "$2", sub: "per month" },
+                      { plan: "monthly", label: formatDollars(PRO_PLANS.monthly.cents), sub: "per month" },
                       {
                         plan: "yearly",
-                        label: "$20",
-                        sub: "per year · save $4",
+                        label: formatDollars(PRO_PLANS.yearly.cents),
+                        sub: `per year · save ${formatDollars(YEARLY_SAVING_CENTS)}`,
                       },
                     ] as const
                   ).map((option) => (

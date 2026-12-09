@@ -6,10 +6,9 @@ import { notFound, redirect } from "next/navigation";
 import { SignIn } from "@clerk/nextjs";
 import { isClerkConfigured } from "@/lib/clerkConfig";
 
-// Where a Pro subscriber signs back in — on a new device, or after clearing
-// their cookies. Nobody is ever sent here by the board itself: the dashboards
-// are anonymous and stay that way, so this page is reached from the account
-// control in the header or from a link in a Pro email.
+// Where a reader signs back in, free or Pro: from the landing page, the
+// account control in the header, or a link in a Pro email. Without a purchase
+// in hand, "Sign up" leads to the free account.
 //
 // Catch-all segment because Clerk routes its own sub-steps (factor-one,
 // factor-two, sso-callback) underneath this path.
@@ -34,7 +33,7 @@ export default async function SignInPage({searchParams}: {searchParams: Promise<
   if (await currentUser()) redirect(target);
   return (
     <main className="flex min-h-screen items-center justify-center bg-gray-50 px-6 py-16">
-      <SignIn routing="hash" initialValues={receipt?.active ? { emailAddress: receipt.email } : undefined} forceRedirectUrl={target} signUpUrl={receipt?.active ? `/sign-up?purchase=${encodeURIComponent(purchaseId!)}` : "/pro/recover"} />
+      <SignIn routing="hash" initialValues={receipt?.active ? { emailAddress: receipt.email } : undefined} forceRedirectUrl={target} signUpUrl={receipt?.active ? `/sign-up?purchase=${encodeURIComponent(purchaseId!)}` : "/sign-up"} />
     </main>
   );
 }
