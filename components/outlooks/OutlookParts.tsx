@@ -81,14 +81,18 @@ function InfluenceRow({ i }: { i: OutlookInfluence }) {
 }
 
 /** The beach's latest lab sample, shown in the blue outlook panel: date, then the reading under it. */
-export function LatestSample({ lab, now }: { lab: LabResult | undefined; now: number }) {
+/**
+ * The panel's Last Sample: one row of Date, Enterococcus (MPN/100 mL) and
+ * Low, Moderate or High, laid out like the Latest Samples table below.
+ */
+export function LatestSample({ lab }: { lab: LabResult | undefined }) {
   const [infoOpen, setInfoOpen] = useState(false);
   const infoId = useId();
-  const i = latestSampleInfluence(lab, now);
+  const level = lab ? sampleLevel(lab.resultMpn) : null;
   return (
     <div className={o.panelSample}>
       <span className={o.influenceLabel}>
-        {i.label}
+        Last Sample
         <button
           type="button"
           className={o.infoButton}
@@ -99,17 +103,28 @@ export function LatestSample({ lab, now }: { lab: LabResult | undefined; now: nu
         >
           <Info size={15} aria-hidden="true" />
         </button>
-        {i.status === "notable" && <span className={`${o.chip} ${o.chipNotable}`}>Notable</span>}
+        {level === "High" && <span className={`${o.chip} ${o.chipNotable}`}>Notable</span>}
       </span>
-      <span className={`${o.panelSampleValue} ${i.value !== null ? levelClass(i.value) : ""}`}>
-        {i.status === "unavailable" ? "—" : i.display}
-      </span>
-      {i.detail && <span className={o.influenceDetail}>{i.detail}</span>}
+      {lab ? (
+        <table className={`${o.labs} ${o.lastSample}`}>
+          <thead>
+            <tr><th scope="col">Date</th><th scope="col">Enterococcus</th><th scope="col">Result</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>{formatSampleDate(lab.sampleDate)}</td>
+              <td>{lab.display}</td>
+              <td className={levelClass(lab.resultMpn)}>{level}</td>
+            </tr>
+          </tbody>
+        </table>
+      ) : (
+        <span className={o.influenceDetail}>No water samples have been tested here in the past two years.</span>
+      )}
       {infoOpen && <SampleInfo id={infoId} />}
     </div>
   );
 }
-
 
 /** Green for Low, yellow for Moderate, red for High. */
 function levelClass(mpn: number): string {
@@ -117,30 +132,10 @@ function levelClass(mpn: number): string {
   return level === "High" ? o.levelHigh : level === "Moderate" ? o.levelModerate : o.levelLow;
 }
 
-function daysAgo(iso: string, now: number): string {
-  const days = Math.max(0, Math.floor((now - Date.parse(`${iso}T12:00:00Z`)) / 86_400_000));
-  return days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
-}
-
 /**
  * The beach's most recent lab sample as the third influencing factor, worded
  * for a reader rather than a lab: the date, the reading and its level.
  */
-export function latestSampleInfluence(lab: LabResult | undefined, now: number): OutlookInfluence {
-  const base = { key: "latest_sample", label: "Most recent sample", unit: "", ageDays: null };
-  if (!lab) {
-    return { ...base, value: null, display: "", status: "unavailable", detail: "No water samples have been tested here in the past two years." };
-  }
-  return {
-    ...base,
-    label: `Sample taken ${formatDay(lab.sampleDate)}`,
-    value: lab.resultMpn,
-    display: `${lab.display} MPN · ${sampleLevel(lab.resultMpn)}`,
-    status: sampleLevel(lab.resultMpn) === "High" ? "notable" : "context",
-    detail: `The latest sample result at this beach (${daysAgo(lab.sampleDate, now)}).`,
-  };
-}
-
 /** Under the latest sample: how often this station came back below the 104 MPN limit over the past year. */
 export function PastYearBelowLimit({ year }: { year: LabYear | null }) {
   if (!year) {
@@ -178,7 +173,9 @@ export function OutlookPanel({ outlook, stale, generatedAt, title = "Water Quali
     <section className={o.panel} aria-label={title}>
       <div className={o.eyebrowRow}>
         <span className={o.label}><span className={o.ring} aria-hidden="true" />{title}</span>
-        {outlook?.inputsDate && <span>Conditions for {formatDay(outlook.inputsDate)}</span>}
+        {/* When it was last updated, top right; the conditions date only if
+            there is no update time. */}
+        {updated ? <span>Updated {updated}</span> : outlook?.inputsDate && <span>Conditions for {formatDay(outlook.inputsDate)}</span>}
       </div>
       {outlook ? <>
         <h3 className={o.headline}>{outlook.headline}</h3>
@@ -190,7 +187,6 @@ export function OutlookPanel({ outlook, stale, generatedAt, title = "Water Quali
       {children}
       {stale && <p className={o.notice}>This outlook has not been updated recently{updated ? ` (last update ${updated})` : ""}. Conditions may have changed.</p>}
       {outlook?.dataStatus === "partial" && <p className={o.notice}>Some measurements were not received today and are marked unavailable below. Missing data is never treated as zero.</p>}
-      {updated && !stale && <p className={o.sub}>Updated {updated}</p>}
     </section>
   );
 }
