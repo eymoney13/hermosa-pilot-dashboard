@@ -856,6 +856,29 @@ function FocusView({ focus }: { focus: MapFocus }) {
 }
 
 /**
+ * Where each remembered map was last left, by viewKey, for this page load.
+ * Opening a beach unmounts the map; coming back (the Map tab or the browser's
+ * back button) remounts it, and without this it re-framed the whole state, so
+ * a reader who had panned to Ventura landed back near Seal Beach.
+ * focusKey is the focus (a searched city, a beach) the map had at the time.
+ */
+const savedViews = new Map<string, { focusKey: string; view: MapFocus }>();
+
+/** Keeps savedViews up to date as the reader pans and zooms. */
+function RememberView({ viewKey, focusKey }: { viewKey: string; focusKey: string }) {
+  const map = useMap();
+  useEffect(() => {
+    const save = () => {
+      const c = map.getCenter();
+      savedViews.set(viewKey, { focusKey, view: { latitude: c.lat, longitude: c.lng, zoom: map.getZoom() } });
+    };
+    map.on("moveend", save);
+    return () => { map.off("moveend", save); };
+  }, [map, viewKey, focusKey]);
+  return null;
+}
+
+/**
  * Leaflet only re-measures on window resize. When the container changes size
  * on its own (the homepage's Expand map), tell it, or the tiles stop short.
  */
@@ -886,6 +909,7 @@ export default function OverviewMap({
   trackpadPinchZoom = false,
   userLocation = null,
   focus = null,
+  viewKey,
 }: {
   beaches: BeachData[];
   fallbackCenter: [number, number];
@@ -907,6 +931,11 @@ export default function OverviewMap({
   userLocation?: [number, number] | null;
   /** A searched place to open on, instead of framing every beach. */
   focus?: MapFocus | null;
+  /**
+   * Remember where the reader left this map and reopen it there, unless it is
+   * opened on a new focus (a different searched city or beach).
+   */
+  viewKey?: string;
   /** Water Quality Outlook beaches. Empty unless the outlooks flag is on. */
   outlookPins?: OutlookPin[];
   onSelectOutlook?: (siteId: string, code: string) => void;
@@ -919,6 +948,16 @@ export default function OverviewMap({
     return [avgLat, avgLon];
   }, [points, fallbackCenter]);
   const outlookDot = useMemo(() => outlookIcon(), []);
+  // Read once, when the map mounts: the view to reopen on, if any. A map with
+  // no focus, or with the same focus it had when it was left, goes back to
+  // where the reader left it; a new focus wins.
+  const focusKey = focus ? `${focus.latitude},${focus.longitude},${focus.zoom}` : "";
+  const [restore] = useState(() => {
+    const saved = viewKey ? savedViews.get(viewKey) : undefined;
+    return saved && (!focus || saved.focusKey === focusKey) ? { view: saved.view, focusKey } : null;
+  });
+  // Until the focus changes (a new search while the map is open).
+  const restoring = restore !== null && restore.focusKey === focusKey;
   // Outlook pins get name labels too, one per beach (a site's first station),
   // placed after the forecast labels so they never push one aside.
   const labelPoints = useMemo<LabelPoint[]>(() => {
@@ -951,8 +990,8 @@ export default function OverviewMap({
 
   return (
     <MapContainer
-      center={focus ? [focus.latitude, focus.longitude] : center}
-      zoom={focus?.zoom ?? 13}
+      center={restore ? [restore.view.latitude, restore.view.longitude] : focus ? [focus.latitude, focus.longitude] : center}
+      zoom={restore?.view.zoom ?? focus?.zoom ?? 13}
       scrollWheelZoom={false}
       style={{ height: "100%", width: "100%" }}
     >
@@ -962,14 +1001,15 @@ export default function OverviewMap({
         subdomains={BASEMAP_SUBDOMAINS}
         maxZoom={BASEMAP_MAX_ZOOM}
       />
-      {focus ? <FocusView focus={focus} /> : <FitAll beaches={points} />}
+      {restoring ? null : focus ? <FocusView focus={focus} /> : <FitAll beaches={points} />}
+      {viewKey && <RememberView viewKey={viewKey} focusKey={focusKey} />}
       <MapInteractionAnalytics />
       {hintOpen && beaches.length > 0 && <TapHint beaches={beaches} onDismiss={() => dismissHint("close")} />}
-      {locateNearby && <NearbyLocation beaches={beaches} extras={outlookPins} onLocated={onLocated} autoLocate={!focus} />}
+      {locateNearby && <NearbyLocation beaches={beaches} extras={outlookPins} onLocated={onLocated} autoLocate={!focus && !restoring} />}
       {cooperativeGestures && <CooperativeGestures />}
       <TrackContainerSize />
       {trackpadPinchZoom && <TrackpadPinchZoom />}
-      {userLocation && <UserLocation position={userLocation} beaches={beaches} frame={!focus} />}
+      {userLocation && <UserLocation position={userLocation} beaches={beaches} frame={!focus && !restoring} />}
       {/* Outlooks first and pushed down the stack: forecasts stay on top. */}
       {outlookPins.map((p) => (
         <Marker
