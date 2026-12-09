@@ -1,0 +1,48 @@
+/* The My Beaches tab. Rows reuse NearbyBeaches.module.css. */
+.root { max-width: 720px; margin: 0 auto; padding: 24px 32px 8px; font-family: var(--font-montserrat), sans-serif; }
+.title { font-size: clamp(26px, 5vw, 34px); font-weight: 800; letter-spacing: -.03em; color: #173a3c; margin: 0 0 16px; }
+.title:focus { outline: none; }
+
+.list { margin-top: 0; }
+/* The row opens the beach; the star beside it takes the beach off the list. */
+.item { display: flex; align-items: center; }
+.item > button:first-child { flex: 1; min-width: 0; }
+.item > .unstar { display: grid; place-items: center; flex: none; width: 44px; padding: 0; height: 44px; margin-right: 6px; border-radius: 999px; color: #e0a100; }
+.item > .unstar svg { fill: currentColor; }
+.item > .unstar:hover { background: #fdf6e3; }
+
+.empty { display: grid; justify-items: center; gap: 10px; padding: 36px 24px; border: 1px dashed #c9d6d2; border-radius: 16px; background: #fff; text-align: center; }
+.emptyIcon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 999px; background: #fdf6e3; color: #e0a100; }
+.empty h2 { font-size: 18px; font-weight: 700; color: #173a3c; }
+.empty p { max-width: 340px; font-size: 14px; line-height: 1.5; color: #4a5f61; }
+.emptyButton { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; margin-top: 6px; padding: 0 22px; border-radius: 999px; background: #2c8487; color: #fff; font-size: 15px; font-weight: 700; }
+.emptyButton:hover { background: #24706f; }
+
+/* The star beside a beach's name: just the star, grey outline, gold and
+   filled once saved. It takes the heading's font size and one line of its
+   height (1lh), so it sits centred on the name's first line. */
+.star { display: inline-grid; place-items: center; flex: none; height: 1lh; padding: 0; font-size: clamp(23px,4vw,32px); color: #8a9a9c; transition: color .15s; }
+.star svg { width: .8em; height: .8em; }
+.star:hover { color: #e0a100; }
+.star[aria-pressed="true"] { color: #e0a100; }
+.star[aria-pressed="true"] svg { fill: currentColor; }
+.star:focus-visible { outline-offset: 2px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .star { transition: none; } }
+
+@media (max-width: 900px) { .root { padding: 18px 16px 8px; } }
+
+/* Free readers: the note under the star when it is already used, and the line
+   under the My Beaches list. */
+.starWrap { position: relative; display: inline-flex; flex: none; }
+.limitNote { position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; display: grid; gap: 6px; width: min(300px, calc(100vw - 40px)); padding: 14px 16px; border: 1px solid #dce5e2; border-radius: 12px; background: #fff; box-shadow: 0 12px 30px -14px rgba(23,58,60,.45); font-family: var(--font-montserrat), sans-serif; font-size: 13.5px; line-height: 1.45; letter-spacing: 0; color: #2b3f41; }
+.limitNote strong { padding-right: 22px; font-size: 14.5px; font-weight: 700; color: #173a3c; }
+.limitClose { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; color: #607174; }
+.limitClose:hover { background: #f1f4f3; }
+.limitPro, .upsell button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; justify-self: start; min-height: 38px; margin-top: 4px; padding: 0 16px; border-radius: 999px; background: #2c8487; color: #fff; font-size: 14px; font-weight: 700; }
+.limitPro:hover, .upsell button:hover { background: #24706f; }
+.upsell { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; margin-top: 14px; padding: 14px 16px; border-radius: 12px; background: #eef6f5; font-size: 13.5px; line-height: 1.45; color: #2b3f41; }
+.upsell strong { color: #173a3c; }
+.upsell button { flex: none; margin-top: 0; }
+@media (max-width: 600px) { .upsell { flex-direction: column; align-items: flex-start; } }
+/* Buttons don't take the page font on their own: Montserrat set on each. */
+.emptyButton, .limitPro, .upsell button { font-family: var(--font-montserrat), sans-serif; }

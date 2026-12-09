@@ -655,6 +655,7 @@
 @media (min-width: 1100px) {
   .contentWide { max-width: 1440px; }
   .contentWide .beachHeading { margin: 8px 0 16px; }
+  .contentWide .beachTitleRow > span { margin-top: 8px; }
   .contentWide .beachNav { padding: 6px 0; }
   .contentWide .beachNavigation { margin-top: 8px; }
   .contentWide .predictionHero { padding: 22px 26px; }
@@ -695,8 +696,12 @@
    each panel, and today's risk colour (--tone, set on .detail) as the accent. */
 .root:has(.contentWide) { background: #f1f3f2; }
 .root:has(.contentWide) .beachNav { background: #f1f3f2; }
-.beachTitleRow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.beachTitleRow { display: flex; align-items: flex-start; gap: 6px 8px; }
+/* A long name wraps beside the star rather than pushing it onto its own line. */
+.beachTitleRow .beachHeading { min-width: 0; }
 .beachTitleRow .beachHeading { margin-bottom: 0; }
+/* The star matches the heading's top margin so it lines up with the name. */
+.beachTitleRow > span { margin-top: 24px; }
 .beachSub { margin: 4px 0 18px; font-size: 14px; color: var(--muted); }
 .slotAccuracy, .slotNearby, .slotEnvironmental { background: #fff; border: 1px solid #e3e9e6; border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 2px rgba(23,58,60,.05); }
 .slotNearby h3 { font-size: 16px; font-weight: 650; }
@@ -749,21 +754,20 @@
 .navNeighbors { display: block; flex: 1; min-width: 0; }
 .navNeighbors > nav { margin-bottom: 0; }
 .beachNavigation { margin-top: 0; }
-@media (min-width: 1100px) {
-  .navNeighbors { max-width: 620px; margin: 0 auto; }
-}
+/* Not centred: centring moved the buttons whenever the beach picker beside
+   them came or went (outlook pages have none). */
 /* Phones: one row of "← Map · North · South", the beach picker on the line
    below. */
 @media (max-width: 640px) {
   /* No rule under the bar, and the title sits close below it. */
   .beachNav { gap: 4px 12px; padding: 8px 0 2px; border-bottom: 0; }
   .beachTitleRow .beachHeading { margin-top: 6px; }
+  .beachTitleRow > span { margin-top: 6px; }
   .beachNav > button { min-height: 40px; }
   /* Phones: previous/next and Back cover moving around; the full list was a
      second row of chrome above the reading. */
   .beachNav label { display: none; }
   .navNeighbors > nav { gap: 8px; }
-  .navNeighbors > nav span span { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 }
 
 /* Phones: a compact reading card. The visitor has just seen this beach's
@@ -850,3 +854,22 @@
 .locationMapOpen:focus-visible, .viewOnMap:focus-visible { outline: 3px solid #2c8487; outline-offset: 2px; }
 @media (max-width: 600px) { .locationMap { height: 190px; } }
 .locationMap :global(.leaflet-control-attribution) { font-size: 9px; line-height: 1.3; }
+
+/* The bottom tabs: Search, Map, My Beaches. A full-width bar on phones and
+   tablets; a floating pill on desktop. The page gets room underneath so the
+   footer is never hidden behind it. */
+.root { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+.tabBar { position: fixed; z-index: 2000; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.97); border-top: 1px solid #dce5e2; box-shadow: 0 -6px 20px -14px rgba(23,58,60,.4); font-family: var(--font-montserrat), sans-serif; }
+.tabBar button { display: grid; justify-items: center; gap: 3px; min-height: 52px; padding: 6px 4px 4px; border-radius: 12px; color: #6b7c7e; font-size: 11.5px; font-weight: 700; letter-spacing: .01em; }
+.tabBar button[aria-current="page"] { color: #2c8487; }
+.tabBar button[aria-current="page"] svg { stroke-width: 2.4; }
+.tabBar button:last-child[aria-current="page"] svg { fill: currentColor; }
+.tabBar button:hover { color: #173a3c; }
+.tabBar button[aria-current="page"]:hover { color: #24706f; }
+@media (min-width: 901px) {
+  .tabBar { left: 50%; right: auto; bottom: 18px; width: 440px; transform: translateX(-50%); padding: 6px; border: 1px solid #dce5e2; border-radius: 999px; box-shadow: 0 10px 30px -12px rgba(23,58,60,.45); }
+  .tabBar button { grid-auto-flow: column; justify-content: center; align-items: center; gap: 7px; min-height: 44px; border-radius: 999px; font-size: 13px; }
+  .tabBar button[aria-current="page"] { background: #e8f3f2; }
+  .root { padding-bottom: 96px; }
+}
+.tabBar button { font-family: var(--font-montserrat), sans-serif; }
