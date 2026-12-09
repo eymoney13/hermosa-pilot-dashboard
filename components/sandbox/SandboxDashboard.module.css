@@ -655,7 +655,7 @@
 @media (min-width: 1100px) {
   .contentWide { max-width: 1440px; }
   .contentWide .beachHeading { margin: 8px 0 16px; }
-  .contentWide .beachTitleRow > button { margin-top: 8px; }
+  .contentWide .beachTitleRow > span { margin-top: 8px; }
   .contentWide .beachNav { padding: 6px 0; }
   .contentWide .beachNavigation { margin-top: 8px; }
   .contentWide .predictionHero { padding: 22px 26px; }
@@ -701,7 +701,7 @@
 .beachTitleRow .beachHeading { min-width: 0; }
 .beachTitleRow .beachHeading { margin-bottom: 0; }
 /* The star matches the heading's top margin so it lines up with the name. */
-.beachTitleRow > button { margin-top: 24px; }
+.beachTitleRow > span { margin-top: 24px; }
 .beachSub { margin: 4px 0 18px; font-size: 14px; color: var(--muted); }
 .slotAccuracy, .slotNearby, .slotEnvironmental { background: #fff; border: 1px solid #e3e9e6; border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 2px rgba(23,58,60,.05); }
 .slotNearby h3 { font-size: 16px; font-weight: 650; }
@@ -754,22 +754,20 @@
 .navNeighbors { display: block; flex: 1; min-width: 0; }
 .navNeighbors > nav { margin-bottom: 0; }
 .beachNavigation { margin-top: 0; }
-@media (min-width: 1100px) {
-  .navNeighbors { max-width: 620px; margin: 0 auto; }
-}
+/* Not centred: centring moved the buttons whenever the beach picker beside
+   them came or went (outlook pages have none). */
 /* Phones: one row of "← Map · North · South", the beach picker on the line
    below. */
 @media (max-width: 640px) {
   /* No rule under the bar, and the title sits close below it. */
   .beachNav { gap: 4px 12px; padding: 8px 0 2px; border-bottom: 0; }
   .beachTitleRow .beachHeading { margin-top: 6px; }
-  .beachTitleRow > button { margin-top: 6px; }
+  .beachTitleRow > span { margin-top: 6px; }
   .beachNav > button { min-height: 40px; }
   /* Phones: previous/next and Back cover moving around; the full list was a
      second row of chrome above the reading. */
   .beachNav label { display: none; }
   .navNeighbors > nav { gap: 8px; }
-  .navNeighbors > nav span span { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 }
 
 /* Phones: a compact reading card. The visitor has just seen this beach's
@@ -874,3 +872,4 @@
   .tabBar button[aria-current="page"] { background: #e8f3f2; }
   .root { padding-bottom: 96px; }
 }
+.tabBar button { font-family: var(--font-montserrat), sans-serif; }

@@ -210,6 +210,17 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
     return groups.map((g) => ({ ...g, count: g.beaches.length + g.outlookSites.length })).filter((g) => g.count > 0);
   })();
   const switchView = (next: typeof view) => { setView(next); setSearchedCity(null); setBeachFocus(null); setSelected(null); setSelectedOutlook(null); setProMoment(null); posthog.capture("dashboard_view_selected", { board_location: "California", region: "southbay", view: next }); };
+  // A free reader who wants more than one beach in My Beaches: to the Pro
+  // card. A beach page and My Beaches have it; an outlook page does not, so
+  // that goes to My Beaches first.
+  const goPro = () => {
+    posthog.capture("pro_interest_clicked", { board_location: "California", cta_location: "my_beaches", feature: "saved_beaches", page_context: inDetail ? "beach_page" : view });
+    const scroll = () => document.getElementById("sandbox-pro")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (document.getElementById("sandbox-pro")) { setProMoment("my_beaches"); scroll(); return; }
+    switchView("saved");
+    setProMoment("my_beaches");
+    requestAnimationFrame(() => requestAnimationFrame(scroll));
+  };
   // A searched city opens the map on it. A new object each time, so searching
   // the same city again re-centres a map the reader has since moved.
   const openCity = (city: CoastalCity) => {
@@ -356,7 +367,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
         </section>
       )}
       {savedLanding && (
-        <MyBeaches beaches={beaches} counties={countyOf} sites={outlookIndex.sites} onSelect={openBeach} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} onSearch={() => switchView("home")} />
+        <MyBeaches beaches={beaches} counties={countyOf} sites={outlookIndex.sites} onSelect={openBeach} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} onSearch={() => switchView("home")} pro={entitled} onGetPro={goPro} />
       )}
       {splitLanding && (
         <div className={s.split}>
@@ -400,7 +411,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
       )}
       {/* On the landing view the Pro comparison follows straight on from the
           map, at the same width, as part of the page rather than a new section. */}
-      {(splitLanding || homeLanding) && !entitled && (
+      {(splitLanding || homeLanding || savedLanding) && !entitled && (
         <div className={s.splitFollow}>
           <SandboxProOffer compact promoReady={promoReady} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} ctaLocation={proMoment ?? "california_bottom"} pageContext={view} />
         </div>
@@ -453,7 +464,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
             <div ref={beachNavigation} className={s.beachNavigation}>
             </div>
             <div className={o.headingRow}>
-              <StarButton starKey={outlookStar(activeOutlookSite.id, activeOutlookStation.station.code)} name={activeOutlookSite.name} />
+              <StarButton starKey={outlookStar(activeOutlookSite.id, activeOutlookStation.station.code)} name={activeOutlookSite.name} pro={entitled} onGetPro={goPro} />
               <h2 ref={heading} tabIndex={-1} className={s.beachHeading}>{activeOutlookSite.name}{activeOutlookSite.multiStation && activeOutlookStation.station.name !== activeOutlookSite.name ? ` · ${activeOutlookStation.station.name}` : ""}</h2>
               <span className={o.comingSoonPill}>Forecast coming soon</span>
             </div>
@@ -469,7 +480,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
             </div>
             {/* The name, then the county. */}
             <div className={s.beachTitleRow}>
-              <StarButton starKey={forecastStar(active.code)} name={active.name} />
+              <StarButton starKey={forecastStar(active.code)} name={active.name} pro={entitled} onGetPro={goPro} />
               <h2 ref={heading} tabIndex={-1} className={s.beachHeading}>{active.name}</h2>
             </div>
             <p className={s.beachSub}>{countyOf.get(active.code) ? `${countyOf.get(active.code)}, California · ` : ""}{new Date(`${active.predictionDate}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })}{Number.isFinite(active.latitude) && Number.isFinite(active.longitude) && <> · <button type="button" className={s.viewOnMap} onClick={() => openBeachOnMap(active)}><MapPin size={13} aria-hidden="true" />View on map</button></>}</p>
