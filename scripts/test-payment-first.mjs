@@ -319,7 +319,12 @@ paid(directMonthlyId, 'stripe-collected@example.com', 'sub_direct');
 await purchase.syncPurchase(directMonthlyId);
 check('Stripe-collected email is saved in Neon subscription records', () => {});
 assert.equal((await pg.query("SELECT checkout_email FROM pro_subscriptions WHERE stripe_subscription_id = 'sub_direct'")).rows[0].checkout_email, 'stripe-collected@example.com');
-assert.equal(await purchase.startPurchase('monthly', '', '', browserToken), billing.siteUrl() + '/pro/recover');
+// A signed-out browser that already finished a checkout gets a NEW checkout,
+// not the "Already paid?" page; Stripe's page links to sign-in instead.
+const againUrl = await purchase.startPurchase('monthly', '', '', browserToken);
+assert.notEqual(againUrl, directMonthlyUrl); assert.ok(!againUrl.endsWith('/pro/recover'));
+assert.match(sessions.get(againUrl.split('/').at(-1)).custom_text.submit.message, /Already have Neptune Pro\? \[Sign in\]\(http:\/\/localhost:3000\/sign-in\)/);
+check('a finished checkout in this browser never blocks the next one; Stripe links to sign-in', () => {});
 await assert.rejects(purchase.startPurchase('yearly', '', '', 'invalid'));
 user = null;
 const monthlyFreeUrl = await purchase.startPurchase('monthly', 'elnino-buyer@example.com');

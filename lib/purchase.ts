@@ -67,11 +67,15 @@ export async function startPurchase(plan: ProPlan, rawEmail: string, rawPosthogI
   }
   if (previous[0]?.checkout_session_id) {
     const receipt = await syncPurchase(previous[0].checkout_session_id);
-    if (receipt?.active) return `${siteUrl()}/pro/recover`;
-    // A completed checkout for an ended subscription is history, not an
-    // unfinished purchase. Retire it so a returning customer can subscribe again.
+    if (receipt?.active && buyerEmail) return `${siteUrl()}/pro/recover`;
+    // A completed checkout is history, not an unfinished purchase. Retire it so
+    // the button opens a new checkout: for an ended subscription, a returning
+    // customer subscribing again; for a signed-out browser, whoever is buying
+    // now (the browser can't tell who that is, and the "Already paid?" page
+    // stopped people paying). Stripe's page links to sign-in for anyone who
+    // already has Pro.
     const oldSession = await stripe().checkout.sessions.retrieve(previous[0].checkout_session_id);
-    if (oldSession.status === "complete" && receipt && !receipt.active) {
+    if (oldSession.status === "complete" && (!buyerEmail || (receipt && !receipt.active))) {
       await db()`UPDATE pro_checkout_attempts SET expires_at = now() - interval '1 second'
         WHERE email = ${email} AND attempt_id = ${previous[0].attempt_id}
           AND checkout_session_id = ${previous[0].checkout_session_id}`;
@@ -99,7 +103,13 @@ export async function startPurchase(plan: ProPlan, rawEmail: string, rawPosthogI
   // Reuse an existing session before creating: expires_at must be >=30 minutes
   // when Stripe first creates it, but subsequent POSTs may arrive later.
   const existing = attempt.checkout_session_id ? await stripe().checkout.sessions.retrieve(attempt.checkout_session_id) : null;
-  if (existing?.status === "complete") return `${siteUrl()}/pro/recover`;
+  if (existing?.status === "complete") {
+    if (buyerEmail) return `${siteUrl()}/pro/recover`;
+    // Completed in another tab a moment ago: retire it and open a new one.
+    await db()`UPDATE pro_checkout_attempts SET expires_at = now() - interval '1 second'
+      WHERE email = ${email} AND attempt_id = ${attempt.attempt_id}`;
+    return startPurchase(plan, rawEmail, rawPosthogId, browserAttempt, rawPromoCode, cancelPath);
+  }
   if (existing?.status === "open" && existing.url) {
     const items = await stripe().checkout.sessions.listLineItems(existing.id, { limit: 2 });
     if (items.data.length === 1 && !items.has_more && items.data[0].quantity === 1 && (items.data[0].price?.id === prices[plan] || (!!upsell && items.data[0].price?.id === upsell)) &&
@@ -139,7 +149,9 @@ export async function startPurchase(plan: ProPlan, rawEmail: string, rawPosthogI
       // Yearly checkout opens first; Stripe can't offer a shorter plan on its
       // own page, so a link reopens checkout on monthly (startPurchase closes
       // this session when the plan changes).
-      + (attempt.plan === "yearly" && !promotion ? ` [Switch to monthly for ${PRO_PLANS.monthly.label}](${siteUrl()}/pro/start?plan=monthly&from=${encodeURIComponent(cancelPath.startsWith("/california") ? "/california" : "/")})` : "") } },
+      + (attempt.plan === "yearly" && !promotion ? ` [Switch to monthly for ${PRO_PLANS.monthly.label}](${siteUrl()}/pro/start?plan=monthly&from=${encodeURIComponent(cancelPath.startsWith("/california") ? "/california" : "/")})` : "")
+      // For anyone who already bought: no need to pay again, just sign in.
+      + ` Already have Neptune Pro? [Sign in](${siteUrl()}/sign-in)` } },
     subscription_data: { ...(trialDays ? { trial_period_days: trialDays } : {}), metadata: { flow: "payment_first_v1", plan: attempt.plan, trial_days: String(trialDays) } },
     // The no-card promo path keeps the original monthly price: its coupons
     // apply to that product only.
