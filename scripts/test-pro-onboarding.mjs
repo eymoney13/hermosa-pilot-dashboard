@@ -11,7 +11,9 @@ let user=null, receipt={active:true,email:'buyer@example.com',freeUntil:'2030-01
 const session='cs_test_inline';
 const jar=new Map();
 const components={SignUp:props=>React.createElement('div',{'data-widget':'signup','data-email':props.initialValues?.emailAddress}),SignIn:props=>React.createElement('div',{'data-widget':'signin','data-email':props.initialValues?.emailAddress})};
+const Nothing={__esModule:true,default:()=>null};
 const mocks={
+ '@/components/TrackOnView':Nothing,'@/components/AuthPageTracker':Nothing,
  'next/navigation':{redirect:url=>{throw Error(`redirect:${url}`)},notFound:()=>{throw Error('404')}},
  'next/headers':{cookies:async()=>({get:key=>jar.has(key)?{value:jar.get(key)}:undefined,set:(key,value)=>jar.set(key,value),delete:key=>jar.delete(key)})},
  'next/link':{__esModule:true,default:({children,...props})=>React.createElement('a',props,children)},
@@ -57,7 +59,7 @@ await assert.rejects(automatic.props.action(),/redirect:\/pro\/activate\?session
 console.log('ok - actions recheck authentication and active subscription; inactive receipts never open signup');
 receipt={...receipt,active:true};
 tree=await page(signin,{purchase:session});
-const signInWidget=tree.props.children;
+const signInWidget=React.Children.toArray(tree.props.children).find(child=>child.type===components.SignIn);
 assert.equal(signInWidget.props.initialValues.emailAddress,'buyer@example.com');
 assert.equal(signInWidget.props.signUpUrl,`/sign-up?purchase=${session}`);
 assert.equal(signInWidget.props.forceRedirectUrl,`/pro/activate?session_id=${session}`);

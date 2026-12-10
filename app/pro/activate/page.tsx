@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { redirect, notFound } from "next/navigation";
 import { syncPurchase, activatePurchase } from "@/lib/purchase";
 import ActivatePurchase from "./ActivatePurchase";
+import TrackOnView from "@/components/TrackOnView";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Activate Neptune Pro", robots: { index: false, follow: false }, referrer: "no-referrer" as const };
 export default async function Activate({searchParams}: {searchParams: Promise<{session_id?: string; error?: string; email_sent?: string}>}) {
@@ -33,6 +34,7 @@ export default async function Activate({searchParams}: {searchParams: Promise<{s
     redirect(`/pro/activate?session_id=${encodeURIComponent(sessionId)}&error=identity`);
   }
   return <main className="mx-auto max-w-lg px-6 py-20">
+    <TrackOnView event="pro_activation_page_viewed" properties={{ status: !purchase?.active ? "not_found" : query.error ? `error_${query.error}` : "activating", trial: !!purchase?.trialEnds, signed_in: !!user }} />
     <p className="text-sm text-teal-700">Neptune Pro</p>
     <h1 className="mt-3 text-3xl font-semibold">{purchase?.active ? "Activate your Pro account" : "Check your purchase"}</h1>
     {purchase?.active ? <><p className="mt-5">{purchase.freeUntil ? "Your free Neptune Pro is ready. No card needed. " : purchase.trialEnds ? `Your free trial has started and runs until ${new Date(purchase.trialEnds).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" })}. ` : "Your payment is confirmed. "}Create an account or sign in, and verify the same email address you used at checkout.</p>

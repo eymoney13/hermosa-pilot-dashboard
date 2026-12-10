@@ -149,7 +149,7 @@ export async function startPurchase(plan: ProPlan, rawEmail: string, rawPosthogI
       // Yearly checkout opens first; Stripe can't offer a shorter plan on its
       // own page, so a link reopens checkout on monthly (startPurchase closes
       // this session when the plan changes).
-      + (attempt.plan === "yearly" && !promotion ? ` [Switch to monthly for ${PRO_PLANS.monthly.label}](${siteUrl()}/pro/start?plan=monthly&from=${encodeURIComponent(cancelPath.startsWith("/california") ? "/california" : "/")})` : "")
+      + (attempt.plan === "yearly" && !promotion ? ` [Switch to monthly for ${PRO_PLANS.monthly.label}](${siteUrl()}/pro/start?plan=monthly&switched=1&from=${encodeURIComponent(cancelPath.startsWith("/california") ? "/california" : "/")})` : "")
       // For anyone who already bought: no need to pay again, just sign in.
       + ` Already have Neptune Pro? [Sign in](${siteUrl()}/sign-in)` } },
     subscription_data: { ...(trialDays ? { trial_period_days: trialDays } : {}), metadata: { flow: "payment_first_v1", plan: attempt.plan, trial_days: String(trialDays) } },
@@ -157,7 +157,9 @@ export async function startPurchase(plan: ProPlan, rawEmail: string, rawPosthogI
     // apply to that product only.
     line_items: [{ quantity: 1, price: upsell && !noCardPromo ? upsell : prices[attempt.plan] }],
     success_url: `${siteUrl()}/pro/activate?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${siteUrl()}${cancelPath}`,
+    // ?checkout=cancelled marks a return from Stripe's back link, so the page
+    // it lands on can count where checkout was abandoned.
+    cancel_url: `${siteUrl()}${cancelPath.replace(/^([^#]*)(#.*)?$/, (_, path: string, hash = "") => `${path}?checkout=cancelled&plan=${attempt.plan}${hash}`)}`,
   }, { idempotencyKey: `neptune-purchase-${attempt.attempt_id}` });
   if (promoEnabled()) await db()`INSERT INTO pro_direct_checkout_reconcile (checkout_session_id) VALUES (${session.id}) ON CONFLICT DO NOTHING`;
   await db()`UPDATE pro_checkout_attempts SET checkout_session_id = ${session.id} WHERE email = ${email} AND attempt_id = ${attempt.attempt_id}`;

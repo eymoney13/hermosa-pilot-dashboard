@@ -539,8 +539,10 @@ for (const plan of ['monthly','yearly']) {
  assert.equal(created.metadata.trial_days,'14');
  assert.match(created.custom_text.submit.message,/14-day free trial starts today/);
  // Yearly opens first; its checkout links back to monthly. Monthly has no such link.
- if (plan==='yearly') assert.match(created.custom_text.submit.message,/\[Switch to monthly for \$5\/month\]\(http:\/\/localhost:3000\/pro\/start\?plan=monthly&from=%2Fcalifornia\)/);
+ if (plan==='yearly') assert.match(created.custom_text.submit.message,/\[Switch to monthly for \$5\/month\]\(http:\/\/localhost:3000\/pro\/start\?plan=monthly&switched=1&from=%2Fcalifornia\)/);
  else assert.doesNotMatch(created.custom_text.submit.message,/Switch to monthly/);
+ // Stripe's back link is tagged so the abandon can be counted.
+ assert.match(created.cancel_url,new RegExp(`\\?checkout=cancelled&plan=${plan}#sandbox-pro$`));
  assert.equal(created.metadata.posthog_distinct_id,'analytics-browser');
 }
 check('first-time monthly and annual checkouts start a 14-day trial with a card, separate from the no-card promo path',()=>{});
