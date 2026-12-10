@@ -95,14 +95,14 @@ export interface SubscriptionRow {
 }
 
 /** Whether a stored row still grants access right now. */
-export function entitlementFrom(row: SubscriptionRow | undefined): boolean {
+export function entitlementFrom(row: SubscriptionRow | undefined, now = Date.now()): boolean {
   if (!row || !LIVE_STATUSES.has(row.status)) return false;
-  if (row.promo_access_ends_at && new Date(row.promo_access_ends_at).getTime() <= Date.now()) return false;
+  if (row.promo_access_ends_at && new Date(row.promo_access_ends_at).getTime() <= now) return false;
   // A cancellation mid-month leaves the row live until the period it was paid
   // for runs out. Stripe keeps status "active" until then and only flips it at
   // the boundary, so this is a backstop for a webhook that never arrived
   // rather than the normal path.
-  if (row.current_period_end && new Date(row.current_period_end).getTime() <= Date.now()) {
+  if (row.current_period_end && new Date(row.current_period_end).getTime() <= now) {
     return false;
   }
   return true;
@@ -115,7 +115,7 @@ export async function hasLiveSubscription(clerkUserId: string): Promise<boolean>
       FROM pro_subscriptions
      WHERE clerk_user_id = ${clerkUserId}
   `) as SubscriptionRow[];
-  return rows.some(entitlementFrom);
+  return rows.some((row) => entitlementFrom(row));
 }
 
 /**

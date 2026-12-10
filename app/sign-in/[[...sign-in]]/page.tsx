@@ -21,13 +21,15 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
-export default async function SignInPage({searchParams}: {searchParams: Promise<{purchase?: string}>}) {
+export default async function SignInPage({searchParams}: {searchParams: Promise<{purchase?: string; next?: string}>}) {
   // 404 rather than a broken widget when Clerk is not wired up. A page that
   // renders a dead form is worse than a page that admits it is not there.
   if (!isClerkConfigured()) notFound();
 
-  const purchaseId = (await searchParams).purchase ?? (await cookies()).get("neptune_activation")?.value;
-  let target = "/california";
+  const query = await searchParams;
+  const purchaseId = query.purchase ?? (await cookies()).get("neptune_activation")?.value;
+  // Only known pages, never an arbitrary URL: an open redirect after sign-in is a phishing tool.
+  let target = query.next === "/admin/accounts" ? query.next : "/california";
   let receipt = null;
   try { if (purchaseId) receipt = await syncPurchase(purchaseId); } catch { /* Invalid receipt never grants access. */ }
   if (receipt?.active) target = `/pro/activate?session_id=${encodeURIComponent(purchaseId!)}`;
