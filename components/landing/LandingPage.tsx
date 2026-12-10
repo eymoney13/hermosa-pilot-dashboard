@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import posthog from "posthog-js";
-import { ArrowRight, Bell, Calendar, Check, Map as MapIcon, Minus, Star, Waves } from "lucide-react";
+import { ArrowRight, Bell, Calendar, Check, Map as MapIcon, Star, Waves, X } from "lucide-react";
 import HeroBackdrop from "@/components/sandbox/HeroBackdrop";
 import NeptuneMark from "@/components/sandbox/NeptuneMark";
 import { montserrat } from "@/lib/fonts/montserrat";
@@ -177,6 +177,8 @@ export default function LandingPage({ beach, checkoutReady, alertsEnabled }: {
       </section>
 
       <footer className={s.footer}>
+        {/* Opens the reader's email app, addressed to both founders. */}
+        <a className={s.contact} href="mailto:ethan@projectneptune.co,max@projectneptune.co" onClick={() => posthog.capture("landing_contact_clicked", { board_location: "California" })}>Contact us</a>
         <nav aria-label="More from Neptune">
           <Link href="/california/how-it-works">How it works</Link>
           <Link href="/california/stories">Why it matters</Link>
@@ -194,7 +196,7 @@ export default function LandingPage({ beach, checkoutReady, alertsEnabled }: {
 function Row({ icon, label, detail, free, pro }: { icon: React.ReactNode; label: string; detail: string; free: boolean | string; pro: boolean | string }) {
   const cell = (value: boolean | string, isPro: boolean) => typeof value === "string"
     ? <span className={s.cellText}>{value}</span>
-    : value ? <Check size={20} className={isPro ? s.yesPro : s.yes} aria-label="Included" /> : <Minus size={20} className={s.no} aria-label="Not included" />;
+    : value ? <Check size={20} className={isPro ? s.yesPro : s.yes} aria-label="Included" /> : <X size={20} strokeWidth={2.75} className={s.no} aria-label="Not included" />;
   return (
     <tr>
       <th scope="row"><span className={s.rowIcon} aria-hidden="true">{icon}</span><span><strong>{label}</strong><small>{detail}</small></span></th>
