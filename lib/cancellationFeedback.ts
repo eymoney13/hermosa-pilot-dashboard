@@ -55,3 +55,28 @@ export async function saveCancellationFeedback(
     (clerk_user_id, stripe_subscription_id, no_forecast_at_beach, too_expensive, comment)
     VALUES (${clerkUserId}, ${stripeSubscriptionId}, ${f.noForecastAtBeach}, ${f.tooExpensive}, ${f.comment})`;
 }
+
+export interface CancellationResponse {
+  id: number;
+  clerkUserId: string;
+  noForecastAtBeach: boolean;
+  tooExpensive: boolean;
+  comment: string | null;
+  createdAt: number;
+}
+
+/** Every response, newest first, for the admin accounts page. */
+export async function listCancellationFeedback(): Promise<CancellationResponse[]> {
+  const sql = subscriptionDb();
+  for (const statement of CANCELLATION_FEEDBACK_SCHEMA) await sql.query(statement);
+  const rows = await sql`SELECT id, clerk_user_id, no_forecast_at_beach, too_expensive, comment, created_at
+    FROM cancellation_feedback ORDER BY created_at DESC LIMIT 500`;
+  return rows.map((r) => ({
+    id: Number(r.id),
+    clerkUserId: r.clerk_user_id as string,
+    noForecastAtBeach: r.no_forecast_at_beach as boolean,
+    tooExpensive: r.too_expensive as boolean,
+    comment: (r.comment as string | null) ?? null,
+    createdAt: new Date(r.created_at as string).getTime(),
+  }));
+}
