@@ -36,7 +36,7 @@ const fmtDate = (v: number | string | null) => (v == null ? "—" : dateFmt.form
 const fmtTime = (v: number | null) => (v == null ? "—" : timeFmt.format(new Date(v)));
 
 export default async function AdminAccountsPage({ searchParams }: {
-  searchParams: Promise<{ show?: string; q?: string; preview?: string }>;
+  searchParams: Promise<{ show?: string; q?: string; code?: string; preview?: string }>;
 }) {
   const query = await searchParams;
   let summary: AccountSummary;
@@ -54,12 +54,15 @@ export default async function AdminAccountsPage({ searchParams }: {
 
   const show = ACCOUNT_TIERS.includes(query.show as AccountTier) ? (query.show as AccountTier) : null;
   const q = query.q?.trim().toLowerCase() ?? "";
+  const code = summary.codes.some((c) => c.code === query.code) ? query.code! : null;
   const rows = summary.accounts.filter((a) =>
-    (!show || a.tier === show) && (!q || a.email?.toLowerCase().includes(q) || a.name?.toLowerCase().includes(q)));
+    (!show || a.tier === show) && (!code || a.codesUsed.includes(code)) &&
+    (!q || a.email?.toLowerCase().includes(q) || a.name?.toLowerCase().includes(q)));
   const { totals } = summary;
-  const href = (next: AccountTier | null) => {
+  const href = (next: AccountTier | null, nextCode: string | null = code) => {
     const p = new URLSearchParams();
     if (next) p.set("show", next);
+    if (nextCode) p.set("code", nextCode);
     if (q) p.set("q", q);
     if (query.preview) p.set("preview", query.preview);
     const s = p.toString();
@@ -135,7 +138,46 @@ export default async function AdminAccountsPage({ searchParams }: {
           </div>
         </section>
 
+        {summary.codes.length > 0 && (
+          <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4">
+            <h2 className="text-sm font-bold">Promo codes</h2>
+            <p className="mt-0.5 text-xs text-gray-500">Everyone who has used each code, and where they are now. Click a code to list them.</p>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[480px] text-left text-sm">
+                <thead className="text-xs uppercase tracking-wide text-gray-500">
+                  <tr>
+                    <th className="py-1.5 pr-4 font-semibold">Code</th>
+                    <th className="py-1.5 pr-4 font-semibold">Used by</th>
+                    <th className="py-1.5 pr-4 font-semibold">Still free</th>
+                    <th className="py-1.5 pr-4 font-semibold">Now paying</th>
+                    <th className="py-1.5 pr-4 font-semibold">Left</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {summary.codes.map((c) => (
+                    <tr key={c.code} className={code === c.code ? "bg-violet-50" : ""}>
+                      <td className="py-2 pr-4">
+                        <Link href={href(show, code === c.code ? null : c.code)} className="rounded bg-violet-50 px-1.5 py-0.5 text-xs font-semibold text-violet-800 hover:bg-violet-100">{c.code}</Link>
+                      </td>
+                      <td className="py-2 pr-4 font-semibold">{c.accounts}</td>
+                      <td className="py-2 pr-4">{c.free}</td>
+                      <td className="py-2 pr-4 text-[#1f6366]">{c.paying}{c.accounts ? <span className="text-gray-500"> ({Math.round((c.paying / c.accounts) * 100)}%)</span> : null}</td>
+                      <td className="py-2 pr-4 text-gray-600">{c.left}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
         <section className="mt-6 rounded-xl border border-gray-200 bg-white">
+          {code && (
+            <p className="flex items-center justify-between gap-2 border-b border-gray-200 bg-violet-50 px-4 py-2 text-sm text-violet-900">
+              <span>Showing accounts that used <strong>{code}</strong></span>
+              <Link href={href(show, null)} className="text-xs font-semibold underline">Clear</Link>
+            </p>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 p-4">
             <nav className="flex flex-wrap gap-1.5 text-xs font-semibold">
               <FilterLink href={href(null)} active={!show}>All {totals.all}</FilterLink>
@@ -145,6 +187,7 @@ export default async function AdminAccountsPage({ searchParams }: {
             </nav>
             <form className="flex gap-2" action="/admin/accounts">
               {show && <input type="hidden" name="show" value={show} />}
+              {code && <input type="hidden" name="code" value={code} />}
               {query.preview && <input type="hidden" name="preview" value={query.preview} />}
               <input name="q" defaultValue={query.q ?? ""} placeholder="Search email or name" className="w-52 rounded-lg border border-gray-300 px-3 py-1.5 text-sm" />
               <button className="rounded-lg bg-[#2c8487] px-3 py-1.5 text-sm font-semibold text-white">Search</button>
@@ -173,6 +216,13 @@ export default async function AdminAccountsPage({ searchParams }: {
                     <td className="px-4 py-2.5">
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TIER_STYLE[a.tier]}`}>{TIER_LABEL[a.tier]}</span>
                       {a.status === "past_due" && <span className="ml-1 text-xs font-semibold text-red-600">payment failing</span>}
+                      {a.codesUsed.length > 0 && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {a.codesUsed.map((c) => (
+                            <span key={c} className="rounded bg-violet-50 px-1.5 py-0.5 text-[11px] font-semibold text-violet-800">used {c}</span>
+                          ))}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-2.5 whitespace-nowrap">{fmtDate(a.createdAt)}</td>
                     <td className="px-4 py-2.5 whitespace-nowrap text-gray-600">{fmtDate(a.lastActiveAt)}</td>
@@ -255,8 +305,11 @@ function sampleSummary(): AccountSummary {
     updated_at: iso(u.createdAt + 3_600_000),
   }));
   const discounts = new Map([
-    ["sub_2", { percentOff: 100, amountOffCents: null, endsAt: null, code: "FREEYEAR" }],
-    ["sub_4", { percentOff: 20, amountOffCents: null, endsAt: now + 200 * day, code: "SURF20" }],
+    ["sub_2", { percentOff: null, amountOffCents: null, endsAt: null, code: "FREEYEAR", lastInvoiceCents: 0 }],
+    ["sub_4", { percentOff: 20, amountOffCents: null, endsAt: now + 200 * day, code: "SURF20", lastInvoiceCents: 4000 }],
+    ["sub_1", { percentOff: null, amountOffCents: null, endsAt: null, code: null, lastInvoiceCents: 500, codesUsed: ["ELNINO"] }],
+    ["sub_3", { percentOff: 100, amountOffCents: null, endsAt: now + 20 * day, code: "ELNINO", lastInvoiceCents: 0, codesUsed: ["ELNINO"] }],
+    ["sub_5", { percentOff: null, amountOffCents: null, endsAt: null, code: null, lastInvoiceCents: null, codesUsed: ["ELNINO"] }],
   ]);
   return summarizeAccounts(users, rows, now, 30, discounts);
 }

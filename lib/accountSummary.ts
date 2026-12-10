@@ -51,15 +51,37 @@ export interface AccountSubscriptionRow {
 }
 
 /**
- * A discount Stripe currently applies to a subscription. The database never
- * records these: a code typed on Stripe's checkout page only lives at Stripe.
+ * What Stripe knows about a subscription's price that the database does not:
+ * a code typed on Stripe's checkout page only lives at Stripe.
+ *
+ * Both halves matter. A "once" coupon (a free first year, say) pays the first
+ * bill and is then removed from the subscription, so the only trace left is a
+ * $0 latest invoice. A repeating or forever coupon stays on the subscription.
  */
 export interface SubscriptionDiscount {
+  /** Discount still on the subscription (applies to coming bills); null if none. */
   percentOff: number | null;
   amountOffCents: number | null;
-  /** When the discount stops (repeating coupons); null = for good. */
+  /** When that discount stops (repeating coupons); null = for good. */
   endsAt: number | null;
+  /** Code from the current discount, or else from the latest bill. */
   code: string | null;
+  /** Total of the latest bill, after discounts; null if Stripe has none. */
+  lastInvoiceCents: number | null;
+  /** Every promo code ever applied to this subscription's bills. */
+  codesUsed?: string[];
+}
+
+/** How the people who used one promo code are doing now. */
+export interface PromoCodeStats {
+  code: string;
+  accounts: number;
+  /** Still on the free period. */
+  free: number;
+  /** Now paying (monthly or yearly). */
+  paying: number;
+  /** Cancelled or ran out without paying. */
+  left: number;
 }
 
 export interface Account extends AccountUser {
@@ -73,6 +95,8 @@ export interface Account extends AccountUser {
   promoCode: string | null;
   /** When a discount (or the old free month) runs out. */
   discountEndsAt: number | null;
+  /** Promo codes this account has ever used, oldest subscription first. */
+  codesUsed: string[];
   /** Trial end, renewal date, or when access ran out. */
   periodEnd: string | null;
   proSince: string | null;
@@ -84,9 +108,11 @@ export interface AccountSummary {
   /** Paying subscriptions only (trials and promos excluded), yearly counted as a twelfth. */
   mrrCents: number;
   daily: { day: string; free: number; pro: number }[];
+  codes: PromoCodeStats[];
   generatedAt: number;
 }
 
+/** What the next bill comes to under the discount still on the subscription. */
 export function discountedPrice(priceCents: number | null, discount: SubscriptionDiscount | undefined): number | null {
   if (priceCents == null || !discount) return priceCents;
   if (discount.percentOff != null) return Math.max(0, Math.round(priceCents * (100 - discount.percentOff) / 100));
@@ -94,11 +120,25 @@ export function discountedPrice(priceCents: number | null, discount: Subscriptio
   return priceCents;
 }
 
+/** The current period cost nothing: a free trial aside, the latest bill was $0. */
+function paidNothingThisPeriod(row: AccountSubscriptionRow, discount: SubscriptionDiscount | undefined): boolean {
+  return row.status !== "trialing" && discount?.lastInvoiceCents === 0;
+}
+
+/** What they pay per period now: the discount still running, or else what the last bill came to. */
+function effectivePrice(row: AccountSubscriptionRow | undefined, discount: SubscriptionDiscount | undefined): number | null {
+  const list = row?.price_cents ?? null;
+  if (list == null || !discount) return list;
+  if (discount.percentOff != null || discount.amountOffCents != null) return discountedPrice(list, discount);
+  if (discount.lastInvoiceCents != null && discount.lastInvoiceCents < list && row?.status !== "trialing") return discount.lastInvoiceCents;
+  return list;
+}
+
 export function tierOf(row: AccountSubscriptionRow | undefined, now = Date.now(), discount?: SubscriptionDiscount): AccountTier {
   if (!row) return "free";
   if (!entitlementFrom(row, now)) return "ended";
   if (row.promo_access_ends_at) return "promo";
-  if (discount && discountedPrice(row.price_cents ?? 0, discount) === 0) return "promo";
+  if (discount && (discountedPrice(row.price_cents ?? 0, discount) === 0 && (discount.percentOff != null || discount.amountOffCents != null) || paidNothingThisPeriod(row, discount))) return "promo";
   if (row.status === "trialing") return "trial";
   return row.plan === "yearly" ? "yearly" : "monthly";
 }
@@ -132,7 +172,14 @@ export function summarizeAccounts(
   }
 
   const accounts: Account[] = users.map((user) => {
-    const row = currentRow(byUser.get(user.id) ?? [], now);
+    const userRows = byUser.get(user.id) ?? [];
+    const row = currentRow(userRows, now);
+    const codesUsed = [...new Set([...userRows]
+      .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
+      .flatMap((r) => {
+        const d = r.stripe_subscription_id ? discounts.get(r.stripe_subscription_id) : undefined;
+        return [...(d?.codesUsed ?? []), ...(d?.code ? [d.code] : [])];
+      }))];
     const discount = row?.stripe_subscription_id ? discounts.get(row.stripe_subscription_id) : undefined;
     const tier = tierOf(row, now, discount);
     return {
@@ -141,9 +188,14 @@ export function summarizeAccounts(
       status: row?.status ?? null,
       plan: row?.plan ?? null,
       priceCents: row?.price_cents ?? null,
-      effectivePriceCents: tier === "promo" ? 0 : discountedPrice(row?.price_cents ?? null, discount),
+      effectivePriceCents: tier === "promo" ? 0 : effectivePrice(row, discount),
       promoCode: discount?.code ?? null,
-      discountEndsAt: discount?.endsAt ?? (row?.promo_access_ends_at ? Date.parse(row.promo_access_ends_at) : null),
+      codesUsed,
+      // A running discount ends when Stripe says; a one-off free bill covers
+      // the period it paid for, so it ends at renewal.
+      discountEndsAt: discount?.endsAt
+        ?? (row?.promo_access_ends_at ? Date.parse(row.promo_access_ends_at) : null)
+        ?? (tier === "promo" && row?.current_period_end && discount?.percentOff == null && discount?.amountOffCents == null ? Date.parse(row.current_period_end) : null),
       periodEnd: row?.promo_access_ends_at ?? row?.current_period_end ?? null,
       proSince: row?.created_at ?? null,
     };
@@ -168,5 +220,18 @@ export function summarizeAccounts(
     else daily[i].pro += 1;
   }
 
-  return { accounts, totals, mrrCents, daily, generatedAt: now };
+  const byCode = new Map<string, PromoCodeStats>();
+  for (const a of accounts) {
+    for (const code of a.codesUsed) {
+      const s = byCode.get(code) ?? { code, accounts: 0, free: 0, paying: 0, left: 0 };
+      s.accounts += 1;
+      if (a.tier === "promo" || a.tier === "trial") s.free += 1;
+      else if (a.tier === "monthly" || a.tier === "yearly") s.paying += 1;
+      else s.left += 1;
+      byCode.set(code, s);
+    }
+  }
+  const codes = [...byCode.values()].sort((a, b) => b.accounts - a.accounts || a.code.localeCompare(b.code));
+
+  return { accounts, totals, mrrCents, daily, codes, generatedAt: now };
 }
