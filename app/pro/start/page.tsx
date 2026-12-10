@@ -24,6 +24,8 @@ export default async function Start({ searchParams }: { searchParams: Promise<{f
     catch (error) {
       const diagnostic = error as { code?: string; type?: string } | null;
       console.error("[pro/start] checkout failed", JSON.stringify({code: diagnostic?.code, type: diagnostic?.type}));
+      // Locally only: the whole error, since the line above is kept free of details for production logs.
+      if (process.env.NODE_ENV === "development") console.error("[pro/start] (dev) checkout error:", error);
       redirect(`/pro/start?from=${encodeURIComponent(from!)}&plan=${plan}&error=1`);
     }
     redirect(url);

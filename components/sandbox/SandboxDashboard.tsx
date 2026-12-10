@@ -9,7 +9,7 @@ import type { AccountState } from "@/lib/subscription";
 import { UserButton } from "@clerk/nextjs";
 import { ArrowRight, ChevronRight, List, Map, MapPin, Maximize2, Minimize2, Search, Star, Waves, X } from "lucide-react";
 import { PRO_TRIAL_DAYS } from "@/lib/proPlans";
-import { formatMonthDayYear, orderForList, STATUS_BAND, type BeachData } from "@/lib/data";
+import { formatMonthDayYear, STATUS_BAND, type BeachData } from "@/lib/data";
 import type { NewsItem } from "@/lib/news";
 import { beachProperties, type CtaLocation } from "@/lib/analytics";
 import OverviewMapClient from "../OverviewMapClient";
@@ -66,10 +66,12 @@ function lockPageScroll() {
 
 const ORANGE_COUNTY_STATIONS = ["OSB04", "0", "BNB05", "DSB4Z"];
 
-export default function SandboxDashboard({ beaches, predictionDate, fallbackCenter, listTopStations, entitled, alertsEnabled, checkoutReady, promoReady = false, openForecast = false, welcomeFree = false, signedIn = entitled, accountState, account, faq, news, newsEnabled, advisory, outlooks = null, tickerItems = NO_TICKER, initialView = "home" }: {
+export default function SandboxDashboard({ beaches, predictionDate, fallbackCenter, initialBeach = null, entitled, alertsEnabled, checkoutReady, promoReady = false, openForecast = false, welcomeFree = false, signedIn = entitled, accountState, account, faq, news, newsEnabled, advisory, outlooks = null, tickerItems = NO_TICKER, initialView = "home" }: {
   beaches: BeachData[];
   /** The screen to open on; the homepage search unless a caller (or a test) wants the map. */
   initialView?: "home" | "map";
+  /** A beach page to open on (tests). Normally nothing opens until the reader picks a beach. */
+  initialBeach?: string | null;
   predictionDate: string | null;
   fallbackCenter: [number, number];
   listTopStations?: string[];
@@ -101,7 +103,9 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   const [beachFocus, setBeachFocus] = useState<MapFocus | null>(null);
   // Expand map: the map panel fills the screen until the reader closes it.
   const [mapExpanded, setMapExpanded] = useState(false);
-  const [selected, setSelected] = useState<string | null>(() => openForecast && entitled ? orderForList(beaches, listTopStations)[0]?.code ?? null : null);
+  // Nothing opens by itself: a new Pro member lands on the homepage like
+  // everyone else, with a welcome line (below) instead of a beach picked for them.
+  const [selected, setSelected] = useState<string | null>(initialBeach);
   // Outlooks (flag-gated). An outlook page is keyed by beach site and station.
   const [selectedOutlook, setSelectedOutlook] = useState<{ siteId: string; code: string } | null>(null);
   const [layer, setLayer] = useState<Layer>("all");
@@ -128,15 +132,18 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
     posthog.capture("water_quality_dashboard_viewed", {board_location:"California", region:"southbay", access: entitled ? "pro" : "free"});
     if (openForecast && entitled) posthog.capture("pro_activation_dashboard_opened", {board_location:"California"});
   }, [entitled, openForecast]);
-  const [welcome, setWelcome] = useState(welcomeFree);
+  // After a free sign-up: a welcome line with the way to the Pro trial. New Pro
+  // members get no banner; the homepage is enough.
+  const [welcome, setWelcome] = useState<"free" | null>(welcomeFree ? "free" : null);
   useEffect(() => {
-    if (!welcomeFree) return;
-    posthog.capture("free_account_created", { board_location: "California" });
+    if (!welcomeFree && !(openForecast && entitled)) return;
+    if (welcomeFree) posthog.capture("free_account_created", { board_location: "California" });
     // Off the address bar, so a reload or a shared link doesn't welcome again.
     const url = new URL(window.location.href);
     url.searchParams.delete("welcome");
+    url.searchParams.delete("pro");
     window.history.replaceState(window.history.state, "", url);
-  }, [welcomeFree]);
+  }, [welcomeFree, openForecast, entitled]);
   // The last link that sent the reader to the Pro card. Cleared whenever the
   // page changes under them, so a stale click is never credited later.
   const [proMoment, setProMoment] = useState<CtaLocation | null>(null);
@@ -354,10 +361,10 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
         }}>Get Pro</a>}{signedIn && <UserButton />}<SandboxMenu account={account} /></div>
       </header>
       {(splitLanding || homeLanding) && <RiskTicker items={tickerItems} onSelect={openBeach} />}
-      {welcome && (
+      {welcome === "free" && (
         <div className={s.welcome} role="status">
-          <p><strong>Your free account is ready.</strong> Today’s forecast for every beach is yours. Want the next 3 days too? <a href="#sandbox-pro" onClick={() => { setWelcome(false); setProMoment("welcome_banner"); }}>Try Pro free for {PRO_TRIAL_DAYS} days</a></p>
-          <button type="button" aria-label="Dismiss" onClick={() => setWelcome(false)}><X size={18} aria-hidden="true" /></button>
+          <p><strong>Your free account is ready.</strong> Today’s forecast for every beach is yours. Want the next 3 days too? <a href="#sandbox-pro" onClick={() => { setWelcome(null); setProMoment("welcome_banner"); }}>Try Pro free for {PRO_TRIAL_DAYS} days</a></p>
+          <button type="button" aria-label="Dismiss" onClick={() => setWelcome(null)}><X size={18} aria-hidden="true" /></button>
         </div>
       )}
       {homeLanding && (

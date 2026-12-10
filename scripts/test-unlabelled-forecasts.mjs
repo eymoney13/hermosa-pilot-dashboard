@@ -251,8 +251,8 @@ const {default: SandboxDashboard} = load('components/sandbox/SandboxDashboard.ts
 const render = (network, code) => {
   mapProps.length = 0;
   const html = renderToStaticMarkup(React.createElement(SandboxDashboard, {
-    beaches: on.beaches, predictionDate: on.predictionDate, fallbackCenter: [33.9, -118.4], listTopStations: [code],
-    entitled: true, openForecast: true, alertsEnabled: false, checkoutReady: false, account: null, faq: null,
+    beaches: on.beaches, predictionDate: on.predictionDate, fallbackCenter: [33.9, -118.4], initialBeach: code,
+    entitled: true, alertsEnabled: false, checkoutReady: false, account: null, faq: null,
     news: [], newsEnabled: false, advisory: {label: 'Advisory', href: '#'}, outlooks: network,
   }));
   return {html, map: [...mapProps]};

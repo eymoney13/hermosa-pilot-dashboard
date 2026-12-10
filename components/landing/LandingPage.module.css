@@ -7,6 +7,9 @@
   min-height: 100vh; background: #fff; color: var(--ink);
   font-family: var(--font-montserrat), sans-serif;
 }
+/* Montserrat for every element on the page, including buttons, table cells,
+   the FAQ and the embedded forecast cards, which don't inherit it on their own. */
+.root, .root * { font-family: var(--font-montserrat), sans-serif; }
 .root :is(a, button):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
