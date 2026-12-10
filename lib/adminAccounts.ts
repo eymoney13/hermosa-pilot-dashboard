@@ -2,6 +2,7 @@ import "server-only";
 import { clerkClient } from "@clerk/nextjs/server";
 import type Stripe from "stripe";
 import { stripe, subscriptionDb } from "./subscription";
+import { mrrHistory, type BilledPeriod } from "./mrrHistory";
 import { summarizeAccounts, type AccountSubscriptionRow, type AccountUser, type SubscriptionDiscount } from "./accountSummary";
 
 // Everyone with an account (Clerk) next to what they pay for (Neon), for
@@ -43,13 +44,22 @@ async function subscriptionRows(): Promise<AccountSubscriptionRow[]> {
  * year looks like a full-price yearly subscriber. A "once" coupon is gone from
  * the subscription after its first bill, so the bill itself is read too.
  */
-async function stripeDiscounts(): Promise<Map<string, SubscriptionDiscount>> {
+async function stripeDiscounts(): Promise<{ discounts: Map<string, SubscriptionDiscount>; bills: BilledPeriod[] }> {
   const out = new Map<string, SubscriptionDiscount>();
+  const bills: BilledPeriod[] = [];
   for await (const sub of stripe().subscriptions.list({
     status: "all", limit: 100,
     expand: ["data.discounts.source.coupon", "data.discounts.promotion_code", "data.latest_invoice.discounts.promotion_code"],
   })) {
-    if (!["active", "trialing", "past_due"].includes(sub.status)) continue;
+    // Cancelling from the billing portal leaves the subscription active until
+    // the paid period (or trial) ends; only Stripe knows it was cancelled.
+    const canceledAt = sub.canceled_at ? sub.canceled_at * 1000 : null;
+    if (!["active", "trialing", "past_due"].includes(sub.status)) {
+      if (canceledAt) out.set(sub.id, { ...(out.get(sub.id) ?? EMPTY), canceledAt, accessEndsAt: sub.ended_at ? sub.ended_at * 1000 : null });
+      continue;
+    }
+    const periodEnd = sub.items.data[0]?.current_period_end;
+    const accessEndsAt = sub.cancel_at ? sub.cancel_at * 1000 : sub.cancel_at_period_end && periodEnd ? periodEnd * 1000 : null;
     const invoice = typeof sub.latest_invoice === "object" ? sub.latest_invoice : null;
     const running = (sub.discounts ?? []).find((d): d is Stripe.Discount => typeof d !== "string" && typeof d.source?.coupon === "object" && d.source.coupon !== null);
     const coupon = running?.source.coupon as Stripe.Coupon | undefined;
@@ -60,8 +70,10 @@ async function stripeDiscounts(): Promise<Map<string, SubscriptionDiscount>> {
       endsAt: running?.end ? running.end * 1000 : null,
       code: codeOf(running) ?? codeOf(billed) ?? coupon?.name ?? null,
       lastInvoiceCents: invoice ? invoice.total : null,
+      canceledAt: accessEndsAt ? canceledAt : null,
+      accessEndsAt,
     };
-    if (info.percentOff != null || info.amountOffCents != null || info.code || info.lastInvoiceCents != null) out.set(sub.id, info);
+    if (info.percentOff != null || info.amountOffCents != null || info.code || info.lastInvoiceCents != null || info.accessEndsAt) out.set(sub.id, info);
   }
   // Codes from every bill, so someone who used ELNINO stays flagged after the
   // free month ends and they start paying (or leave).
@@ -69,16 +81,24 @@ async function stripeDiscounts(): Promise<Map<string, SubscriptionDiscount>> {
     const subId = invoice.parent?.subscription_details?.subscription;
     const id = typeof subId === "string" ? subId : subId?.id;
     if (!id) continue;
+    // What the bill paid for, for the MRR history. The subscription line
+    // carries the service period; invoice.period_* is the billing moment.
+    const line = invoice.lines?.data.find((l) => l.period?.end > l.period?.start);
+    if (invoice.status === "paid" && invoice.amount_paid > 0 && line) {
+      bills.push({ subscriptionId: id, amountCents: invoice.amount_paid, periodStart: line.period.start * 1000, periodEnd: line.period.end * 1000 });
+    }
     for (const d of invoice.discounts ?? []) {
       const code = typeof d === "string" ? null : codeOf(d as Stripe.Discount);
       if (!code) continue;
-      const info = out.get(id) ?? { percentOff: null, amountOffCents: null, endsAt: null, code: null, lastInvoiceCents: null };
+      const info = out.get(id) ?? { ...EMPTY };
       info.codesUsed = [...new Set([...(info.codesUsed ?? []), code])];
       out.set(id, info);
     }
   }
-  return out;
+  return { discounts: out, bills };
 }
+
+const EMPTY: SubscriptionDiscount = { percentOff: null, amountOffCents: null, endsAt: null, code: null, lastInvoiceCents: null };
 
 function codeOf(discount: Stripe.Discount | undefined): string | null {
   const promo = discount?.promotion_code as Stripe.PromotionCode | string | null | undefined;
@@ -112,5 +132,11 @@ export async function loadAccountSummary() {
     stripeDiscounts().catch((error) => { console.error("[admin] Stripe discounts unavailable:", error); return null; }),
     stripeTotalRevenue().catch((error) => { console.error("[admin] Stripe revenue unavailable:", error); return null; }),
   ]);
-  return { summary: summarizeAccounts(users, rows, Date.now(), 30, discounts ?? new Map()), discountsKnown: discounts !== null, revenue };
+  const now = Date.now();
+  return {
+    summary: summarizeAccounts(users, rows, now, 30, discounts?.discounts ?? new Map()),
+    discountsKnown: discounts !== null,
+    revenue,
+    mrrMonths: discounts ? mrrHistory(discounts.bills, now) : null,
+  };
 }

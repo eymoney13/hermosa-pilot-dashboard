@@ -138,4 +138,16 @@ assert.deepEqual(plain(h.codes), [
   { code: 'NEPTUNEPROYEAR1', accounts: 1, free: 1, paying: 0, left: 0 },
 ]);
 
+// Cancelled in the billing portal: still Pro until the period ends, but flagged.
+const cx = s.summarizeAccounts(
+  [user('c1', 1), user('c2', 1)],
+  [row('c1', 'trialing', 'yearly', { stripe_subscription_id: 'cs1' }), row('c2', 'active', 'monthly', { stripe_subscription_id: 'cs2' })],
+  now, 30, new Map([['cs1', { percentOff: null, amountOffCents: null, endsAt: null, code: null, lastInvoiceCents: 0, canceledAt: now - day, accessEndsAt: now + 13 * day }]]));
+const cb = Object.fromEntries(cx.accounts.map((a) => [a.id, a]));
+assert.equal(cb.c1.tier, 'trial', 'still a trial until it ends');
+assert.equal(cb.c1.canceledAt, now - day);
+assert.equal(cb.c1.accessEndsAt, now + 13 * day);
+assert.equal(cb.c2.canceledAt, null);
+assert.equal(cx.totals.cancelling, 1);
+
 console.log('admin accounts: ok');
