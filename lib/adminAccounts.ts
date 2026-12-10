@@ -88,12 +88,29 @@ function codeOf(discount: Stripe.Discount | undefined): string | null {
   return /^NOCARD\d+$/.test(promo.code) ? "NOCARD (free month)" : promo.code;
 }
 
+/**
+ * Everything Stripe has actually collected, all time: successful charges less
+ * what was refunded. Before Stripe's fees. Neptune Pro is the only thing this
+ * Stripe account sells, so every charge counts.
+ */
+async function stripeTotalRevenue(): Promise<{ netCents: number; refundedCents: number; payments: number }> {
+  let netCents = 0, refundedCents = 0, payments = 0;
+  for await (const charge of stripe().charges.list({ limit: 100 })) {
+    if (charge.status !== "succeeded" || !charge.paid) continue;
+    payments += 1;
+    refundedCents += charge.amount_refunded;
+    netCents += charge.amount_captured - charge.amount_refunded;
+  }
+  return { netCents, refundedCents, payments };
+}
+
 export async function loadAccountSummary() {
-  const [users, rows, discounts] = await Promise.all([
+  const [users, rows, discounts, revenue] = await Promise.all([
     allUsers(),
     subscriptionRows(),
     // Without Stripe the page still loads; it just says promo codes are unknown.
     stripeDiscounts().catch((error) => { console.error("[admin] Stripe discounts unavailable:", error); return null; }),
+    stripeTotalRevenue().catch((error) => { console.error("[admin] Stripe revenue unavailable:", error); return null; }),
   ]);
-  return { summary: summarizeAccounts(users, rows, Date.now(), 30, discounts ?? new Map()), discountsKnown: discounts !== null };
+  return { summary: summarizeAccounts(users, rows, Date.now(), 30, discounts ?? new Map()), discountsKnown: discounts !== null, revenue };
 }

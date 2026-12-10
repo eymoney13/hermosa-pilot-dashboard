@@ -33,6 +33,8 @@ const TIER_STYLE: Record<AccountTier, string> = {
 const dateFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", year: "numeric" });
 const timeFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const fmtDate = (v: number | string | null) => (v == null ? "—" : dateFmt.format(new Date(v)));
+/** "$1,234" or "$1,234.50": formatDollars has no thousands separator. */
+const money = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const fmtTime = (v: number | null) => (v == null ? "—" : timeFmt.format(new Date(v)));
 
 export default async function AdminAccountsPage({ searchParams }: {
@@ -41,15 +43,17 @@ export default async function AdminAccountsPage({ searchParams }: {
   const query = await searchParams;
   let summary: AccountSummary;
   let discountsKnown = true;
+  let revenue: { netCents: number; refundedCents: number; payments: number } | null = null;
   if (process.env.NODE_ENV === "development" && query.preview === "sample") {
     summary = sampleSummary();
+    revenue = { netCents: 61_500, refundedCents: 2_000, payments: 31 };
   } else {
     if (!isClerkConfigured()) notFound();
     const user = await currentUser();
     if (!user) redirect("/sign-in?next=/admin/accounts");
     const verified = user.emailAddresses.filter((e) => e.verification?.status === "verified").map((e) => e.emailAddress);
     if (!isAdmin(verified)) notFound();
-    ({ summary, discountsKnown } = await loadAccountSummary());
+    ({ summary, discountsKnown, revenue } = await loadAccountSummary());
   }
 
   const show = ACCOUNT_TIERS.includes(query.show as AccountTier) ? (query.show as AccountTier) : null;
@@ -86,13 +90,25 @@ export default async function AdminAccountsPage({ searchParams }: {
         <section className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat label="All accounts" value={totals.all} note={`${today.free + today.pro} today · ${last7} this week`} />
           <Stat label="Free" value={totals.free} note={totals.ended ? `+${totals.ended} former Pro` : "never had Pro"} />
-          <Stat label="Pro (incl. trials)" value={totals.pro} note={`${totals.trial} on trial${totals.promo ? ` · ${totals.promo} promo` : ""}`} accent />
           <Stat label="Paying" value={totals.paying} note={`${totals.monthly} monthly · ${totals.yearly} yearly`} accent />
+          <Stat label="Pro (incl. trials)" value={totals.pro} note={`${totals.trial} on trial${totals.promo ? ` · ${totals.promo} promo` : ""}`} accent />
         </section>
-        <p className="mt-3 text-sm text-gray-600">
-          Monthly recurring revenue: <strong>{formatDollars(summary.mrrCents)}</strong>
-          <span className="text-gray-500"> (paying subscribers after promo discounts, yearly counted as a twelfth; trials and free promos not included)</span>
-        </p>
+        <dl className="mt-3 space-y-1 text-sm text-gray-600">
+          <div>
+            <dt className="inline">Monthly recurring revenue: </dt>
+            <dd className="inline"><strong className="text-gray-900">{money(summary.mrrCents)}</strong>
+              <span className="text-gray-500"> (paying subscribers after promo discounts, yearly counted as a twelfth; trials and free promos not included)</span></dd>
+          </div>
+          <div>
+            <dt className="inline">Total revenue: </dt>
+            <dd className="inline">
+              {revenue ? <>
+                <strong className="text-gray-900">{money(revenue.netCents)}</strong>
+                <span className="text-gray-500"> (all payments collected to date: {revenue.payments.toLocaleString()} payment{revenue.payments === 1 ? "" : "s"}{revenue.refundedCents ? `, after ${money(revenue.refundedCents)} refunded` : ""}; before Stripe fees)</span>
+              </> : <span className="text-amber-700">couldn&apos;t reach Stripe, reload to try again</span>}
+            </dd>
+          </div>
+        </dl>
         {!discountsKnown && (
           <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
             Couldn&apos;t reach Stripe, so promo codes aren&apos;t shown: someone on a free promo code may be listed as Pro yearly or monthly. Reload to try again.
