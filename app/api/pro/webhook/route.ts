@@ -100,7 +100,8 @@ export async function POST(request: Request): Promise<Response> {
               distinctId: session.metadata?.posthog_distinct_id ?? null,
               dedupeKey: session.id,
               timestamp: new Date(event.created * 1000),
-              properties: { ...(isProPlan(session.metadata?.plan) ? planProperties(session.metadata.plan) : {}),
+              // The plan bought, which Stripe's upsell may have switched to yearly.
+              properties: { ...(isProPlan(purchase.plan) ? planProperties(purchase.plan) : isProPlan(session.metadata?.plan) ? planProperties(session.metadata.plan) : {}),
                 board_location: "California", ...checkoutPaymentProperties(session),
                 currency: (session.currency ?? "usd").toUpperCase(), livemode: event.livemode },
             });

@@ -2,6 +2,7 @@ import { startKeepPro } from "@/lib/promoAccess";
 import { isPaymentFirstEnabled, refreshPurchaseSubscription } from "@/lib/purchase";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { formatDollars, priceLabel, YEARLY_SAVING_CENTS } from "@/lib/proPlans";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { isClerkConfigured } from "@/lib/clerkConfig";
@@ -73,7 +74,7 @@ export default async function ProManagePage({ searchParams }: {
 }
 
 function AccountView({ subscription, customerId, returnTo, billingAction, keepAction, error, preview = false }: {
-  subscription: (SubscriptionRow & { plan: string | null }) | null;
+  subscription: (SubscriptionRow & { plan: string | null; price_cents?: number | null }) | null;
   customerId: string | null;
   returnTo: string;
   billingAction?: () => Promise<void>;
@@ -100,10 +101,10 @@ function AccountView({ subscription, customerId, returnTo, billingAction, keepAc
       <p className="font-semibold">{entitled ? "Pro access is active" : "Pro access is inactive"}</p>
       {promo ? <>
         <p className="mt-3">Free Pro through {promoDate} (Pacific time). No card required. Access ends automatically unless you choose to continue.</p>
-        <p className="mt-3">Keep Pro for $2/month. Your first charge is scheduled for {promoDate}. Renews automatically monthly until canceled.</p>
+        <p className="mt-3">Keep Pro for {PRO_PLANS.monthly.label}. Your first charge is scheduled for {promoDate}. Renews automatically monthly until canceled.</p>
         <form action={keepAction} className="mt-4"><button className="rounded-lg bg-teal-800 px-5 py-3 font-medium text-white">Keep Pro: add a card</button></form>
       </> : entitled ? <>
-        <p className="mt-3">{plan === "yearly" ? "Annual" : "Monthly"} plan · {PRO_PLANS[plan].label}</p>
+        <p className="mt-3">{plan === "yearly" ? "Annual" : "Monthly"} plan · {subscription?.price_cents ? priceLabel(subscription.price_cents, plan === "yearly" ? "year" : "month") : PRO_PLANS[plan].label}</p>
         {endDate && <p className="mt-2 text-gray-600">Current paid period ends {endDate} (Pacific time).</p>}
         <p className="mt-3 text-gray-600">Your forecasts and Pro alerts are available. View renewal and cancellation details in Stripe below.</p>
       </> : <>
@@ -117,7 +118,7 @@ function AccountView({ subscription, customerId, returnTo, billingAction, keepAc
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {(["monthly", "yearly"] as const).map(option => <Link key={option} prefetch={false} href={`/pro/start?from=%2Fcalifornia&plan=${option}`} className="rounded-xl border border-teal-800 px-5 py-4 text-teal-900 transition-colors hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-800">
           <span className="block font-semibold">{option === "monthly" ? "Monthly" : "Annual"} · {PRO_PLANS[option].label}</span>
-          <span className="mt-1 block text-sm">{option === "monthly" ? "Billed monthly" : "Billed annually · save $20/year"}</span>
+          <span className="mt-1 block text-sm">{option === "monthly" ? "Billed monthly" : `Billed annually · save ${formatDollars(YEARLY_SAVING_CENTS)}/year`}</span>
         </Link>)}
       </div>
       <p className="mt-3 text-sm text-gray-600">Renews automatically. Cancel anytime. Use the same verified account email at checkout, then activate your purchase.</p>

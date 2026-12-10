@@ -124,3 +124,7 @@
   .compact .days span { font-size: 10px; padding: 6px 0; }
   .compact .planCheckout { padding-top: 12px; }
 }
+
+/* Under the button: what the trial means. */
+.trialNote { margin-top: 8px; text-align: center; font-size: 13px; font-weight: 600; opacity: .85; }
+.compact .trialNote { color: #607174; opacity: 1; }

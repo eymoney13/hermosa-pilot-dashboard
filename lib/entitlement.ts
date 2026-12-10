@@ -12,10 +12,10 @@ import { hasLiveSubscription, subscriptionsEnforced } from "./subscription";
 // session — and it changes once more when Stripe lands and being signed in
 // stops being enough on its own.
 //
-// FREE READERS NEVER AUTHENTICATE. There is no route protection anywhere (see
-// proxy.ts): an anonymous reader gets the free board, and signing in is
-// something you do because you pay, not something the site asks of you on the
-// way in. This function returning false is the normal case, not an error.
+// Being signed in never means Pro on its own. Free readers have accounts too
+// when NEPTUNE_ACCOUNT_REQUIRED is on (see lib/accessGate.ts and proxy.ts),
+// and no account at all when it is off; either way this function returning
+// false is the normal case, not an error.
 
 /**
  * The development stand-in, used only while Clerk is unconfigured.

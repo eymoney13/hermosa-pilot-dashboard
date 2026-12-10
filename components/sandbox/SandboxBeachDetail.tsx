@@ -18,29 +18,29 @@ import NeptuneMark from "./NeptuneMark";
 export const bandLabel = (status: Status) => `${STATUS_BAND[status].short} bacteria`;
 export const bandClass = (status: Status) => status === "Normal" ? s.low : status === "Slightly elevated" ? s.moderate : s.high;
 
-function dateLabel(iso: string, weekday = false) {
+export function dateLabel(iso: string, weekday = false) {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
     timeZone: "UTC", ...(weekday ? { weekday: "long" as const } : { month: "short" as const, day: "numeric" as const }),
   });
 }
 
 /** "Wed", for a locked day's card. */
-function shortWeekday(iso: string) {
+export function shortWeekday(iso: string) {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short" });
 }
 
 const distanceScore = haversineScore;
 
 // Short names for RISK_TIERS, in the same order.
-const TIER_SHORT = [TIER_LABEL.low.short, TIER_LABEL.moderate.short, TIER_LABEL.high.short, TIER_LABEL.veryHigh.short];
-const TIER_ABBR = [TIER_LABEL.low.abbr, TIER_LABEL.moderate.abbr, TIER_LABEL.high.abbr, TIER_LABEL.veryHigh.abbr];
+export const TIER_SHORT = [TIER_LABEL.low.short, TIER_LABEL.moderate.short, TIER_LABEL.high.short, TIER_LABEL.veryHigh.short];
+export const TIER_ABBR = [TIER_LABEL.low.abbr, TIER_LABEL.moderate.abbr, TIER_LABEL.high.abbr, TIER_LABEL.veryHigh.abbr];
 
 // The ruler under the bar: where each tier starts, then 100.
-const SCALE_TICKS = [0, ...RISK_TIERS.slice(0, -1).map((tier) => tier.maxExclusive), 100];
+export const SCALE_TICKS = [0, ...RISK_TIERS.slice(0, -1).map((tier) => tier.maxExclusive), 100];
 
 // The scale bar gives each tier an equal quarter, in the tier's colour, with a
 // short blend between neighbours, so the labels can sit evenly beneath it.
-const SCALE_GRADIENT = `linear-gradient(to right, ${RISK_TIERS.map((tier, i) => {
+export const SCALE_GRADIENT = `linear-gradient(to right, ${RISK_TIERS.map((tier, i) => {
   const start = i * 25 + (i === 0 ? 0 : 3);
   const end = (i + 1) * 25 - (i === RISK_TIERS.length - 1 ? 0 : 3);
   return `${tier.color} ${start}% ${end}%`;
@@ -48,7 +48,7 @@ const SCALE_GRADIENT = `linear-gradient(to right, ${RISK_TIERS.map((tier, i) => 
 
 // Where a probability sits on that bar: its tier's quarter, then how far
 // through the tier's range it is (71% is just under halfway through High).
-function scalePosition(probability: number) {
+export function scalePosition(probability: number) {
   const pct = Math.max(0, Math.min(1, probability)) * 100;
   const i = Math.max(0, RISK_TIERS.findIndex((tier) => pct < tier.maxExclusive));
   const low = i === 0 ? 0 : RISK_TIERS[i - 1].maxExclusive;

@@ -18,7 +18,7 @@ export function isProPlan(value: string | undefined): value is ProPlan {
 }
 
 /** What the board says Pro costs when it has room for only one figure. */
-export const PRO_PRICE_LABEL = "$2/month, or $20/year";
+export const PRO_PRICE_LABEL = `${PRO_PLANS.monthly.label}, or ${PRO_PLANS.yearly.label}`;
 
 // Pinned rather than left to the SDK default, so upgrading `stripe` cannot
 // quietly change the shape of what we send or get back.
@@ -300,12 +300,14 @@ export interface AccountSubscription extends SubscriptionRow {
   stripe_subscription_id: string;
   stripe_customer_id: string | null;
   plan: ProPlan;
+  /** What this subscriber pays, which stays put when list prices change. */
+  price_cents: number | null;
   ended_at: string | null;
   promo_redeemed_at: string | null;
 }
 export async function getAccountSubscription(clerkUserId: string): Promise<AccountSubscription | null> {
   const rows = await subscriptionDb()`SELECT status, current_period_end, promo_access_ends_at, ended_at, promo_redeemed_at,
-    stripe_subscription_id, stripe_customer_id, plan FROM pro_subscriptions WHERE clerk_user_id = ${clerkUserId}
+    stripe_subscription_id, stripe_customer_id, plan, price_cents FROM pro_subscriptions WHERE clerk_user_id = ${clerkUserId}
     ORDER BY CASE WHEN status IN ('active','trialing','past_due') AND (current_period_end IS NULL OR current_period_end > now())
       AND (promo_access_ends_at IS NULL OR promo_access_ends_at > now()) THEN 0 ELSE 1 END, updated_at DESC LIMIT 1`;
   return (rows[0] as AccountSubscription | undefined) ?? null;

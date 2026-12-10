@@ -39,7 +39,7 @@ let creations = 0;
 let smtpFails = false;
 const invitations = [], knownEmails = new Set();
 const prices = new Map(['monthly','yearly'].map(plan => [`price_${plan}`, {
-  id:`price_${plan}`,active:true,livemode:false,currency:'usd',unit_amount:plan==='monthly'?200:2000,
+  id:`price_${plan}`,active:true,livemode:false,currency:'usd',unit_amount:plan==='monthly'?500:5000,
   type:'recurring',recurring:{interval:plan==='monthly'?'month':'year',interval_count:1,usage_type:'licensed'},
   product:{id:`prod_${plan}`,active:true},
 }]));
@@ -276,7 +276,7 @@ const freeRows = (await pg.query("SELECT * FROM pro_subscriptions WHERE stripe_s
 check('free annual fulfillment is replay-safe and records annual renewal price and access', () => {
   assert.equal(freeRows.length, 1);
   assert.equal(freeRows[0].plan, 'yearly');
-  assert.equal(freeRows[0].price_cents, 2000);
+  assert.equal(freeRows[0].price_cents, 5000);
 });
 user = {id:'free_year_user', emailAddresses:[{emailAddress:'free-year@example.com',verification:{status:'verified'}}]};
 assert.equal(await purchase.activatePurchase(freeId), true);
@@ -319,7 +319,12 @@ paid(directMonthlyId, 'stripe-collected@example.com', 'sub_direct');
 await purchase.syncPurchase(directMonthlyId);
 check('Stripe-collected email is saved in Neon subscription records', () => {});
 assert.equal((await pg.query("SELECT checkout_email FROM pro_subscriptions WHERE stripe_subscription_id = 'sub_direct'")).rows[0].checkout_email, 'stripe-collected@example.com');
-assert.equal(await purchase.startPurchase('monthly', '', '', browserToken), billing.siteUrl() + '/pro/recover');
+// A signed-out browser that already finished a checkout gets a NEW checkout,
+// not the "Already paid?" page; Stripe's page links to sign-in instead.
+const againUrl = await purchase.startPurchase('monthly', '', '', browserToken);
+assert.notEqual(againUrl, directMonthlyUrl); assert.ok(!againUrl.endsWith('/pro/recover'));
+assert.match(sessions.get(againUrl.split('/').at(-1)).custom_text.submit.message, /Already have Neptune Pro\? \[Sign in\]\(http:\/\/localhost:3000\/sign-in\)/);
+check('a finished checkout in this browser never blocks the next one; Stripe links to sign-in', () => {});
 await assert.rejects(purchase.startPurchase('yearly', '', '', 'invalid'));
 user = null;
 const monthlyFreeUrl = await purchase.startPurchase('monthly', 'elnino-buyer@example.com');
@@ -526,11 +531,19 @@ for (const plan of ['monthly','yearly']) {
  const url=await purchase.startPurchase(plan,'','analytics-browser',crypto.randomUUID());
  const created=sessions.get(url.split('/').at(-1));
  assert.equal(created.allow_promotion_codes,true);
- assert.equal(created.payment_method_collection,plan==='monthly'?'if_required':'always');
- assert.equal(created.metadata.promo_no_card,plan==='monthly'?'1':undefined);
+ // A first subscription starts with the 14-day trial: card collected up front,
+ // never mistaken for a no-card promo month.
+ assert.equal(created.payment_method_collection,'always');
+ assert.equal(created.metadata.promo_no_card,undefined);
+ assert.equal(created.subscription_data.trial_period_days,14);
+ assert.equal(created.metadata.trial_days,'14');
+ assert.match(created.custom_text.submit.message,/14-day free trial starts today/);
+ // Yearly opens first; its checkout links back to monthly. Monthly has no such link.
+ if (plan==='yearly') assert.match(created.custom_text.submit.message,/\[Switch to monthly for \$5\/month\]\(http:\/\/localhost:3000\/pro\/start\?plan=monthly&from=%2Fcalifornia\)/);
+ else assert.doesNotMatch(created.custom_text.submit.message,/Switch to monthly/);
  assert.equal(created.metadata.posthog_distinct_id,'analytics-browser');
 }
-check('flagged monthly checkout skips unnecessary cards while annual promo and analytics behavior stay intact',()=>{});
+check('first-time monthly and annual checkouts start a 14-day trial with a card, separate from the no-card promo path',()=>{});
 // Disabling new promo entry must not leave an in-flight no-card checkout renewing.
 const disabledSub=freePromo('cs_test_disabled','disabled@example.com');
 sessions.get('cs_test_disabled').metadata.promo_no_card='1';
@@ -540,7 +553,7 @@ assert.equal(disabledSub.status,'canceled');
 process.env.NEPTUNE_PROMO_LIFECYCLE_ENABLED='true';
 check('disabled promo provisioning safely cancels an in-flight no-card checkout',()=>{});
 // Ordinary paid subscriptions must never enter the no-card promo lifecycle.
-for (const [paidPlan,cents] of [['monthly',200],['yearly',2000]]) {
+for (const [paidPlan,cents] of [['monthly',500],['yearly',5000]]) {
  const receiptId=`cs_test_paid${paidPlan}`;
  const subId=`sub_paid_${paidPlan}`;
  const email=`ordinary-${paidPlan}@example.com`;
@@ -638,5 +651,37 @@ process.env.ALERT_FROM_ADDRESS=savedSender;
 try{await purchase.startPurchase('monthly','','',crypto.randomUUID(),'INVALID');assert.fail('Expected invalid code to fail');}
 catch(error){assert.equal(safeDiagnostic(error).category,'invalid_promotion');}
 check('checkout diagnostics distinguish missing email configuration from invalid promo input',()=>{});
+// Monthly checkout opens on the price carrying Stripe's switch-to-yearly
+// offer: a second $2/month price on the yearly product.
+prices.set('price_upsell',{...structuredClone(prices.get('price_monthly')),id:'price_upsell',product:{id:'prod_yearly',active:true}});
+process.env.STRIPE_PRO_MONTHLY_UPSELL_PRICE_ID='price_upsell';
+user=null;
+const upsellUrl=await purchase.startPurchase('monthly','','',crypto.randomUUID());
+assert.equal([...sessions.values()].find(s=>s.url===upsellUrl).line_items[0].price,'price_upsell');
+const annualOnlyUrl=await purchase.startPurchase('yearly','','',crypto.randomUUID());
+assert.equal([...sessions.values()].find(s=>s.url===annualOnlyUrl).line_items[0].price,'price_yearly');
+check('monthly checkout opens on the upsell price; yearly checkout is unchanged',()=>{});
+prices.get('price_upsell').product={id:'prod_monthly',active:true};
+await assert.rejects(()=>purchase.startPurchase('monthly','','',crypto.randomUUID()),/upsell/);
+check('an upsell price on a different product than yearly is rejected',()=>{});
+delete process.env.STRIPE_PRO_MONTHLY_UPSELL_PRICE_ID;
+// A monthly start switched to yearly at checkout is recorded as yearly.
+paid('cs_test_upsold','upsold@example.com','sub_upsold');
+subscriptions.get('sub_upsold').items.data[0].price={recurring:{interval:'year'}};
+const upsold=await purchase.syncPurchase('cs_test_upsold');
+assert.equal(upsold.plan,'yearly');
+const upsoldRow=(await pg.query('SELECT plan,price_cents FROM pro_subscriptions WHERE stripe_subscription_id=$1',['sub_upsold'])).rows[0];
+assert.equal(upsoldRow.plan,'yearly');assert.equal(upsoldRow.price_cents,5000);
+check('the plan stored is the one bought, not the one checkout opened on',()=>{});
+// A free-trial purchase ($0 today, status trialing) activates like a paid one.
+paid('cs_test_trial','trial@example.com','sub_trial');
+Object.assign(sessions.get('cs_test_trial'),{amount_total:0,payment_status:'no_payment_required'});
+Object.assign(subscriptions.get('sub_trial'),{status:'trialing',trial_end:Math.floor(Date.now()/1000)+14*86400});
+const trialReceipt=await purchase.syncPurchase('cs_test_trial');
+assert.equal(trialReceipt.active,true);assert.ok(trialReceipt.trialEnds);
+user={id:'user_trial',emailAddresses:[{emailAddress:'trial@example.com',verification:{status:'verified'}}]};
+assert.equal(await purchase.activatePurchase('cs_test_trial'),true);
+assert.equal((await billing.getAccountState('user_trial')).kind,'pro');
+check('a 14-day trial purchase activates and grants Pro straight away',()=>{});
 await pg.close();
 console.log(`Passed ${checks} payment-flow checks.`);

@@ -11,7 +11,7 @@ for(const [plan,id] of Object.entries(ids)){
  assert.match(id??'',/^price_/);
  const p=await api.prices.retrieve(id,{expand:['product']});
  assert.equal(p.livemode,false);assert.equal(p.active,true);assert.equal(p.currency,'usd');
- assert.equal(p.unit_amount,plan==='monthly'?200:2000);
+ assert.equal(p.unit_amount,plan==='monthly'?500:5000);
  assert.equal(p.recurring?.interval,plan==='monthly'?'month':'year');assert.equal(p.recurring.interval_count,1);
  assert.equal(p.recurring.usage_type,'licensed');assert.equal(p.product.active,true);prices[plan]=p;
 }
@@ -34,8 +34,8 @@ try{
  console.log('PASS: ELNINO monthly checkout is $0 with no required card');
  let annual;
  try{annual=await create('yearly',true);}catch(error){assert.equal(error.type,'StripeInvalidRequestError');assert.match(error.message,/appl|eligib|product|discount/i);}
- if(annual){assert.equal(annual.amount_total,2000);assert.equal(annual.total_details.amount_discount,0);}
+ if(annual){assert.equal(annual.amount_total,5000);assert.equal(annual.total_details.amount_discount,0);}
  console.log('PASS: ELNINO cannot discount annual checkout');
- for(const [plan,amount] of [['monthly',200],['yearly',2000]]){const s=await create(plan);assert.equal(s.amount_total,amount);console.log(`PASS: ${plan} checkout without code retains ${amount} cents`);}
+ for(const [plan,amount] of [['monthly',500],['yearly',5000]]){const s=await create(plan);assert.equal(s.amount_total,amount);console.log(`PASS: ${plan} checkout without code retains ${amount} cents`);}
  console.log(JSON.stringify({testOnly:true,prices:ids,monthlyProduct:prices.monthly.product.id,annualProduct:prices.yearly.product.id,promotion:promo.id,coupon:typeof promo.promotion.coupon==='string'?promo.promotion.coupon:promo.promotion.coupon.id}));
 }finally{for(const id of sessions)await api.checkout.sessions.expire(id);}

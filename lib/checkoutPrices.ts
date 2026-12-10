@@ -29,3 +29,33 @@ export async function checkoutPrices(): Promise<Record<ProPlan, string>> {
   if (products[0] === products[1]) throw new CheckoutError("configuration", "Monthly and annual checkout require separate Stripe products");
   return ids as Record<ProPlan, string>;
 }
+
+/**
+ * The monthly price the main checkout opens on, so Stripe can offer the switch
+ * to yearly on its own page (a Checkout "subscription upsell", configured on
+ * this price in the Stripe Dashboard). Stripe requires the upsell's two prices
+ * to share a product, so this is a second monthly price on the YEARLY
+ * product. The original monthly price, on its own product, stays for promo
+ * redemptions: coupons are restricted to that product, and a coupon would
+ * otherwise follow the reader into a yearly upsell.
+ *
+ * null when STRIPE_PRO_MONTHLY_UPSELL_PRICE_ID is unset: checkout then uses
+ * the plain monthly price and Stripe shows no switch.
+ */
+export async function monthlyUpsellPrice(yearlyPriceId: string): Promise<string | null> {
+  const id = process.env.STRIPE_PRO_MONTHLY_UPSELL_PRICE_ID;
+  if (!id) return null;
+  if (!/^price_[A-Za-z0-9]+$/.test(id)) throw new CheckoutError("configuration", "Invalid Stripe monthly upsell price");
+  const [price, yearly] = await Promise.all([
+    stripe().prices.retrieve(id),
+    stripe().prices.retrieve(yearlyPriceId),
+  ]);
+  const product = (p: Stripe.Price) => typeof p.product === "string" ? p.product : p.product.id;
+  if (!price.active || price.livemode !== process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_") ||
+      price.currency !== "usd" || price.unit_amount !== PRO_PLANS.monthly.cents ||
+      price.type !== "recurring" || price.recurring?.interval !== "month" || price.recurring.interval_count !== 1 ||
+      price.recurring.usage_type !== "licensed" || product(price) !== product(yearly)) {
+    throw new CheckoutError("configuration", "Invalid Stripe monthly upsell price");
+  }
+  return id;
+}
