@@ -6,6 +6,7 @@ import { isClerkConfigured } from "@/lib/clerkConfig";
 import { loadAccountSummary } from "@/lib/adminAccounts";
 import { ACCOUNT_TIERS, isAdmin, summarizeAccounts, type Account, type AccountSummary, type AccountTier } from "@/lib/accountSummary";
 import { formatDollars } from "@/lib/proPlans";
+import { mrrHistory, type MrrMonth } from "@/lib/mrrHistory";
 import { montserrat } from "@/lib/fonts/montserrat";
 
 // Every account, free and paid, in one place. Only the addresses in
@@ -33,6 +34,8 @@ const TIER_STYLE: Record<AccountTier, string> = {
 const dateFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", year: "numeric" });
 const timeFmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const fmtDate = (v: number | string | null) => (v == null ? "—" : dateFmt.format(new Date(v)));
+/** "$1,234" or "$1,234.50": formatDollars has no thousands separator. */
+const money = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const fmtTime = (v: number | null) => (v == null ? "—" : timeFmt.format(new Date(v)));
 
 export default async function AdminAccountsPage({ searchParams }: {
@@ -41,15 +44,19 @@ export default async function AdminAccountsPage({ searchParams }: {
   const query = await searchParams;
   let summary: AccountSummary;
   let discountsKnown = true;
+  let revenue: { netCents: number; refundedCents: number; payments: number } | null = null;
+  let mrrMonths: MrrMonth[] | null = null;
   if (process.env.NODE_ENV === "development" && query.preview === "sample") {
     summary = sampleSummary();
+    revenue = { netCents: 61_500, refundedCents: 2_000, payments: 31 };
+    mrrMonths = sampleMrr(summary.generatedAt);
   } else {
     if (!isClerkConfigured()) notFound();
     const user = await currentUser();
     if (!user) redirect("/sign-in?next=/admin/accounts");
     const verified = user.emailAddresses.filter((e) => e.verification?.status === "verified").map((e) => e.emailAddress);
     if (!isAdmin(verified)) notFound();
-    ({ summary, discountsKnown } = await loadAccountSummary());
+    ({ summary, discountsKnown, revenue, mrrMonths } = await loadAccountSummary());
   }
 
   const show = ACCOUNT_TIERS.includes(query.show as AccountTier) ? (query.show as AccountTier) : null;
@@ -86,18 +93,32 @@ export default async function AdminAccountsPage({ searchParams }: {
         <section className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat label="All accounts" value={totals.all} note={`${today.free + today.pro} today · ${last7} this week`} />
           <Stat label="Free" value={totals.free} note={totals.ended ? `+${totals.ended} former Pro` : "never had Pro"} />
-          <Stat label="Pro (incl. trials)" value={totals.pro} note={`${totals.trial} on trial${totals.promo ? ` · ${totals.promo} promo` : ""}`} accent />
           <Stat label="Paying" value={totals.paying} note={`${totals.monthly} monthly · ${totals.yearly} yearly`} accent />
+          <Stat label="Pro (incl. trials)" value={totals.pro} note={`${totals.trial} on trial${totals.promo ? ` · ${totals.promo} promo` : ""}${totals.cancelling ? ` · ${totals.cancelling} cancelling` : ""}`} accent />
         </section>
-        <p className="mt-3 text-sm text-gray-600">
-          Monthly recurring revenue: <strong>{formatDollars(summary.mrrCents)}</strong>
-          <span className="text-gray-500"> (paying subscribers after promo discounts, yearly counted as a twelfth; trials and free promos not included)</span>
-        </p>
+        <dl className="mt-3 space-y-1 text-sm text-gray-600">
+          <div>
+            <dt className="inline">Monthly recurring revenue: </dt>
+            <dd className="inline"><strong className="text-gray-900">{money(summary.mrrCents)}</strong>
+              <span className="text-gray-500"> (paying subscribers after promo discounts, yearly counted as a twelfth; trials and free promos not included)</span></dd>
+          </div>
+          <div>
+            <dt className="inline">Total revenue: </dt>
+            <dd className="inline">
+              {revenue ? <>
+                <strong className="text-gray-900">{money(revenue.netCents)}</strong>
+                <span className="text-gray-500"> (all payments collected to date: {revenue.payments.toLocaleString()} payment{revenue.payments === 1 ? "" : "s"}{revenue.refundedCents ? `, after ${money(revenue.refundedCents)} refunded` : ""}; before Stripe fees)</span>
+              </> : <span className="text-amber-700">couldn&apos;t reach Stripe, reload to try again</span>}
+            </dd>
+          </div>
+        </dl>
         {!discountsKnown && (
           <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
             Couldn&apos;t reach Stripe, so promo codes aren&apos;t shown: someone on a free promo code may be listed as Pro yearly or monthly. Reload to try again.
           </p>
         )}
+
+        {mrrMonths && <MrrChart months={mrrMonths} />}
 
         <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -215,6 +236,12 @@ export default async function AdminAccountsPage({ searchParams }: {
                     </td>
                     <td className="px-4 py-2.5">
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TIER_STYLE[a.tier]}`}>{TIER_LABEL[a.tier]}</span>
+                      {(a.canceledAt || (a.accessEndsAt && a.tier !== "ended")) && (
+                        <div className="mt-1 text-xs font-semibold text-red-600">
+                          {a.canceledAt ? `Cancelled ${fmtDate(a.canceledAt)}` : "Cancelled"}
+                          {a.tier !== "ended" && a.tier !== "free" && a.accessEndsAt && <span className="font-normal text-gray-600"> · Pro until {fmtDate(a.accessEndsAt)}</span>}
+                        </div>
+                      )}
                       {a.status === "past_due" && <span className="ml-1 text-xs font-semibold text-red-600">payment failing</span>}
                       {a.codesUsed.length > 0 && (
                         <div className="mt-1 flex flex-wrap gap-1">
@@ -229,6 +256,7 @@ export default async function AdminAccountsPage({ searchParams }: {
                     <td className="px-4 py-2.5 whitespace-nowrap text-gray-600">{fmtDate(a.proSince)}</td>
                     <td className="px-4 py-2.5 whitespace-nowrap text-gray-600">
                       {a.tier === "free" ? "—"
+                        : a.accessEndsAt && a.tier !== "ended" ? `ends ${fmtDate(a.accessEndsAt)}, won't renew`
                         : a.tier === "promo" ? (a.discountEndsAt ? `free until ${fmtDate(a.discountEndsAt)}` : "free, no end date")
                         : fmtDate(a.periodEnd)}
                     </td>
@@ -263,6 +291,68 @@ function PriceCell({ account: a }: { account: Account }) {
   return <>{formatDollars(a.priceCents)}{per}</>;
 }
 
+const MRR_COLORS = { retained: "bg-[#5b8def]", new: "bg-[#6cc56c]", lost: "bg-[#e5636a]" };
+
+/** Stacked monthly MRR: last month's MRR still here, new MRR on top, lost MRR below the line. */
+function MrrChart({ months }: { months: MrrMonth[] }) {
+  const current = months.at(-1)!;
+  const previous = months.at(-2);
+  const change = previous && previous.mrrCents > 0 ? Math.round(((current.mrrCents - previous.mrrCents) / previous.mrrCents) * 100) : null;
+  const top = Math.max(1, ...months.map((m) => m.retainedCents + m.newCents));
+  const bottom = Math.max(...months.map((m) => m.lostCents), 0);
+  const upH = 160;
+  const downH = bottom ? Math.max(24, Math.round((bottom / top) * upH)) : 0;
+  const scale = upH / top;
+  return (
+    <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4">
+      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+        <h2 className="text-sm font-bold">MRR</h2>
+        <p className="text-2xl font-bold">{money(current.mrrCents)}</p>
+        {change !== null && (
+          <p className={`text-sm font-semibold ${change >= 0 ? "text-green-600" : "text-red-600"}`}>
+            {change >= 0 ? "↗" : "↘"} {Math.abs(change)}% <span className="font-normal text-gray-500">vs previous month</span>
+          </p>
+        )}
+      </div>
+      <p className="mt-2 flex flex-wrap gap-2 text-xs text-gray-700">
+        {([["retained", "Prior month"], ["new", "New MRR"], ["lost", "Lost MRR"]] as const).map(([k, label]) => (
+          <span key={k} className="flex items-center gap-1.5 rounded border border-gray-200 px-2 py-0.5"><i className={`inline-block h-2.5 w-2.5 rounded-sm ${MRR_COLORS[k]}`} />{label}</span>
+        ))}
+      </p>
+      <div className="mt-8 flex gap-2 sm:gap-4">
+        {months.map((m, i) => {
+          const align = i < 2 ? "left-0" : i > months.length - 3 ? "right-0" : "left-1/2 -translate-x-1/2";
+          return (
+            <div key={m.key} tabIndex={0} aria-label={`${m.label}: MRR ${money(m.mrrCents)}, new ${money(m.newCents)}, lost ${money(m.lostCents)}`}
+              className="group relative flex flex-1 flex-col items-center outline-none">
+              <div className="flex w-full max-w-14 flex-col justify-end" style={{ height: upH }}>
+                {m.newCents > 0 && <div className={`w-full rounded-t-sm ${MRR_COLORS.new} group-hover:brightness-90`} style={{ height: m.newCents * scale }} />}
+                {m.retainedCents > 0 && <div className={`w-full ${m.newCents ? "" : "rounded-t-sm"} ${MRR_COLORS.retained} group-hover:brightness-90`} style={{ height: m.retainedCents * scale }} />}
+              </div>
+              <div className="w-full border-t border-gray-300" />
+              {downH > 0 && (
+                <div className="flex w-full max-w-14 flex-col" style={{ height: downH }}>
+                  {m.lostCents > 0 && <div className={`w-full rounded-b-sm ${MRR_COLORS.lost} group-hover:brightness-90`} style={{ height: Math.max(2, m.lostCents * scale) }} />}
+                </div>
+              )}
+              <p className="mt-1 text-[11px] text-gray-500">{m.label}{m.partial ? "*" : ""}</p>
+              <div className={`pointer-events-none absolute bottom-full z-10 mb-2 hidden w-max rounded-lg bg-gray-900 px-3 py-2 text-xs text-white shadow-lg group-hover:block group-focus:block ${align}`}>
+                <p className="font-semibold">{m.label}{m.partial ? " (so far)" : ""}: {money(m.mrrCents)}</p>
+                <p className="mt-1 flex items-center gap-1.5"><i className={`inline-block h-2 w-2 rounded-sm ${MRR_COLORS.retained}`} /> Prior month {money(m.retainedCents)}</p>
+                <p className="flex items-center gap-1.5"><i className={`inline-block h-2 w-2 rounded-sm ${MRR_COLORS.new}`} /> New +{money(m.newCents)}</p>
+                <p className="flex items-center gap-1.5"><i className={`inline-block h-2 w-2 rounded-sm ${MRR_COLORS.lost}`} /> Lost −{money(m.lostCents)}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-3 text-xs text-gray-500">
+        From paid Stripe bills: each bill counts for the period it paid for, a yearly bill as a twelfth per month. Trials and free promo months add nothing until they pay. *This month so far.
+      </p>
+    </section>
+  );
+}
+
 function Stat({ label, value, note, accent = false }: { label: string; value: number; note: string; accent?: boolean }) {
   return (
     <div className={`rounded-xl border p-4 ${accent ? "border-[#2c8487]/30 bg-[#f1f8f8]" : "border-gray-200 bg-white"}`}>
@@ -279,6 +369,22 @@ function FilterLink({ href, active, children }: { href: string; active: boolean;
       {children}
     </Link>
   );
+}
+
+/** Development only: a made-up year of growth for the MRR chart. */
+function sampleMrr(now: number): MrrMonth[] {
+  const day = 86_400_000;
+  const bills = Array.from({ length: 40 }, (_, i) => {
+    const start = now - (300 - i * 7) * day;
+    const yearly = i % 3 === 0;
+    const end = i % 9 === 4 ? start + (yearly ? 365 : 90) * day : now + 200 * day;
+    const out = [];
+    for (let s = start; s < end && s < now + 40 * day; s += (yearly ? 365 : 30.44) * day) {
+      out.push({ subscriptionId: `s${i}`, amountCents: yearly ? 5000 : 500, periodStart: s, periodEnd: s + (yearly ? 365 : 30.44) * day });
+    }
+    return out;
+  }).flat();
+  return mrrHistory(bills, now);
 }
 
 /** Development only (?preview=sample): made-up accounts to check the layout without signing in. */
@@ -307,7 +413,7 @@ function sampleSummary(): AccountSummary {
   const discounts = new Map([
     ["sub_2", { percentOff: null, amountOffCents: null, endsAt: null, code: "FREEYEAR", lastInvoiceCents: 0 }],
     ["sub_4", { percentOff: 20, amountOffCents: null, endsAt: now + 200 * day, code: "SURF20", lastInvoiceCents: 4000 }],
-    ["sub_1", { percentOff: null, amountOffCents: null, endsAt: null, code: null, lastInvoiceCents: 500, codesUsed: ["ELNINO"] }],
+    ["sub_1", { percentOff: null, amountOffCents: null, endsAt: null, code: null, lastInvoiceCents: 500, codesUsed: ["ELNINO"], canceledAt: now - 2 * day, accessEndsAt: now + 12 * day }],
     ["sub_3", { percentOff: 100, amountOffCents: null, endsAt: now + 20 * day, code: "ELNINO", lastInvoiceCents: 0, codesUsed: ["ELNINO"] }],
     ["sub_5", { percentOff: null, amountOffCents: null, endsAt: null, code: null, lastInvoiceCents: null, codesUsed: ["ELNINO"] }],
   ]);

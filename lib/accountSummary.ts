@@ -70,6 +70,10 @@ export interface SubscriptionDiscount {
   lastInvoiceCents: number | null;
   /** Every promo code ever applied to this subscription's bills. */
   codesUsed?: string[];
+  /** When they cancelled (Stripe's canceled_at). */
+  canceledAt?: number | null;
+  /** When a cancelled subscription stops, or stopped, giving Pro. */
+  accessEndsAt?: number | null;
 }
 
 /** How the people who used one promo code are doing now. */
@@ -97,6 +101,9 @@ export interface Account extends AccountUser {
   discountEndsAt: number | null;
   /** Promo codes this account has ever used, oldest subscription first. */
   codesUsed: string[];
+  /** When they cancelled, if they did. Still Pro until accessEndsAt. */
+  canceledAt: number | null;
+  accessEndsAt: number | null;
   /** Trial end, renewal date, or when access ran out. */
   periodEnd: string | null;
   proSince: string | null;
@@ -104,7 +111,7 @@ export interface Account extends AccountUser {
 
 export interface AccountSummary {
   accounts: Account[];
-  totals: Record<AccountTier, number> & { all: number; paying: number; pro: number };
+  totals: Record<AccountTier, number> & { all: number; paying: number; pro: number; cancelling: number };
   /** Paying subscriptions only (trials and promos excluded), yearly counted as a twelfth. */
   mrrCents: number;
   daily: { day: string; free: number; pro: number }[];
@@ -191,6 +198,8 @@ export function summarizeAccounts(
       effectivePriceCents: tier === "promo" ? 0 : effectivePrice(row, discount),
       promoCode: discount?.code ?? null,
       codesUsed,
+      canceledAt: discount?.canceledAt ?? null,
+      accessEndsAt: discount?.accessEndsAt ?? null,
       // A running discount ends when Stripe says; a one-off free bill covers
       // the period it paid for, so it ends at renewal.
       discountEndsAt: discount?.endsAt
@@ -201,10 +210,11 @@ export function summarizeAccounts(
     };
   }).sort((a, b) => b.createdAt - a.createdAt);
 
-  const totals = { all: accounts.length, paying: 0, pro: 0, free: 0, trial: 0, monthly: 0, yearly: 0, promo: 0, ended: 0 };
+  const totals = { all: accounts.length, paying: 0, pro: 0, cancelling: 0, free: 0, trial: 0, monthly: 0, yearly: 0, promo: 0, ended: 0 };
   let mrrCents = 0;
   for (const a of accounts) {
     totals[a.tier] += 1;
+    if (a.accessEndsAt && a.tier !== "free" && a.tier !== "ended") totals.cancelling += 1;
     if (a.tier === "monthly") mrrCents += a.effectivePriceCents ?? 0;
     if (a.tier === "yearly") mrrCents += Math.round((a.effectivePriceCents ?? 0) / 12);
   }
