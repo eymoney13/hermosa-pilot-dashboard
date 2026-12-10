@@ -2,6 +2,7 @@ import "server-only";
 import { clerkClient } from "@clerk/nextjs/server";
 import type Stripe from "stripe";
 import { stripe, subscriptionDb } from "./subscription";
+import { listCancellationFeedback } from "./cancellationFeedback";
 import { mrrHistory, type BilledPeriod } from "./mrrHistory";
 import { summarizeAccounts, type AccountSubscriptionRow, type AccountUser, type SubscriptionDiscount } from "./accountSummary";
 
@@ -125,12 +126,13 @@ async function stripeTotalRevenue(): Promise<{ netCents: number; refundedCents: 
 }
 
 export async function loadAccountSummary() {
-  const [users, rows, discounts, revenue] = await Promise.all([
+  const [users, rows, discounts, revenue, cancellations] = await Promise.all([
     allUsers(),
     subscriptionRows(),
     // Without Stripe the page still loads; it just says promo codes are unknown.
     stripeDiscounts().catch((error) => { console.error("[admin] Stripe discounts unavailable:", error); return null; }),
     stripeTotalRevenue().catch((error) => { console.error("[admin] Stripe revenue unavailable:", error); return null; }),
+    listCancellationFeedback().catch((error) => { console.error("[admin] cancellation feedback unavailable:", error); return null; }),
   ]);
   const now = Date.now();
   return {
@@ -138,5 +140,6 @@ export async function loadAccountSummary() {
     discountsKnown: discounts !== null,
     revenue,
     mrrMonths: discounts ? mrrHistory(discounts.bills, now) : null,
+    cancellations,
   };
 }

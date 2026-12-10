@@ -8,6 +8,7 @@ import { ACCOUNT_TIERS, isAdmin, summarizeAccounts, type Account, type AccountSu
 import { formatDollars } from "@/lib/proPlans";
 import { mrrHistory, type MrrMonth } from "@/lib/mrrHistory";
 import { montserrat } from "@/lib/fonts/montserrat";
+import type { CancellationResponse } from "@/lib/cancellationFeedback";
 
 // Every account, free and paid, in one place. Only the addresses in
 // lib/accountSummary.ts (or NEPTUNE_ADMIN_EMAILS) can open it; everyone else
@@ -46,17 +47,19 @@ export default async function AdminAccountsPage({ searchParams }: {
   let discountsKnown = true;
   let revenue: { netCents: number; refundedCents: number; payments: number } | null = null;
   let mrrMonths: MrrMonth[] | null = null;
+  let cancellations: CancellationResponse[] | null = null;
   if (process.env.NODE_ENV === "development" && query.preview === "sample") {
     summary = sampleSummary();
     revenue = { netCents: 61_500, refundedCents: 2_000, payments: 31 };
     mrrMonths = sampleMrr(summary.generatedAt);
+    cancellations = sampleCancellations(summary);
   } else {
     if (!isClerkConfigured()) notFound();
     const user = await currentUser();
     if (!user) redirect("/sign-in?next=/admin/accounts");
     const verified = user.emailAddresses.filter((e) => e.verification?.status === "verified").map((e) => e.emailAddress);
     if (!isAdmin(verified)) notFound();
-    ({ summary, discountsKnown, revenue, mrrMonths } = await loadAccountSummary());
+    ({ summary, discountsKnown, revenue, mrrMonths, cancellations } = await loadAccountSummary());
   }
 
   const show = ACCOUNT_TIERS.includes(query.show as AccountTier) ? (query.show as AccountTier) : null;
@@ -159,39 +162,6 @@ export default async function AdminAccountsPage({ searchParams }: {
           </div>
         </section>
 
-        {summary.codes.length > 0 && (
-          <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4">
-            <h2 className="text-sm font-bold">Promo codes</h2>
-            <p className="mt-0.5 text-xs text-gray-500">Everyone who has used each code, and where they are now. Click a code to list them.</p>
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[480px] text-left text-sm">
-                <thead className="text-xs uppercase tracking-wide text-gray-500">
-                  <tr>
-                    <th className="py-1.5 pr-4 font-semibold">Code</th>
-                    <th className="py-1.5 pr-4 font-semibold">Used by</th>
-                    <th className="py-1.5 pr-4 font-semibold">Still free</th>
-                    <th className="py-1.5 pr-4 font-semibold">Now paying</th>
-                    <th className="py-1.5 pr-4 font-semibold">Left</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {summary.codes.map((c) => (
-                    <tr key={c.code} className={code === c.code ? "bg-violet-50" : ""}>
-                      <td className="py-2 pr-4">
-                        <Link href={href(show, code === c.code ? null : c.code)} className="rounded bg-violet-50 px-1.5 py-0.5 text-xs font-semibold text-violet-800 hover:bg-violet-100">{c.code}</Link>
-                      </td>
-                      <td className="py-2 pr-4 font-semibold">{c.accounts}</td>
-                      <td className="py-2 pr-4">{c.free}</td>
-                      <td className="py-2 pr-4 text-[#1f6366]">{c.paying}{c.accounts ? <span className="text-gray-500"> ({Math.round((c.paying / c.accounts) * 100)}%)</span> : null}</td>
-                      <td className="py-2 pr-4 text-gray-600">{c.left}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
-
         <section className="mt-6 rounded-xl border border-gray-200 bg-white">
           {code && (
             <p className="flex items-center justify-between gap-2 border-b border-gray-200 bg-violet-50 px-4 py-2 text-sm text-violet-900">
@@ -270,6 +240,41 @@ export default async function AdminAccountsPage({ searchParams }: {
             </table>
           </div>
         </section>
+        {summary.codes.length > 0 && (
+          <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4">
+            <h2 className="text-sm font-bold">Promo codes</h2>
+            <p className="mt-0.5 text-xs text-gray-500">Everyone who has used each code, and where they are now. Click a code to list them.</p>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[480px] text-left text-sm">
+                <thead className="text-xs uppercase tracking-wide text-gray-500">
+                  <tr>
+                    <th className="py-1.5 pr-4 font-semibold">Code</th>
+                    <th className="py-1.5 pr-4 font-semibold">Used by</th>
+                    <th className="py-1.5 pr-4 font-semibold">Still free</th>
+                    <th className="py-1.5 pr-4 font-semibold">Now paying</th>
+                    <th className="py-1.5 pr-4 font-semibold">Left</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {summary.codes.map((c) => (
+                    <tr key={c.code} className={code === c.code ? "bg-violet-50" : ""}>
+                      <td className="py-2 pr-4">
+                        <Link href={href(show, code === c.code ? null : c.code)} className="rounded bg-violet-50 px-1.5 py-0.5 text-xs font-semibold text-violet-800 hover:bg-violet-100">{c.code}</Link>
+                      </td>
+                      <td className="py-2 pr-4 font-semibold">{c.accounts}</td>
+                      <td className="py-2 pr-4">{c.free}</td>
+                      <td className="py-2 pr-4 text-[#1f6366]">{c.paying}{c.accounts ? <span className="text-gray-500"> ({Math.round((c.paying / c.accounts) * 100)}%)</span> : null}</td>
+                      <td className="py-2 pr-4 text-gray-600">{c.left}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        <CancellationReasons responses={cancellations} accounts={summary.accounts} />
+
         <p className="mt-4 text-xs text-gray-500">
           Days are Pacific time. A paid checkout whose buyer has not created their account yet is not listed until they do.
           <Link href="/california" className="ml-2 underline">Back to the app</Link>
@@ -353,6 +358,77 @@ function MrrChart({ months }: { months: MrrMonth[] }) {
   );
 }
 
+/** Answers from the /pro/cancel page. Every field there is optional. */
+function CancellationReasons({ responses, accounts }: { responses: CancellationResponse[] | null; accounts: Account[] }) {
+  if (responses === null) {
+    return <p className="mt-6 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Couldn&apos;t load cancellation reasons. Reload to try again.</p>;
+  }
+  const byId = new Map(accounts.map((a) => [a.id, a]));
+  const beach = responses.filter((r) => r.noForecastAtBeach).length;
+  const price = responses.filter((r) => r.tooExpensive).length;
+  const comments = responses.filter((r) => r.comment).length;
+  return (
+    <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4">
+      <h2 className="text-sm font-bold">Why people cancel</h2>
+      <p className="mt-0.5 text-xs text-gray-500">Answers from the cancel page, newest first. All questions are optional, so one person can tick both boxes or neither.</p>
+      {responses.length === 0 ? (
+        <p className="mt-3 text-sm text-gray-500">No answers yet.</p>
+      ) : <>
+        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+          <MiniStat label="Responses" value={responses.length} />
+          <MiniStat label="No forecast at their beach" value={beach} of={responses.length} />
+          <MiniStat label="Too expensive" value={price} of={responses.length} />
+          <MiniStat label="Wrote a reason" value={comments} of={responses.length} />
+        </div>
+        <div className="mt-4 max-h-96 overflow-auto">
+          <table className="w-full min-w-[640px] text-left text-sm">
+            <thead className="sticky top-0 bg-white text-xs uppercase tracking-wide text-gray-500">
+              <tr>
+                <th className="py-1.5 pr-4 font-semibold">Date</th>
+                <th className="py-1.5 pr-4 font-semibold">Account</th>
+                <th className="py-1.5 pr-4 font-semibold">Reasons</th>
+                <th className="py-1.5 pr-4 font-semibold">In their words</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {responses.map((r) => {
+                const a = byId.get(r.clerkUserId);
+                return (
+                  <tr key={r.id} className="align-top">
+                    <td className="py-2 pr-4 whitespace-nowrap text-gray-600">{fmtDate(r.createdAt)}</td>
+                    <td className="py-2 pr-4">
+                      <div className="font-medium">{a?.email ?? "(deleted account)"}</div>
+                      {a && <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TIER_STYLE[a.tier]}`}>{TIER_LABEL[a.tier]}</span>}
+                    </td>
+                    <td className="py-2 pr-4">
+                      <div className="flex flex-wrap gap-1">
+                        {r.noForecastAtBeach && <span className="rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-semibold text-red-700">No forecast at my beach</span>}
+                        {r.tooExpensive && <span className="rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-semibold text-red-700">Too expensive</span>}
+                        {!r.noForecastAtBeach && !r.tooExpensive && <span className="text-gray-400">—</span>}
+                      </div>
+                    </td>
+                    <td className="py-2 pr-4 whitespace-pre-wrap text-gray-700">{r.comment ?? <span className="text-gray-400">—</span>}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </>}
+    </section>
+  );
+}
+
+function MiniStat({ label, value, of }: { label: string; value: number; of?: number }) {
+  return (
+    <div className="rounded-lg border border-gray-200 p-3">
+      <p className="text-xs font-semibold text-gray-600">{label}</p>
+      <p className="mt-1 text-2xl font-bold">{value.toLocaleString()}
+        {of ? <span className="ml-1 text-sm font-normal text-gray-500">{Math.round((value / of) * 100)}%</span> : null}</p>
+    </div>
+  );
+}
+
 function Stat({ label, value, note, accent = false }: { label: string; value: number; note: string; accent?: boolean }) {
   return (
     <div className={`rounded-xl border p-4 ${accent ? "border-[#2c8487]/30 bg-[#f1f8f8]" : "border-gray-200 bg-white"}`}>
@@ -369,6 +445,16 @@ function FilterLink({ href, active, children }: { href: string; active: boolean;
       {children}
     </Link>
   );
+}
+
+/** Development only: made-up cancel-page answers. */
+function sampleCancellations(summary: AccountSummary): CancellationResponse[] {
+  const day = 86_400_000;
+  const comments = ["Only surf Malibu and there's no forecast there yet.", null, "Money's tight this winter.", null, "Not surfing much until spring."];
+  return summary.accounts.slice(0, 5).map((a, i) => ({
+    id: i + 1, clerkUserId: a.id, noForecastAtBeach: i % 2 === 0, tooExpensive: i % 3 === 1,
+    comment: comments[i], createdAt: summary.generatedAt - i * 3 * day,
+  }));
 }
 
 /** Development only: a made-up year of growth for the MRR chart. */
