@@ -23,7 +23,8 @@ export function isAdmin(verifiedEmails: string[], env?: Record<string, string | 
  * - free: no subscription ever.
  * - trial: in the 14-day free trial (card on file, not charged yet).
  * - monthly / yearly: paying.
- * - promo: free Pro from an old promo code.
+ * - promo: Pro for free right now through a promo code, either the old
+ *   no-card free month or a 100%-off code typed at Stripe checkout.
  * - ended: had Pro, now back to free (cancelled, unpaid or expired).
  */
 export type AccountTier = "free" | "trial" | "monthly" | "yearly" | "promo" | "ended";
@@ -39,6 +40,7 @@ export interface AccountUser {
 
 export interface AccountSubscriptionRow {
   clerk_user_id: string | null;
+  stripe_subscription_id?: string | null;
   status: string;
   plan: string | null;
   price_cents: number | null;
@@ -48,10 +50,29 @@ export interface AccountSubscriptionRow {
   updated_at: string;
 }
 
+/**
+ * A discount Stripe currently applies to a subscription. The database never
+ * records these: a code typed on Stripe's checkout page only lives at Stripe.
+ */
+export interface SubscriptionDiscount {
+  percentOff: number | null;
+  amountOffCents: number | null;
+  /** When the discount stops (repeating coupons); null = for good. */
+  endsAt: number | null;
+  code: string | null;
+}
+
 export interface Account extends AccountUser {
   tier: AccountTier;
   status: string | null;
+  plan: string | null;
+  /** List price of the plan. */
   priceCents: number | null;
+  /** What they are actually charged per period after any discount. */
+  effectivePriceCents: number | null;
+  promoCode: string | null;
+  /** When a discount (or the old free month) runs out. */
+  discountEndsAt: number | null;
   /** Trial end, renewal date, or when access ran out. */
   periodEnd: string | null;
   proSince: string | null;
@@ -66,10 +87,18 @@ export interface AccountSummary {
   generatedAt: number;
 }
 
-export function tierOf(row: AccountSubscriptionRow | undefined, now = Date.now()): AccountTier {
+export function discountedPrice(priceCents: number | null, discount: SubscriptionDiscount | undefined): number | null {
+  if (priceCents == null || !discount) return priceCents;
+  if (discount.percentOff != null) return Math.max(0, Math.round(priceCents * (100 - discount.percentOff) / 100));
+  if (discount.amountOffCents != null) return Math.max(0, priceCents - discount.amountOffCents);
+  return priceCents;
+}
+
+export function tierOf(row: AccountSubscriptionRow | undefined, now = Date.now(), discount?: SubscriptionDiscount): AccountTier {
   if (!row) return "free";
   if (!entitlementFrom(row, now)) return "ended";
   if (row.promo_access_ends_at) return "promo";
+  if (discount && discountedPrice(row.price_cents ?? 0, discount) === 0) return "promo";
   if (row.status === "trialing") return "trial";
   return row.plan === "yearly" ? "yearly" : "monthly";
 }
@@ -89,7 +118,13 @@ export const dayKey = (ms: number) => pacificDay.format(new Date(ms));
  * database is shared between Clerk's development and production instances, so
  * a row can belong to a test account the current instance has never heard of.
  */
-export function summarizeAccounts(users: AccountUser[], rows: AccountSubscriptionRow[], now = Date.now(), days = 30): AccountSummary {
+export function summarizeAccounts(
+  users: AccountUser[],
+  rows: AccountSubscriptionRow[],
+  now = Date.now(),
+  days = 30,
+  discounts: Map<string, SubscriptionDiscount> = new Map(),
+): AccountSummary {
   const byUser = new Map<string, AccountSubscriptionRow[]>();
   for (const row of rows) {
     if (!row.clerk_user_id) continue;
@@ -98,11 +133,17 @@ export function summarizeAccounts(users: AccountUser[], rows: AccountSubscriptio
 
   const accounts: Account[] = users.map((user) => {
     const row = currentRow(byUser.get(user.id) ?? [], now);
+    const discount = row?.stripe_subscription_id ? discounts.get(row.stripe_subscription_id) : undefined;
+    const tier = tierOf(row, now, discount);
     return {
       ...user,
-      tier: tierOf(row, now),
+      tier,
       status: row?.status ?? null,
+      plan: row?.plan ?? null,
       priceCents: row?.price_cents ?? null,
+      effectivePriceCents: tier === "promo" ? 0 : discountedPrice(row?.price_cents ?? null, discount),
+      promoCode: discount?.code ?? null,
+      discountEndsAt: discount?.endsAt ?? (row?.promo_access_ends_at ? Date.parse(row.promo_access_ends_at) : null),
       periodEnd: row?.promo_access_ends_at ?? row?.current_period_end ?? null,
       proSince: row?.created_at ?? null,
     };
@@ -112,8 +153,8 @@ export function summarizeAccounts(users: AccountUser[], rows: AccountSubscriptio
   let mrrCents = 0;
   for (const a of accounts) {
     totals[a.tier] += 1;
-    if (a.tier === "monthly") mrrCents += a.priceCents ?? 0;
-    if (a.tier === "yearly") mrrCents += Math.round((a.priceCents ?? 0) / 12);
+    if (a.tier === "monthly") mrrCents += a.effectivePriceCents ?? 0;
+    if (a.tier === "yearly") mrrCents += Math.round((a.effectivePriceCents ?? 0) / 12);
   }
   totals.paying = totals.monthly + totals.yearly;
   totals.pro = totals.paying + totals.trial + totals.promo;

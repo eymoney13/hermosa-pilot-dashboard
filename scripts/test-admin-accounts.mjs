@@ -78,4 +78,27 @@ assert.deepEqual(plain(out.daily.at(-1)), { day: '2026-12-10', free: 1, pro: 1 }
 assert.equal(out.daily.reduce((n, d) => n + d.free + d.pro, 0), 8, 'the 40-day-old account is outside the window');
 assert.equal(s.dayKey(Date.parse('2026-12-10T07:30:00Z')), '2026-12-09', 'days are Pacific');
 
+// Promo codes typed at Stripe checkout live only at Stripe.
+const disc = new Map([
+  ['sub_free', { percentOff: 100, amountOffCents: null, endsAt: now + 300 * day, code: 'FREEYEAR' }],
+  ['sub_half', { percentOff: 50, amountOffCents: null, endsAt: null, code: 'HALF' }],
+  ['sub_amt', { percentOff: null, amountOffCents: 5000, endsAt: null, code: null }],
+]);
+const withCodes = s.summarizeAccounts(
+  [user('a', 1), user('b', 1), user('c', 1), user('d', 1)],
+  [row('a', 'active', 'yearly', { stripe_subscription_id: 'sub_free' }), row('b', 'active', 'yearly', { stripe_subscription_id: 'sub_half' }),
+   row('c', 'active', 'yearly', { stripe_subscription_id: 'sub_amt' }), row('d', 'active', 'monthly', { stripe_subscription_id: 'sub_none' })],
+  now, 30, disc);
+const by = Object.fromEntries(withCodes.accounts.map((a) => [a.id, a]));
+assert.equal(by.a.tier, 'promo', '100% off is free Pro, not a yearly subscriber');
+assert.equal(by.a.promoCode, 'FREEYEAR');
+assert.equal(by.a.discountEndsAt, now + 300 * day);
+assert.equal(by.c.tier, 'promo', 'an amount off covering the price is free too');
+assert.equal(by.b.tier, 'yearly');
+assert.equal(by.b.effectivePriceCents, 2500);
+assert.equal(by.d.effectivePriceCents, 500);
+assert.equal(withCodes.totals.promo, 2);
+assert.equal(withCodes.totals.paying, 2);
+assert.equal(withCodes.mrrCents, Math.round(2500 / 12) + 500, 'MRR counts what is actually charged');
+
 console.log('admin accounts: ok');
