@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { currentUser } from "@clerk/nextjs/server";
 import { isClerkConfigured } from "@/lib/clerkConfig";
 import { loadAccountSummary } from "@/lib/adminAccounts";
-import { ACCOUNT_TIERS, isAdmin, summarizeAccounts, type AccountSummary, type AccountTier } from "@/lib/accountSummary";
+import { ACCOUNT_TIERS, isAdmin, summarizeAccounts, type Account, type AccountSummary, type AccountTier } from "@/lib/accountSummary";
 import { formatDollars } from "@/lib/proPlans";
 import { montserrat } from "@/lib/fonts/montserrat";
 
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 };
 
 const TIER_LABEL: Record<AccountTier, string> = {
-  free: "Free", trial: "Pro trial", monthly: "Pro monthly", yearly: "Pro yearly", promo: "Pro (promo)", ended: "Pro ended",
+  free: "Free", trial: "Pro trial", monthly: "Pro monthly", yearly: "Pro yearly", promo: "Pro free (promo)", ended: "Pro ended",
 };
 const TIER_STYLE: Record<AccountTier, string> = {
   free: "bg-gray-100 text-gray-700",
@@ -40,6 +40,7 @@ export default async function AdminAccountsPage({ searchParams }: {
 }) {
   const query = await searchParams;
   let summary: AccountSummary;
+  let discountsKnown = true;
   if (process.env.NODE_ENV === "development" && query.preview === "sample") {
     summary = sampleSummary();
   } else {
@@ -48,7 +49,7 @@ export default async function AdminAccountsPage({ searchParams }: {
     if (!user) redirect("/sign-in?next=/admin/accounts");
     const verified = user.emailAddresses.filter((e) => e.verification?.status === "verified").map((e) => e.emailAddress);
     if (!isAdmin(verified)) notFound();
-    summary = await loadAccountSummary();
+    ({ summary, discountsKnown } = await loadAccountSummary());
   }
 
   const show = ACCOUNT_TIERS.includes(query.show as AccountTier) ? (query.show as AccountTier) : null;
@@ -87,8 +88,13 @@ export default async function AdminAccountsPage({ searchParams }: {
         </section>
         <p className="mt-3 text-sm text-gray-600">
           Monthly recurring revenue: <strong>{formatDollars(summary.mrrCents)}</strong>
-          <span className="text-gray-500"> (paying subscribers only, yearly counted as a twelfth; trials not included)</span>
+          <span className="text-gray-500"> (paying subscribers after promo discounts, yearly counted as a twelfth; trials and free promos not included)</span>
         </p>
+        {!discountsKnown && (
+          <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            Couldn&apos;t reach Stripe, so promo codes aren&apos;t shown: someone on a free promo code may be listed as Pro yearly or monthly. Reload to try again.
+          </p>
+        )}
 
         <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -98,13 +104,29 @@ export default async function AdminAccountsPage({ searchParams }: {
               <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-sm bg-gray-300" /> Free now</span>
             </p>
           </div>
-          <div className="mt-4 flex h-40 items-end gap-[3px]" role="img" aria-label="New accounts per day for the last 30 days">
-            {summary.daily.map((d) => (
-              <div key={d.day} className="group relative flex h-full flex-1 flex-col justify-end" title={`${d.day}: ${d.free + d.pro} new (${d.pro} Pro, ${d.free} free)`}>
-                {d.pro > 0 && <div className="w-full rounded-t-sm bg-[#2c8487]" style={{ height: `${(d.pro / peak) * 100}%` }} />}
-                {d.free > 0 && <div className={`w-full bg-gray-300 ${d.pro ? "" : "rounded-t-sm"}`} style={{ height: `${(d.free / peak) * 100}%` }} />}
-              </div>
-            ))}
+          {/* Each day shows its total above the bar; hovering (or tapping) shows the split. */}
+          <div className="mt-8 flex h-40 items-end gap-[3px]">
+            {summary.daily.map((d, i) => {
+              const total = d.free + d.pro;
+              const label = `${fmtDate(`${d.day}T12:00:00`)}: ${total} new account${total === 1 ? "" : "s"}, ${d.pro} Pro or trial, ${d.free} free`;
+              // Keep the tooltip on screen at the chart's edges.
+              const align = i < 4 ? "left-0" : i > summary.daily.length - 5 ? "right-0" : "left-1/2 -translate-x-1/2";
+              return (
+                <div key={d.day} tabIndex={0} aria-label={label} className="group relative flex h-full flex-1 cursor-default flex-col justify-end rounded-sm outline-none hover:bg-gray-100 focus:bg-gray-100">
+                  {total > 0 && (
+                    <span className="mb-0.5 text-center text-[11px] font-semibold leading-none text-gray-700">{total}</span>
+                  )}
+                  {d.pro > 0 && <div className="w-full rounded-t-sm bg-[#2c8487] group-hover:bg-[#1f6366]" style={{ height: `${(d.pro / peak) * 85}%` }} />}
+                  {d.free > 0 && <div className={`w-full bg-gray-300 group-hover:bg-gray-400 ${d.pro ? "" : "rounded-t-sm"}`} style={{ height: `${(d.free / peak) * 85}%` }} />}
+                  <div className={`pointer-events-none absolute bottom-full z-10 mb-2 hidden w-max rounded-lg bg-gray-900 px-3 py-2 text-xs text-white shadow-lg group-hover:block group-focus:block ${align}`}>
+                    <p className="font-semibold">{fmtDate(`${d.day}T12:00:00`)}</p>
+                    <p className="mt-1">{total} new account{total === 1 ? "" : "s"}</p>
+                    <p className="mt-0.5 flex items-center gap-1.5"><i className="inline-block h-2 w-2 rounded-sm bg-[#5fb8bb]" /> {d.pro} Pro or trial</p>
+                    <p className="flex items-center gap-1.5"><i className="inline-block h-2 w-2 rounded-sm bg-gray-300" /> {d.free} free</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
           <div className="mt-1 flex justify-between text-[11px] text-gray-500">
             <span>{fmtDate(`${summary.daily[0].day}T12:00:00`)}</span>
@@ -155,12 +177,12 @@ export default async function AdminAccountsPage({ searchParams }: {
                     <td className="px-4 py-2.5 whitespace-nowrap">{fmtDate(a.createdAt)}</td>
                     <td className="px-4 py-2.5 whitespace-nowrap text-gray-600">{fmtDate(a.lastActiveAt)}</td>
                     <td className="px-4 py-2.5 whitespace-nowrap text-gray-600">{fmtDate(a.proSince)}</td>
-                    <td className="px-4 py-2.5 whitespace-nowrap text-gray-600">{a.tier === "free" ? "—" : fmtDate(a.periodEnd)}</td>
                     <td className="px-4 py-2.5 whitespace-nowrap text-gray-600">
-                      {a.tier === "monthly" || a.tier === "yearly" || a.tier === "trial"
-                        ? a.priceCents != null ? `${formatDollars(a.priceCents)}/${a.tier === "yearly" ? "yr" : a.tier === "monthly" ? "mo" : "—"}` : "—"
-                        : "—"}
+                      {a.tier === "free" ? "—"
+                        : a.tier === "promo" ? (a.discountEndsAt ? `free until ${fmtDate(a.discountEndsAt)}` : "free, no end date")
+                        : fmtDate(a.periodEnd)}
                     </td>
+                    <td className="px-4 py-2.5 whitespace-nowrap text-gray-600"><PriceCell account={a} /></td>
                   </tr>
                 ))}
                 {rows.length === 0 && (
@@ -177,6 +199,18 @@ export default async function AdminAccountsPage({ searchParams }: {
       </div>
     </main>
   );
+}
+
+function PriceCell({ account: a }: { account: Account }) {
+  if (a.tier === "free" || a.tier === "ended") return <>—</>;
+  const per = a.plan === "yearly" ? "/yr" : "/mo";
+  const code = a.promoCode && <span className="ml-1 rounded bg-violet-50 px-1.5 py-0.5 text-[11px] font-semibold text-violet-800">{a.promoCode}</span>;
+  if (a.tier === "promo") return <><span className="font-semibold text-violet-800">$0</span>{code}</>;
+  if (a.priceCents == null) return <>—</>;
+  if (a.effectivePriceCents != null && a.effectivePriceCents !== a.priceCents) {
+    return <><s className="text-gray-400">{formatDollars(a.priceCents)}</s> {formatDollars(a.effectivePriceCents)}{per}{code}</>;
+  }
+  return <>{formatDollars(a.priceCents)}{per}</>;
 }
 
 function Stat({ label, value, note, accent = false }: { label: string; value: number; note: string; accent?: boolean }) {
@@ -211,6 +245,7 @@ function sampleSummary(): AccountSummary {
   const iso = (ms: number) => new Date(ms).toISOString();
   const rows = users.filter((_, i) => i % 4 === 0 || i % 7 === 0).map((u, i) => ({
     clerk_user_id: u.id,
+    stripe_subscription_id: `sub_${i}`,
     status: i % 5 === 0 ? "canceled" : i % 3 === 0 ? "trialing" : "active",
     plan: i % 2 ? "monthly" : "yearly",
     price_cents: i % 2 ? 500 : 5000,
@@ -219,5 +254,9 @@ function sampleSummary(): AccountSummary {
     created_at: iso(u.createdAt + 3_600_000),
     updated_at: iso(u.createdAt + 3_600_000),
   }));
-  return summarizeAccounts(users, rows, now);
+  const discounts = new Map([
+    ["sub_2", { percentOff: 100, amountOffCents: null, endsAt: null, code: "FREEYEAR" }],
+    ["sub_4", { percentOff: 20, amountOffCents: null, endsAt: now + 200 * day, code: "SURF20" }],
+  ]);
+  return summarizeAccounts(users, rows, now, 30, discounts);
 }
