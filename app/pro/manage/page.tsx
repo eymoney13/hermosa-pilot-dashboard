@@ -128,6 +128,7 @@ function AccountView({ subscription, customerId, returnTo, billingAction, keepAc
       <p className="mt-3 text-gray-600">{entitled ? "Manage your subscription, payment methods, and invoices securely in Stripe." : "Your previous invoices and saved payment methods remain available in Stripe."}</p>
       <form action={billingAction} className="mt-4"><button disabled={preview} className="rounded-lg bg-teal-800 px-5 py-3 font-medium text-white hover:bg-teal-900">{entitled ? "Manage billing in Stripe" : "View invoices and payment methods"}</button></form>
       {error === "billing" && <p role="alert" className="mt-4 text-red-700">We couldn’t open Stripe billing. Please try again.</p>}
+      {entitled && <p className="mt-4"><Link href={`/pro/cancel?from=${encodeURIComponent(returnTo)}`} className="text-sm text-gray-600 underline underline-offset-4">Cancel subscription</Link></p>}
     </section>}
     <p className="mt-8 text-sm text-gray-600">Need help? <a href="mailto:ethan@projectneptune.co" className="underline">Contact Neptune support</a>.</p>
   </main>;

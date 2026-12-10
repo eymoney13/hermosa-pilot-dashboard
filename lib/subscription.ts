@@ -284,6 +284,28 @@ export async function createBillingPortalSession(
   return session.url;
 }
 
+/**
+ * A portal session that opens straight on Stripe's "cancel this subscription"
+ * confirmation. Stripe still asks the customer to confirm, and cancels at the
+ * end of the paid period per the portal configuration.
+ */
+export async function createCancelPortalSession(
+  customerId: string,
+  subscriptionId: string,
+  returnTo: string
+): Promise<string> {
+  const session = await stripe().billingPortal.sessions.create({
+    customer: customerId,
+    return_url: `${siteUrl()}${returnTo}`,
+    flow_data: {
+      type: "subscription_cancel",
+      subscription_cancel: { subscription: subscriptionId },
+      after_completion: { type: "redirect", redirect: { return_url: `${siteUrl()}${returnTo}` } },
+    },
+  });
+  return session.url;
+}
+
 /** Verify a webhook came from Stripe. Throws if the signature does not check out. */
 export function constructWebhookEvent(
   payload: string,
