@@ -38,32 +38,54 @@ async function subscriptionRows(): Promise<AccountSubscriptionRow[]> {
 }
 
 /**
- * Discounts Stripe applies right now, by subscription id. A promo code typed
- * on Stripe's checkout page is only recorded at Stripe, so without this a
- * 100%-off code looks like a full-price yearly subscriber.
+ * Discounts and latest bill per subscription id. A promo code typed on
+ * Stripe's checkout page is only recorded at Stripe, so without this a free
+ * year looks like a full-price yearly subscriber. A "once" coupon is gone from
+ * the subscription after its first bill, so the bill itself is read too.
  */
 async function stripeDiscounts(): Promise<Map<string, SubscriptionDiscount>> {
   const out = new Map<string, SubscriptionDiscount>();
   for await (const sub of stripe().subscriptions.list({
     status: "all", limit: 100,
-    expand: ["data.discounts.source.coupon", "data.discounts.promotion_code"],
+    expand: ["data.discounts.source.coupon", "data.discounts.promotion_code", "data.latest_invoice.discounts.promotion_code"],
   })) {
     if (!["active", "trialing", "past_due"].includes(sub.status)) continue;
-    for (const d of sub.discounts ?? []) {
-      if (typeof d === "string") continue;
-      const coupon = d.source?.coupon;
-      if (!coupon || typeof coupon === "string") continue;
-      const promo = d.promotion_code as Stripe.PromotionCode | string | null;
-      out.set(sub.id, {
-        percentOff: coupon.percent_off ?? null,
-        amountOffCents: coupon.amount_off ?? null,
-        endsAt: d.end ? d.end * 1000 : null,
-        code: promo && typeof promo !== "string" ? promo.code : coupon.name ?? null,
-      });
-      break;
+    const invoice = typeof sub.latest_invoice === "object" ? sub.latest_invoice : null;
+    const running = (sub.discounts ?? []).find((d): d is Stripe.Discount => typeof d !== "string" && typeof d.source?.coupon === "object" && d.source.coupon !== null);
+    const coupon = running?.source.coupon as Stripe.Coupon | undefined;
+    const billed = (invoice?.discounts ?? []).find((d): d is Stripe.Discount => typeof d !== "string");
+    const info: SubscriptionDiscount = {
+      percentOff: coupon?.percent_off ?? null,
+      amountOffCents: coupon?.amount_off ?? null,
+      endsAt: running?.end ? running.end * 1000 : null,
+      code: codeOf(running) ?? codeOf(billed) ?? coupon?.name ?? null,
+      lastInvoiceCents: invoice ? invoice.total : null,
+    };
+    if (info.percentOff != null || info.amountOffCents != null || info.code || info.lastInvoiceCents != null) out.set(sub.id, info);
+  }
+  // Codes from every bill, so someone who used ELNINO stays flagged after the
+  // free month ends and they start paying (or leave).
+  for await (const invoice of stripe().invoices.list({ limit: 100, expand: ["data.discounts.promotion_code"] })) {
+    const subId = invoice.parent?.subscription_details?.subscription;
+    const id = typeof subId === "string" ? subId : subId?.id;
+    if (!id) continue;
+    for (const d of invoice.discounts ?? []) {
+      const code = typeof d === "string" ? null : codeOf(d as Stripe.Discount);
+      if (!code) continue;
+      const info = out.get(id) ?? { percentOff: null, amountOffCents: null, endsAt: null, code: null, lastInvoiceCents: null };
+      info.codesUsed = [...new Set([...(info.codesUsed ?? []), code])];
+      out.set(id, info);
     }
   }
   return out;
+}
+
+function codeOf(discount: Stripe.Discount | undefined): string | null {
+  const promo = discount?.promotion_code as Stripe.PromotionCode | string | null | undefined;
+  if (!promo || typeof promo === "string") return null;
+  // The old no-card free month minted one code per person (NOCARD + digits);
+  // grouped, they read as one offer.
+  return /^NOCARD\d+$/.test(promo.code) ? "NOCARD (free month)" : promo.code;
 }
 
 export async function loadAccountSummary() {

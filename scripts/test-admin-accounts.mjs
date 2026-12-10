@@ -80,14 +80,21 @@ assert.equal(s.dayKey(Date.parse('2026-12-10T07:30:00Z')), '2026-12-09', 'days a
 
 // Promo codes typed at Stripe checkout live only at Stripe.
 const disc = new Map([
-  ['sub_free', { percentOff: 100, amountOffCents: null, endsAt: now + 300 * day, code: 'FREEYEAR' }],
-  ['sub_half', { percentOff: 50, amountOffCents: null, endsAt: null, code: 'HALF' }],
-  ['sub_amt', { percentOff: null, amountOffCents: 5000, endsAt: null, code: null }],
+  ['sub_free', { percentOff: 100, amountOffCents: null, endsAt: now + 300 * day, code: 'FREEYEAR', lastInvoiceCents: 0 }],
+  ['sub_half', { percentOff: 50, amountOffCents: null, endsAt: null, code: 'HALF', lastInvoiceCents: 2500 }],
+  ['sub_amt', { percentOff: null, amountOffCents: 5000, endsAt: null, code: null, lastInvoiceCents: 0 }],
+  ['sub_none', { percentOff: null, amountOffCents: null, endsAt: null, code: null, lastInvoiceCents: 500 }],
+  // A "once" coupon: gone from the subscription, only the $0 bill remains.
+  ['sub_once', { percentOff: null, amountOffCents: null, endsAt: null, code: 'NEPTUNEPROYEAR1', lastInvoiceCents: 0 }],
+  ['sub_trial', { percentOff: null, amountOffCents: null, endsAt: null, code: null, lastInvoiceCents: 0 }],
+  ['sub_oncepart', { percentOff: null, amountOffCents: null, endsAt: null, code: 'TENOFF', lastInvoiceCents: 4000 }],
 ]);
 const withCodes = s.summarizeAccounts(
-  [user('a', 1), user('b', 1), user('c', 1), user('d', 1)],
+  [user('a', 1), user('b', 1), user('c', 1), user('d', 1), user('e', 1), user('f', 1), user('g', 1)],
   [row('a', 'active', 'yearly', { stripe_subscription_id: 'sub_free' }), row('b', 'active', 'yearly', { stripe_subscription_id: 'sub_half' }),
-   row('c', 'active', 'yearly', { stripe_subscription_id: 'sub_amt' }), row('d', 'active', 'monthly', { stripe_subscription_id: 'sub_none' })],
+   row('c', 'active', 'yearly', { stripe_subscription_id: 'sub_amt' }), row('d', 'active', 'monthly', { stripe_subscription_id: 'sub_none' }),
+   row('e', 'active', 'yearly', { stripe_subscription_id: 'sub_once' }), row('f', 'trialing', 'yearly', { stripe_subscription_id: 'sub_trial' }),
+   row('g', 'active', 'yearly', { stripe_subscription_id: 'sub_oncepart' })],
   now, 30, disc);
 const by = Object.fromEntries(withCodes.accounts.map((a) => [a.id, a]));
 assert.equal(by.a.tier, 'promo', '100% off is free Pro, not a yearly subscriber');
@@ -97,8 +104,38 @@ assert.equal(by.c.tier, 'promo', 'an amount off covering the price is free too')
 assert.equal(by.b.tier, 'yearly');
 assert.equal(by.b.effectivePriceCents, 2500);
 assert.equal(by.d.effectivePriceCents, 500);
-assert.equal(withCodes.totals.promo, 2);
-assert.equal(withCodes.totals.paying, 2);
-assert.equal(withCodes.mrrCents, Math.round(2500 / 12) + 500, 'MRR counts what is actually charged');
+assert.equal(by.e.tier, 'promo', 'a free first year (once coupon) is free Pro even after Stripe drops the coupon');
+assert.equal(by.e.promoCode, 'NEPTUNEPROYEAR1');
+assert.equal(by.e.discountEndsAt, Date.parse(by.e.periodEnd), 'free until the paid-for year renews');
+assert.equal(by.f.tier, 'trial', 'a $0 trial bill is a trial, not a promo');
+assert.equal(by.g.tier, 'yearly');
+assert.equal(by.g.effectivePriceCents, 4000, 'a partial once-off discount shows what the bill came to');
+assert.equal(withCodes.totals.promo, 3);
+assert.equal(withCodes.totals.paying, 3);
+assert.equal(withCodes.mrrCents, Math.round(2500 / 12) + 500 + Math.round(4000 / 12), 'MRR counts what is actually charged');
+
+// Codes stay on the account after the free period: ELNINO users who now pay, or left.
+const hist = new Map([
+  ['s1', { percentOff: 100, amountOffCents: null, endsAt: now + 20 * day, code: 'ELNINO', lastInvoiceCents: 0, codesUsed: ['ELNINO'] }],
+  ['s2', { percentOff: null, amountOffCents: null, endsAt: null, code: null, lastInvoiceCents: 500, codesUsed: ['ELNINO'] }],
+  ['s3', { percentOff: null, amountOffCents: null, endsAt: null, code: null, lastInvoiceCents: null, codesUsed: ['ELNINO'] }],
+  ['s4', { percentOff: null, amountOffCents: null, endsAt: null, code: 'NEPTUNEPROYEAR1', lastInvoiceCents: 0, codesUsed: ['NEPTUNEPROYEAR1'] }],
+]);
+const h = s.summarizeAccounts(
+  [user('p1', 1), user('p2', 1), user('p3', 1), user('p4', 1), user('p5', 1)],
+  [row('p1', 'active', 'monthly', { stripe_subscription_id: 's1' }),
+   row('p2', 'active', 'monthly', { stripe_subscription_id: 's2' }),
+   row('p3', 'canceled', 'monthly', { stripe_subscription_id: 's3', current_period_end: iso(now - day) }),
+   row('p4', 'active', 'yearly', { stripe_subscription_id: 's4' })],
+  now, 30, hist);
+const hb = Object.fromEntries(h.accounts.map((a) => [a.id, a]));
+assert.deepEqual(plain(hb.p2.codesUsed), ['ELNINO'], 'still flagged after the free month, now paying');
+assert.equal(hb.p2.tier, 'monthly');
+assert.deepEqual(plain(hb.p3.codesUsed), ['ELNINO']);
+assert.deepEqual(plain(hb.p5.codesUsed), []);
+assert.deepEqual(plain(h.codes), [
+  { code: 'ELNINO', accounts: 3, free: 1, paying: 1, left: 1 },
+  { code: 'NEPTUNEPROYEAR1', accounts: 1, free: 1, paying: 0, left: 0 },
+]);
 
 console.log('admin accounts: ok');
