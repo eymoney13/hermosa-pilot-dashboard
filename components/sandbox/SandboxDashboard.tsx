@@ -22,6 +22,7 @@ import SandboxMenu from "./SandboxMenu";
 import CaliforniaAlertSignup, { type CaliforniaAlertSignupHandle } from "@/components/CaliforniaAlertSignup";
 import SandboxYourNeptune from "./SandboxYourNeptune";
 import NearbyBeaches from "./NearbyBeaches";
+import CheckoutReturnTracker from "../CheckoutReturnTracker";
 import MyBeaches, { StarButton } from "./MyBeaches";
 import { forecastStar, outlookStar } from "./useStarredBeaches";
 import HeroBackdrop from "./HeroBackdrop";
@@ -341,6 +342,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
   return (
     <main className={`${s.root} ${montserrat.variable}`}>
       <TrustWelcome />
+      <CheckoutReturnTracker returnedTo="app" />
 
       <header className={`${s.header} ${splitLanding || homeLanding || savedLanding ? s.headerWide : ""} ${inDetail ? s.headerFull : ""}`}>
         {/* The homepage header carries the short name; the sub-pages keep the

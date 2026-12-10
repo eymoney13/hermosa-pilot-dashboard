@@ -8,6 +8,7 @@ import HeroBackdrop from "@/components/sandbox/HeroBackdrop";
 import NeptuneMark from "@/components/sandbox/NeptuneMark";
 import { montserrat } from "@/lib/fonts/montserrat";
 import ForecastPreview from "@/components/sandbox/ForecastPreview";
+import CheckoutReturnTracker from "@/components/CheckoutReturnTracker";
 import type { BeachData } from "@/lib/data";
 import { PRO_PLANS, PRO_TRIAL_DAYS, type ProPlan } from "@/lib/proPlans";
 import { planProperties } from "@/lib/analytics";
@@ -56,6 +57,7 @@ export default function LandingPage({ beach, checkoutReady, alertsEnabled }: {
 
   return (
     <main className={`${s.root} ${montserrat.variable}`}>
+      <CheckoutReturnTracker returnedTo="landing" />
       <header className={s.header}>
         <span className={s.brand}><NeptuneMark className={s.brandMark} /><span>NEPTUNE</span></span>
         <Link className={s.signIn} href="/sign-in" onClick={() => track("sign_in", "header")}>Sign in</Link>

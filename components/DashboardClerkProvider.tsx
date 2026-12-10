@@ -3,6 +3,7 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import PostHogIdentify from "./PostHogIdentify";
 
 export default function DashboardClerkProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -13,6 +14,7 @@ export default function DashboardClerkProvider({ children }: { children: ReactNo
   // page when accounts are required and the forecast app when they are not.
   return (
     <ClerkProvider afterSignOutUrl={inSandbox ? "/" : undefined}>
+      <PostHogIdentify />
       {children}
     </ClerkProvider>
   );

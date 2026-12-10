@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { SignIn } from "@clerk/nextjs";
 import { isClerkConfigured } from "@/lib/clerkConfig";
+import AuthPageTracker from "@/components/AuthPageTracker";
 
 // Where a reader signs back in, free or Pro: from the landing page, the
 // account control in the header, or a link in a Pro email. Without a purchase
@@ -33,6 +34,7 @@ export default async function SignInPage({searchParams}: {searchParams: Promise<
   if (await currentUser()) redirect(target);
   return (
     <main className="flex min-h-screen items-center justify-center bg-gray-50 px-6 py-16">
+      <AuthPageTracker page="sign_in" flow={receipt?.active ? "pro" : "return"} />
       <SignIn routing="hash" initialValues={receipt?.active ? { emailAddress: receipt.email } : undefined} forceRedirectUrl={target} signUpUrl={receipt?.active ? `/sign-up?purchase=${encodeURIComponent(purchaseId!)}` : "/sign-up"} />
     </main>
   );

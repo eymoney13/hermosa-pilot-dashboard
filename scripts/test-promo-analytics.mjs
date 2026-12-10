@@ -34,7 +34,7 @@ assert.equal(events[0].event, 'payment_succeeded');
 assert.equal(events[0].distinctId, 'browser-123');
 assert.equal(events[0].dedupeKey, 'cs_test_free');
 assert.equal(events[1].dedupeKey, events[0].dedupeKey);
-assert.deepEqual(JSON.parse(JSON.stringify(events[0].properties)), { plan: 'monthly', price: 0, board_location: 'California', amount_cents: 0, subtotal_cents: 200, discount_amount_cents: 200, discount_code_used: true, currency: 'USD', livemode: false });
+assert.deepEqual(JSON.parse(JSON.stringify(events[0].properties)), { plan: 'monthly', price: 0, board_location: 'California', amount_cents: 0, subtotal_cents: 200, discount_amount_cents: 200, discount_code_used: true, currency: 'USD', livemode: false, trial_days: 0, is_trial: false });
 assert.equal(properties.checkoutPaymentProperties({}).discount_code_used, null);
 assert.equal(properties.checkoutPaymentProperties({ discounts: [] }).discount_code_used, false);
 for (const [plan,cents] of [['monthly',200],['yearly',2000]]) {
@@ -43,7 +43,7 @@ for (const [plan,cents] of [['monthly',200],['yearly',2000]]) {
  const recorded=events.at(-1);
  assert.equal(recorded.event,'payment_succeeded');assert.equal(recorded.distinctId,'paid-browser');
  assert.equal(recorded.dedupeKey,paidSession.id);
- assert.deepEqual(JSON.parse(JSON.stringify(recorded.properties)),{plan:plan==='yearly'?'annual':'monthly',price:cents/100,board_location:'California',amount_cents:cents,subtotal_cents:cents,discount_amount_cents:0,discount_code_used:false,currency:'USD',livemode:false});
+ assert.deepEqual(JSON.parse(JSON.stringify(recorded.properties)),{plan:plan==='yearly'?'annual':'monthly',price:cents/100,board_location:'California',amount_cents:cents,subtotal_cents:cents,discount_amount_cents:0,discount_code_used:false,currency:'USD',livemode:false,trial_days:0,is_trial:false});
 }
 console.log('ok - no-code monthly/yearly completion preserves existing payment event, annual plan value, amounts and discount properties');
 const before = events.length;
