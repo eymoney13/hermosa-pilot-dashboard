@@ -162,39 +162,6 @@ export default async function AdminAccountsPage({ searchParams }: {
           </div>
         </section>
 
-        {summary.codes.length > 0 && (
-          <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4">
-            <h2 className="text-sm font-bold">Promo codes</h2>
-            <p className="mt-0.5 text-xs text-gray-500">Everyone who has used each code, and where they are now. Click a code to list them.</p>
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[480px] text-left text-sm">
-                <thead className="text-xs uppercase tracking-wide text-gray-500">
-                  <tr>
-                    <th className="py-1.5 pr-4 font-semibold">Code</th>
-                    <th className="py-1.5 pr-4 font-semibold">Used by</th>
-                    <th className="py-1.5 pr-4 font-semibold">Still free</th>
-                    <th className="py-1.5 pr-4 font-semibold">Now paying</th>
-                    <th className="py-1.5 pr-4 font-semibold">Left</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {summary.codes.map((c) => (
-                    <tr key={c.code} className={code === c.code ? "bg-violet-50" : ""}>
-                      <td className="py-2 pr-4">
-                        <Link href={href(show, code === c.code ? null : c.code)} className="rounded bg-violet-50 px-1.5 py-0.5 text-xs font-semibold text-violet-800 hover:bg-violet-100">{c.code}</Link>
-                      </td>
-                      <td className="py-2 pr-4 font-semibold">{c.accounts}</td>
-                      <td className="py-2 pr-4">{c.free}</td>
-                      <td className="py-2 pr-4 text-[#1f6366]">{c.paying}{c.accounts ? <span className="text-gray-500"> ({Math.round((c.paying / c.accounts) * 100)}%)</span> : null}</td>
-                      <td className="py-2 pr-4 text-gray-600">{c.left}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
-
         <section className="mt-6 rounded-xl border border-gray-200 bg-white">
           {code && (
             <p className="flex items-center justify-between gap-2 border-b border-gray-200 bg-violet-50 px-4 py-2 text-sm text-violet-900">
@@ -273,6 +240,39 @@ export default async function AdminAccountsPage({ searchParams }: {
             </table>
           </div>
         </section>
+        {summary.codes.length > 0 && (
+          <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4">
+            <h2 className="text-sm font-bold">Promo codes</h2>
+            <p className="mt-0.5 text-xs text-gray-500">Everyone who has used each code, and where they are now. Click a code to list them.</p>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[480px] text-left text-sm">
+                <thead className="text-xs uppercase tracking-wide text-gray-500">
+                  <tr>
+                    <th className="py-1.5 pr-4 font-semibold">Code</th>
+                    <th className="py-1.5 pr-4 font-semibold">Used by</th>
+                    <th className="py-1.5 pr-4 font-semibold">Still free</th>
+                    <th className="py-1.5 pr-4 font-semibold">Now paying</th>
+                    <th className="py-1.5 pr-4 font-semibold">Left</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {summary.codes.map((c) => (
+                    <tr key={c.code} className={code === c.code ? "bg-violet-50" : ""}>
+                      <td className="py-2 pr-4">
+                        <Link href={href(show, code === c.code ? null : c.code)} className="rounded bg-violet-50 px-1.5 py-0.5 text-xs font-semibold text-violet-800 hover:bg-violet-100">{c.code}</Link>
+                      </td>
+                      <td className="py-2 pr-4 font-semibold">{c.accounts}</td>
+                      <td className="py-2 pr-4">{c.free}</td>
+                      <td className="py-2 pr-4 text-[#1f6366]">{c.paying}{c.accounts ? <span className="text-gray-500"> ({Math.round((c.paying / c.accounts) * 100)}%)</span> : null}</td>
+                      <td className="py-2 pr-4 text-gray-600">{c.left}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
         <CancellationReasons responses={cancellations} accounts={summary.accounts} />
 
         <p className="mt-4 text-xs text-gray-500">
