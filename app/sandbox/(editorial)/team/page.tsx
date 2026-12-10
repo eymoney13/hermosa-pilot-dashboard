@@ -96,8 +96,8 @@ export default function TeamPage() {
     <PageHero
       title="Meet the Team"
       section="The people behind Neptune"
-      headline="We&rsquo;re building the water-quality forecast we wished existed."
-      intro="Project Neptune was founded by Max and Ethan, two people who believe checking ocean water quality should be as easy as checking the weather."
+      headline={null}
+      intro={null}
     />
 
     <div className={s.founderGrid}>

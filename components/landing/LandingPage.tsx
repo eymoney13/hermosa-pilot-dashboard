@@ -76,6 +76,7 @@ export default function LandingPage({ beach, checkoutReady, alertsEnabled }: {
         </div>
         {/* A quiet text link, so the free account is there without competing with Pro. */}
         <Link className={s.heroFreeLink} href="/sign-up" onClick={() => track("free", "hero")}>Not ready? Create a free account <span aria-hidden="true">→</span></Link>
+        <p className={s.heroCoverage}>California beaches only, for now.</p>
       </section>
 
       {/* 2. What Pro adds, shown rather than told. */}
@@ -146,7 +147,7 @@ export default function LandingPage({ beach, checkoutReady, alertsEnabled }: {
             {freeButton("pricing", s.planCta)}
           </article>
         </div>
-        <p className={s.reassure}>{PRO_TRIAL_DAYS} days free · Cancel anytime before it ends and you won’t be charged · Secure checkout by Stripe</p>
+        <p className={s.reassure}>Covers California beaches only · {PRO_TRIAL_DAYS} days free · Cancel anytime before it ends and you won’t be charged · Secure checkout by Stripe</p>
         <p className={s.signInLine}>Already have an account? <Link href="/sign-in" onClick={() => track("sign_in", "pricing")}>Sign in</Link></p>
       </section>
 
@@ -170,7 +171,7 @@ export default function LandingPage({ beach, checkoutReady, alertsEnabled }: {
           <details><summary>How does the free trial work?</summary><p>Pro is free for your first {PRO_TRIAL_DAYS} days. We ask for a card at checkout but don’t charge it until the trial ends. Cancel anytime before then from Manage Pro and you won’t pay anything.</p></details>
           <details><summary>Can I cancel anytime?</summary><p>Yes. Cancel from Manage Pro in your account whenever you like. You keep Pro until the end of the period you’ve paid for.</p></details>
           <details><summary>Does this replace official beach advisories?</summary><p>No. Neptune predicts bacteria risk from ocean and weather conditions; it complements lab testing. Always follow posted closures and official advisories.</p></details>
-          <details><summary>Which beaches are covered?</summary><p>Beaches along the California coast, from San Diego to the Bay Area, with more added as people request them.</p></details>
+          <details><summary>Which beaches are covered?</summary><p>California beaches only, for now: along the coast from San Diego to the Bay Area, with more California beaches added as people request them.</p></details>
         </div>
         <p className={s.footnote}><Link href="/faq">More questions</Link></p>
       </section>
@@ -179,6 +180,7 @@ export default function LandingPage({ beach, checkoutReady, alertsEnabled }: {
         <nav aria-label="More from Neptune">
           <Link href="/california/how-it-works">How it works</Link>
           <Link href="/california/stories">Why it matters</Link>
+          <Link href="/california/team">Our team</Link>
           <Link href="/faq">FAQ</Link>
           <Link href="/california/privacy">Privacy</Link>
           <Link href="/california/terms">Terms</Link>

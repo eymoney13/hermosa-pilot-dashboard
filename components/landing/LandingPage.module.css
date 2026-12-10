@@ -32,6 +32,7 @@
 .hero :is(a, button):focus-visible { outline-color: #fff; }
 .heroFreeLink { margin-top: 18px; color: #fff; font-size: 16px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
 .heroFreeLink:hover { text-decoration-thickness: 2.5px; }
+.heroCoverage { margin-top: 14px; color: rgba(255,255,255,.85); font-size: 14px; font-weight: 600; }
 
 /* Sections */
 .section { max-width: 1040px; margin: 0 auto; padding: 72px 24px 0; }
