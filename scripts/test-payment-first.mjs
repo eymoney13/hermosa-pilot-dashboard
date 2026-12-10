@@ -533,6 +533,9 @@ for (const plan of ['monthly','yearly']) {
  assert.equal(created.subscription_data.trial_period_days,14);
  assert.equal(created.metadata.trial_days,'14');
  assert.match(created.custom_text.submit.message,/14-day free trial starts today/);
+ // Yearly opens first; its checkout links back to monthly. Monthly has no such link.
+ if (plan==='yearly') assert.match(created.custom_text.submit.message,/\[Switch to monthly for \$5\/month\]\(http:\/\/localhost:3000\/pro\/start\?plan=monthly&from=%2Fcalifornia\)/);
+ else assert.doesNotMatch(created.custom_text.submit.message,/Switch to monthly/);
  assert.equal(created.metadata.posthog_distinct_id,'analytics-browser');
 }
 check('first-time monthly and annual checkouts start a 14-day trial with a card, separate from the no-card promo path',()=>{});
@@ -665,5 +668,15 @@ assert.equal(upsold.plan,'yearly');
 const upsoldRow=(await pg.query('SELECT plan,price_cents FROM pro_subscriptions WHERE stripe_subscription_id=$1',['sub_upsold'])).rows[0];
 assert.equal(upsoldRow.plan,'yearly');assert.equal(upsoldRow.price_cents,5000);
 check('the plan stored is the one bought, not the one checkout opened on',()=>{});
+// A free-trial purchase ($0 today, status trialing) activates like a paid one.
+paid('cs_test_trial','trial@example.com','sub_trial');
+Object.assign(sessions.get('cs_test_trial'),{amount_total:0,payment_status:'no_payment_required'});
+Object.assign(subscriptions.get('sub_trial'),{status:'trialing',trial_end:Math.floor(Date.now()/1000)+14*86400});
+const trialReceipt=await purchase.syncPurchase('cs_test_trial');
+assert.equal(trialReceipt.active,true);assert.ok(trialReceipt.trialEnds);
+user={id:'user_trial',emailAddresses:[{emailAddress:'trial@example.com',verification:{status:'verified'}}]};
+assert.equal(await purchase.activatePurchase('cs_test_trial'),true);
+assert.equal((await billing.getAccountState('user_trial')).kind,'pro');
+check('a 14-day trial purchase activates and grants Pro straight away',()=>{});
 await pg.close();
 console.log(`Passed ${checks} payment-flow checks.`);

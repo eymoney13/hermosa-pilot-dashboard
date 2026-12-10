@@ -67,11 +67,11 @@ export default function LandingPage({ beach, checkoutReady, alertsEnabled }: {
         <h1 id="landing-title" className={s.heroTitle}>How’s today’s water quality?</h1>
         <p className={s.heroText}>Neptune predicts the bacteria risk at your beach every day so you know what you’re getting into.</p>
         <div className={s.heroActions}>
-          {/* Straight to Stripe. Checkout opens on monthly and offers the
-              switch to yearly there (see monthlyUpsellPrice). Without checkout,
-              down to the plans instead. */}
+          {/* Straight to Stripe on yearly, the best value; checkout carries a
+              "Switch to monthly" link (startPurchase). Without checkout, down
+              to the plans instead. */}
           {checkoutReady
-            ? <Link className={s.heroPrimary} prefetch={false} href={proHref("monthly")} onClick={() => track("monthly", "hero")}>Try Pro free for {PRO_TRIAL_DAYS} days <ArrowRight size={18} aria-hidden="true" /></Link>
+            ? <Link className={s.heroPrimary} prefetch={false} href={proHref("yearly")} onClick={() => track("yearly", "hero")}>Try Pro free for {PRO_TRIAL_DAYS} days <ArrowRight size={18} aria-hidden="true" /></Link>
             : <a className={s.heroPrimary} href="#pricing">See plans <ArrowRight size={18} aria-hidden="true" /></a>}
         </div>
         {/* A quiet text link, so the free account is there without competing with Pro. */}

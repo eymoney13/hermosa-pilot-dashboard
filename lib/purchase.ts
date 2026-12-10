@@ -135,7 +135,11 @@ export async function startPurchase(plan: ProPlan, rawEmail: string, rawPosthogI
       ...(noCardPromo ? { promo_no_card: "1" } : {}),
       ...(promotion ? { redeem_promotion_id: promotion } : {}),
       ...(/^[\w$.:-]{1,200}$/.test(rawPosthogId) ? { posthog_distinct_id: rawPosthogId } : {}) },
-    custom_text: { submit: { message: trialDays ? `Your ${trialDays}-day free trial starts today. You won't be charged until it ends; cancel anytime before then in Manage Pro. After checkout, activate your account using the same email.` : (promotion ? "Free month of Neptune Pro. No card required. Access ends automatically after one month." : noCardPromo ? "Eligible free monthly promos end automatically unless you choose Keep Pro. Paid subscriptions renew until canceled." : "Renews automatically until canceled.") + " After checkout, activate your account using the same email. Full refund within 7 days of your first purchase; contact ethan@projectneptune.co." } },
+    custom_text: { submit: { message: (trialDays ? `Your ${trialDays}-day free trial starts today. You won't be charged until it ends; cancel anytime before then in Manage Pro. After checkout, activate your account using the same email.` : (promotion ? "Free month of Neptune Pro. No card required. Access ends automatically after one month." : noCardPromo ? "Eligible free monthly promos end automatically unless you choose Keep Pro. Paid subscriptions renew until canceled." : "Renews automatically until canceled.") + " After checkout, activate your account using the same email. Full refund within 7 days of your first purchase; contact ethan@projectneptune.co.")
+      // Yearly checkout opens first; Stripe can't offer a shorter plan on its
+      // own page, so a link reopens checkout on monthly (startPurchase closes
+      // this session when the plan changes).
+      + (attempt.plan === "yearly" && !promotion ? ` [Switch to monthly for ${PRO_PLANS.monthly.label}](${siteUrl()}/pro/start?plan=monthly&from=${encodeURIComponent(cancelPath.startsWith("/california") ? "/california" : "/")})` : "") } },
     subscription_data: { ...(trialDays ? { trial_period_days: trialDays } : {}), metadata: { flow: "payment_first_v1", plan: attempt.plan, trial_days: String(trialDays) } },
     // The no-card promo path keeps the original monthly price: its coupons
     // apply to that product only.
@@ -203,7 +207,8 @@ export async function activatePurchase(sessionId: string): Promise<boolean> {
   // Unique constraints and a conditional UPDATE prevent concurrent reassignment.
   const rows = await db()`UPDATE pro_subscriptions SET clerk_user_id = ${user.id}, updated_at = now()
     WHERE checkout_session_id = ${sessionId} AND checkout_email = ${purchase.email}
-      AND status = 'active' AND current_period_end > now()
+      -- trialing: the free trial at the start of a new subscription.
+      AND status IN ('active', 'trialing') AND current_period_end > now()
       AND (promo_access_ends_at IS NULL OR promo_access_ends_at > now())
       AND (clerk_user_id IS NULL OR clerk_user_id = ${user.id})
       AND NOT EXISTS (SELECT 1 FROM pro_subscriptions other
