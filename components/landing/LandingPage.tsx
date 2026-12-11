@@ -3,13 +3,15 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import posthog from "posthog-js";
-import { ArrowRight, Bell, Calendar, Check, Map as MapIcon, Star, Waves, X } from "lucide-react";
+import { ArrowRight, Check, X } from "lucide-react";
 import HeroBackdrop from "@/components/sandbox/HeroBackdrop";
 import NeptuneMark from "@/components/sandbox/NeptuneMark";
 import { montserrat } from "@/lib/fonts/montserrat";
 import ForecastPreview from "@/components/sandbox/ForecastPreview";
+import BeachFinder from "./BeachFinder";
 import CheckoutReturnTracker from "@/components/CheckoutReturnTracker";
 import type { BeachData } from "@/lib/data";
+import type { Coverage } from "@/lib/coverage";
 import { PRO_PLANS, PRO_TRIAL_DAYS, type ProPlan } from "@/lib/proPlans";
 import { planProperties } from "@/lib/analytics";
 import s from "./LandingPage.module.css";
@@ -31,9 +33,11 @@ const YEARLY_SAVING = Math.round((1 - YEARLY.cents / (MONTHLY.cents * 12)) * 100
  * always in plain sight: someone on the free plan is far better than someone
  * who leaves.
  */
-export default function LandingPage({ beach, checkoutReady, alertsEnabled }: {
+export default function LandingPage({ beach, coverage, checkoutReady, alertsEnabled }: {
   /** A real beach and today's forecast for it, drawn as the app draws it. null hides the comparison. */
   beach: BeachData | null;
+  /** Live beach counts for the coverage section; null leaves the numbers out. */
+  coverage?: Coverage | null;
   checkoutReady: boolean;
   alertsEnabled: boolean;
 }) {
@@ -77,8 +81,10 @@ export default function LandingPage({ beach, checkoutReady, alertsEnabled }: {
             : <a className={s.heroPrimary} href="#pricing">See plans <ArrowRight size={18} aria-hidden="true" /></a>}
         </div>
         {/* A quiet text link, so the free account is there without competing with Pro. */}
-        <Link className={s.heroFreeLink} href="/sign-up" onClick={() => track("free", "hero")}>Not ready? Create a free account <span aria-hidden="true">→</span></Link>
-        <p className={s.heroCoverage}>California beaches only, for now.</p>
+        <Link className={s.heroFreeLink} href="/sign-up" onClick={() => track("free", "hero")}>Or create a Neptune free account <span aria-hidden="true">→</span></Link>
+        <p className={s.heroCoverage}>{coverage
+          ? <>Bacteria forecasts at {coverage.forecast} California beaches{coverage.outlook ? <>, outlooks at {coverage.outlook} more</> : null}.</>
+          : "California beaches only, for now."}</p>
       </section>
 
       {/* 2. What Pro adds, shown rather than told. */}
@@ -91,6 +97,11 @@ export default function LandingPage({ beach, checkoutReady, alertsEnabled }: {
         </section>
       )}
 
+      {/* 2b. "Check if we have your beach": a city search over every forecast and outlook beach. */}
+      {coverage && (
+        <CoverageSection coverage={coverage} />
+      )}
+
       {/* 3. Free vs Pro, feature by feature. Matches what is actually locked. */}
       <section className={`${s.section} ${s.compareSection}`} aria-labelledby="compare-title">
         <h2 id="compare-title" className={s.sectionTitle}>Free vs Pro</h2>
@@ -99,50 +110,54 @@ export default function LandingPage({ beach, checkoutReady, alertsEnabled }: {
             <tr><th scope="col"><span className={s.srOnly}>Feature</span></th><th scope="col">Free</th><th scope="col" className={s.proCol}>Pro</th></tr>
           </thead>
           <tbody>
-            <Row icon={<Waves size={18} />} label="Today’s bacteria forecast" detail="Every beach Neptune covers" free={true} pro={true} />
-            <Row icon={<MapIcon size={18} />} label="Map, search and lab samples" detail="Find any beach and its latest results" free={true} pro={true} />
-            <Row icon={<Calendar size={18} />} label="3-day forecast" detail="Plan ahead and pick your day" free={false} pro={true} />
-            <Row icon={<Star size={18} />} label="Saved beaches" detail="Your spots, one tap away" free="1 beach" pro="Unlimited" />
-            {alertsEnabled && <Row icon={<Bell size={18} />} label="Bacteria email alerts" detail="Hear when risk rises" free="1 beach" pro="Unlimited" />}
+            <Row icon="🦠" label="Today’s bacteria forecast" detail={coverage ? `All ${coverage.forecast} forecast beaches` : "Every forecast beach"} free={true} pro={true} />
+            <Row icon="🗺️" label="Map, search and lab samples" detail="Find any beach and its latest results" free={true} pro={true} />
+            <Row icon="📅" label="3-day forecast" detail="Plan ahead and pick your day" free={false} pro={true} />
+            <Row icon="🔍" label="What’s affecting the water quality" detail="See the top 3 factors raising or lowering risk" free="Today" pro="Today + 3 days" />
+            <Row icon="⭐" label="Saved beaches" detail="Your spots, one tap away" free="1 beach" pro="Unlimited" />
+            {alertsEnabled && <Row icon="🔔" label="Bacteria email alerts" detail="Hear when risk rises" free="1 beach" pro="Unlimited" />}
           </tbody>
         </table>
       </section>
 
-      {/* 4. The plans. Yearly first and highlighted; free in plain sight. */}
+      {/* 4. The plans. Yearly in the middle and highlighted; free in plain sight. */}
       <section id="pricing" className={`${s.section} ${s.pricingSection}`} aria-labelledby="pricing-title">
         <p className={s.eyebrow}>Choose your plan</p>
         <h2 id="pricing-title" className={s.sectionTitle}>Try Pro free for {PRO_TRIAL_DAYS} days.</h2>
         <p className={s.sectionLead}>Cancel anytime before your trial ends and you won’t be charged.</p>
         <div className={s.plans}>
-          <article className={`${s.plan} ${s.planFeatured}`} aria-labelledby="plan-yearly">
-            <p className={s.badge}>Best value · Save {YEARLY_SAVING}%</p>
-            <h3 id="plan-yearly" className={s.planName}>Pro Yearly</h3>
-            <p className={s.planPrice}><strong>{dollars(YEARLY.cents)}</strong><span>/year</span></p>
-            <p className={s.planSub}>Just {YEARLY_PER_MONTH} a month · {PRO_TRIAL_DAYS} days free first</p>
-            <ul className={s.planList}>
-              <li><Check size={16} aria-hidden="true" />Today + the next 3 days</li>
-              <li><Check size={16} aria-hidden="true" />Unlimited saved beaches</li>
-              {alertsEnabled && <li><Check size={16} aria-hidden="true" />Alerts for all your beaches</li>}
-            </ul>
-            {proButton("yearly", "pricing", s.planCtaPrimary)}
-          </article>
           <article className={s.plan} aria-labelledby="plan-monthly">
             <h3 id="plan-monthly" className={s.planName}>Pro Monthly</h3>
             <p className={s.planPrice}><strong>{dollars(MONTHLY.cents)}</strong><span>/month</span></p>
             <p className={s.planSub}>{PRO_TRIAL_DAYS} days free first</p>
             <ul className={s.planList}>
               <li><Check size={16} aria-hidden="true" />Today + the next 3 days</li>
+              <li><Check size={16} aria-hidden="true" />What’s affecting the water quality</li>
               <li><Check size={16} aria-hidden="true" />Unlimited saved beaches</li>
               {alertsEnabled && <li><Check size={16} aria-hidden="true" />Alerts for all your beaches</li>}
             </ul>
             {proButton("monthly", "pricing", s.planCta)}
+          </article>
+          <article id="plan-yearly-card" className={`${s.plan} ${s.planFeatured}`} aria-labelledby="plan-yearly">
+            <p className={s.badge}>Best value · Save {YEARLY_SAVING}%</p>
+            <h3 id="plan-yearly" className={s.planName}>Pro Yearly</h3>
+            <p className={s.planPrice}><strong>{dollars(YEARLY.cents)}</strong><span>/year</span></p>
+            <p className={s.planSub}>Just {YEARLY_PER_MONTH} a month · {PRO_TRIAL_DAYS} days free first</p>
+            <ul className={s.planList}>
+              <li><Check size={16} aria-hidden="true" />Today + the next 3 days</li>
+              <li><Check size={16} aria-hidden="true" />What’s affecting the water quality</li>
+              <li><Check size={16} aria-hidden="true" />Unlimited saved beaches</li>
+              {alertsEnabled && <li><Check size={16} aria-hidden="true" />Alerts for all your beaches</li>}
+            </ul>
+            {proButton("yearly", "pricing", s.planCtaPrimary)}
           </article>
           <article className={s.plan} aria-labelledby="plan-free">
             {/* No plan name: "Free" is both. Pushed down to line up with the Pro prices. */}
             <h3 id="plan-free" className={`${s.planPrice} ${s.planPriceOnly}`}><strong>Free</strong></h3>
             <p className={s.planSub}>No card needed</p>
             <ul className={s.planList}>
-              <li><Check size={16} aria-hidden="true" />Today’s forecast, every beach</li>
+              <li><Check size={16} aria-hidden="true" />Today’s forecast</li>
+              <li><Check size={16} aria-hidden="true" />What’s affecting the water quality</li>
               <li><Check size={16} aria-hidden="true" />1 saved beach</li>
               {alertsEnabled && <li><Check size={16} aria-hidden="true" />Alerts for 1 beach</li>}
             </ul>
@@ -160,7 +175,7 @@ export default function LandingPage({ beach, checkoutReady, alertsEnabled }: {
         <ol className={s.steps}>
           <li><strong>Ocean and weather data</strong><span>Rain, tides, waves and other ocean and weather conditions at each beach, every day.</span></li>
           <li><strong>A model trained on lab results</strong><span>Official bacteria lab results teach it what drives risk at each spot.</span></li>
-          <li><strong>Today’s risk, every morning</strong><span>A clear Low, Moderate or High for every beach, before you head out.</span></li>
+          <li><strong>Today’s risk, every morning</strong><span>A clear Low, Moderate or High for every forecast beach, before you head out.</span></li>
         </ol>
         <p className={s.footnote}>Predictions complement lab testing. Always follow official beach advisories. <Link href="/california/how-it-works">How Neptune works</Link></p>
       </section>
@@ -169,11 +184,12 @@ export default function LandingPage({ beach, checkoutReady, alertsEnabled }: {
       <section className={s.section} aria-labelledby="faq-title">
         <h2 id="faq-title" className={s.sectionTitle}>Questions</h2>
         <div className={s.faq}>
-          <details><summary>What do I get for free?</summary><p>Today’s bacteria forecast for every beach Neptune covers, the map and search, the latest lab samples, and one saved beach. A free account just needs an email.</p></details>
+          <details><summary>What do I get for free?</summary><p>Today’s bacteria forecast for every forecast beach, water quality outlooks, the map and search, the latest lab samples, and one saved beach. A free account just needs an email.</p></details>
           <details><summary>How does the free trial work?</summary><p>Pro is free for your first {PRO_TRIAL_DAYS} days. We ask for a card at checkout but don’t charge it until the trial ends. Cancel anytime before then from Manage Pro and you won’t pay anything.</p></details>
           <details><summary>Can I cancel anytime?</summary><p>Yes. Cancel from Manage Pro in your account whenever you like. You keep Pro until the end of the period you’ve paid for.</p></details>
           <details><summary>Does this replace official beach advisories?</summary><p>No. Neptune predicts bacteria risk from ocean and weather conditions; it complements lab testing. Always follow posted closures and official advisories.</p></details>
-          <details><summary>Which beaches are covered?</summary><p>California beaches only, for now: along the coast from San Diego to the Bay Area, with more California beaches added as people request them.</p></details>
+          <details><summary>Which beaches are covered?</summary><p>California beaches only, for now: along the coast from San Diego to the Bay Area.{coverage ? ` ${coverage.forecast} beaches have a bacteria forecast${coverage.outlook ? `, and ${coverage.outlook} more have a water quality outlook` : ""}.` : ""} More forecasts are added as people request them.</p></details>
+          <details><summary>What’s the difference between a forecast and an outlook?</summary><p>A forecast is Neptune’s prediction: our model, trained on official lab results at that beach, gives the chance of unsafe bacteria today and for the next 3 days. An outlook shows the conditions that drive bacteria at a beach we don’t forecast yet, like rain, tides and waves, along with its latest lab results. It doesn’t predict bacteria levels. Want a forecast at your beach? Request one from its outlook page.</p></details>
         </div>
         <p className={s.footnote}><Link href="/faq">More questions</Link></p>
       </section>
@@ -195,7 +211,16 @@ export default function LandingPage({ beach, checkoutReady, alertsEnabled }: {
   );
 }
 
-function Row({ icon, label, detail, free, pro }: { icon: React.ReactNode; label: string; detail: string; free: boolean | string; pro: boolean | string }) {
+function CoverageSection({ coverage }: { coverage: Coverage }) {
+  return (
+    <section className={s.section} aria-labelledby="coverage-title">
+      <h2 id="coverage-title" className={s.sectionTitle}>Check if we have your beach</h2>
+      <BeachFinder beaches={coverage.beaches} />
+    </section>
+  );
+}
+
+function Row({ icon, label, detail, free, pro }: { icon: string; label: string; detail: string; free: boolean | string; pro: boolean | string }) {
   const cell = (value: boolean | string, isPro: boolean) => typeof value === "string"
     ? <span className={s.cellText}>{value}</span>
     : value ? <Check size={20} className={isPro ? s.yesPro : s.yes} aria-label="Included" /> : <X size={20} strokeWidth={2.75} className={s.no} aria-label="Not included" />;

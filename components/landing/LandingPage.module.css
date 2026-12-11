@@ -64,7 +64,7 @@
 .compare tbody th strong { display: block; font-size: 15.5px; font-weight: 700; }
 .compare tbody th small { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
 .compare td.proCol { background: #f3faf9; }
-.rowIcon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 10px; background: #eef6f5; color: var(--teal); }
+.rowIcon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 22px; line-height: 1; }
 /* Icons are display: block globally; centre them in their cells. */
 .compare td svg { margin: 0 auto; }
 .yes { color: var(--muted); }
@@ -72,6 +72,40 @@
 .no { color: #cc3333; }
 .cellText { font-size: 15px; font-weight: 800; }
 .compare td.proCol .cellText { color: var(--teal); }
+
+/* "See if we have your beach" */
+.finder { max-width: 720px; margin-top: 22px; }
+.finderForm { position: relative; }
+.finderIcon { position: absolute; top: 50%; left: 18px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.finderInput { width: 100%; min-height: 56px; padding: 0 20px 0 50px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font-size: 17px; font-weight: 600; box-shadow: 0 10px 30px -22px rgba(23,58,60,.5); }
+.finderInput:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(44,132,135,.18); }
+.finderSuggestions { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0; padding: 6px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 18px 40px -20px rgba(23,58,60,.45); }
+.finderSuggestions button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 12px; border-radius: 10px; text-align: left; color: var(--ink); }
+.finderSuggestions button:hover { background: #f1f6f5; }
+.finderSuggestions svg { flex: none; color: var(--teal); }
+.finderSuggestions span { display: grid; }
+.finderSuggestions strong { font-size: 15.5px; font-weight: 700; }
+.finderSuggestions small { color: var(--muted); font-size: 13px; font-weight: 500; }
+.finderEmpty { margin-top: 12px; color: var(--muted); font-size: 15px; font-weight: 600; }
+.finderResults { margin-top: 18px; border: 1px solid var(--line); border-radius: 16px; background: #fff; overflow: hidden; }
+.finderHeading { padding: 14px 18px; border-bottom: 1px solid var(--line); background: #f6f9f8; font-size: 15px; font-weight: 800; }
+.finderResults ul { max-height: 360px; overflow-y: auto; }
+.finderResults li { border-bottom: 1px solid #edf2f0; }
+.finderResults li:last-child { border-bottom: 0; }
+.finderRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 12px 18px; color: var(--ink); }
+.finderRow:hover { background: #f4f8f7; }
+.finderRowText { display: grid; gap: 2px; min-width: 0; }
+.finderRowEnd { display: inline-flex; flex: none; align-items: center; gap: 6px; }
+.finderRowEnd svg { color: var(--teal); }
+.finderResults strong { font-size: 15.5px; font-weight: 700; }
+.finderResults small { color: var(--muted); font-size: 13px; font-weight: 500; }
+.tagForecast, .tagOutlook { flex: none; display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+.tagForecast { background: var(--teal); color: #fff; }
+.tagOutlook { border: 1.5px solid #c9d3d0; color: #4f5f61; background: #fff; }
+.finderKey { display: grid; gap: 10px; margin-top: 18px; }
+.finderKey > div { display: flex; align-items: flex-start; gap: 12px; }
+.finderKey dt { flex: none; width: 84px; }
+.finderKey dd { color: #3a4d4f; font-size: 14.5px; line-height: 1.5; font-weight: 500; }
 
 /* Pricing */
 .pricingSection { scroll-margin-top: 16px; }

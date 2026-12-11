@@ -888,6 +888,24 @@
 /* Two cards side by side: a size that keeps "Moderate risk" on one line. */
 .forecastPreview .heroReading h3 { font-size: clamp(24px, 3vw, 34px); white-space: nowrap; }
 .forecastPreview .futureDay.futureLocked { gap: 10px; padding: 14px; border-radius: 14px; border-color: #e3e7e5; background: #fff; color: var(--ink); }
+/* A Pro day in the locked day's layout: the risk where "––%" sits, a coloured bar. */
+.forecastPreview .futureDay .futureOpenRisk { margin: 4px 0 0; font-size: 22px; font-weight: 700; line-height: 32px; letter-spacing: -.01em; white-space: nowrap; color: var(--tone); }
+.forecastPreview .futureOpen .futureLockedBar, .forecastPreview .futureBlurred .futureLockedBar { margin-top: auto; }
+/* Filled with its risk's colour, like today's reading above it. */
+.forecastPreview .futureDay.futureOpen { background: var(--tone-bg); border-color: transparent; color: var(--tone); }
+.forecastPreview .futureOpen .futureLockedDay, .forecastPreview .futureOpen .futureDate { color: var(--tone); }
+/* Free: grey, with the reading and bar blurred out and the day and date left sharp. */
+.forecastPreview .futureDay.futureBlurred { background: #f1f3f2; border-color: transparent; }
+.forecastPreview .futureBlurred .futureOpenRisk { color: #8d9794; }
+.forecastPreview .futureBlurred .futureLockedBar { background: #c9cecb; }
+.forecastPreview .futureBlurred .futureOpenRisk, .forecastPreview .futureBlurred .futureLockedBar { filter: blur(7px); user-select: none; }
+/* "Moderate" outgrows a tile on the narrowest phones; the scale says "Mod" there too. */
+.futureOpenAbbr { display: none; }
+@media (max-width: 400px) {
+  .futureOpenFull { display: none; }
+  .futureOpenAbbr { display: inline; }
+}
 @media (max-width: 640px) {
   .forecastPreview .futureDay.futureLocked { padding: 10px; gap: 8px; }
+  .forecastPreview .futureDay .futureOpenRisk { font-size: 15px; line-height: 24px; }
 }
