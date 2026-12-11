@@ -45,6 +45,29 @@ export default function LandingPage({ beach, coverage, checkoutReady, alertsEnab
     posthog.capture("landing_viewed", { board_location: "California", checkout_ready: checkoutReady });
   }, [checkoutReady]);
 
+  // How far down people get: "landing_section_viewed" once per section per
+  // visit, when a third of it (or a third of the screen, for sections taller
+  // than the screen) is in view. `position` is its order on the page, so a
+  // chart can sort sections top to bottom.
+  useEffect(() => {
+    const sections = [...document.querySelectorAll<HTMLElement>("main [data-track-section]")];
+    if (!sections.length || typeof IntersectionObserver === "undefined") return;
+    const seen = new Set<string>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const el = entry.target as HTMLElement;
+        const name = el.dataset.trackSection!;
+        const visible = entry.intersectionRect.height;
+        if (seen.has(name) || visible < Math.min(el.offsetHeight, window.innerHeight) / 3) continue;
+        seen.add(name);
+        observer.unobserve(el);
+        posthog.capture("landing_section_viewed", { board_location: "California", section: name, position: sections.indexOf(el) + 1 });
+      }
+    }, { threshold: [0, 0.1, 0.2, 0.35, 0.5, 0.75, 1] });
+    sections.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
   // Every button and link on the page carries data-track (what it is) and sits
   // inside a data-track-section (where it is). One capture-phase listener turns
   // each click into a single "landing_clicked" event, so one chart broken down
@@ -107,7 +130,7 @@ export default function LandingPage({ beach, coverage, checkoutReady, alertsEnab
 
       {/* 2. What Pro adds, shown rather than told. */}
       {beach && (
-        <section className={s.section} aria-label="Free and Pro, side by side">
+        <section className={s.section} aria-label="Free and Pro, side by side" data-track-section="sample_cards">
           <div className={s.previews}>
             <PreviewCard beach={beach} plan="free" />
             <PreviewCard beach={beach} plan="pro" />
@@ -121,7 +144,7 @@ export default function LandingPage({ beach, coverage, checkoutReady, alertsEnab
       )}
 
       {/* 3. Free vs Pro, feature by feature. Matches what is actually locked. */}
-      <section className={`${s.section} ${s.compareSection}`} aria-labelledby="compare-title">
+      <section className={`${s.section} ${s.compareSection}`} aria-labelledby="compare-title" data-track-section="free_vs_pro">
         <h2 id="compare-title" className={s.sectionTitle}>Free vs Pro</h2>
         <table className={s.compare}>
           <thead>
