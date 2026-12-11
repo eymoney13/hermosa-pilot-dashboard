@@ -81,7 +81,7 @@ export default function LandingPage({ beach, coverage, checkoutReady, alertsEnab
             : <a className={s.heroPrimary} href="#pricing">See plans <ArrowRight size={18} aria-hidden="true" /></a>}
         </div>
         {/* A quiet text link, so the free account is there without competing with Pro. */}
-        <Link className={s.heroFreeLink} href="/sign-up" onClick={() => track("free", "hero")}>Not ready? Create a free account <span aria-hidden="true">→</span></Link>
+        <Link className={s.heroFreeLink} href="/sign-up" onClick={() => track("free", "hero")}>Or create a Neptune free account <span aria-hidden="true">→</span></Link>
         <p className={s.heroCoverage}>{coverage
           ? <>Bacteria forecasts at {coverage.forecast} California beaches{coverage.outlook ? <>, outlooks at {coverage.outlook} more</> : null}.</>
           : "California beaches only, for now."}</p>
