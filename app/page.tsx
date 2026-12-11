@@ -9,6 +9,7 @@ import { isPaymentFirstEnabled } from "@/lib/purchase";
 import { isAlertsConfigured } from "@/lib/alerts";
 import { featuresFor } from "@/lib/features";
 import { LANDING_PREVIEW_BEACH } from "@/lib/landingPreview";
+import { californiaCoverage } from "@/lib/coverage";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,7 @@ export default async function Home({
   return (
     <LandingPage
       beach={LANDING_PREVIEW_BEACH}
+      coverage={await californiaCoverage()}
       checkoutReady={isClerkConfigured() && isStripeConfigured() && isPaymentFirstEnabled()}
       alertsEnabled={featuresFor("california").beachAlerts && isAlertsConfigured()}
     />

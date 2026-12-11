@@ -79,6 +79,7 @@ const home = async (env, { userId, query = {} }) => {
     '@/lib/purchase': { isPaymentFirstEnabled: () => true },
     '@/lib/alerts': { isAlertsConfigured: () => false },
     '@/lib/features': { featuresFor: () => ({ beachAlerts: true }) },
+    '@/lib/coverage': { californiaCoverage: async () => ({ forecast: 114, outlook: 100 }) },
     '@/lib/landingPreview': { LANDING_PREVIEW_BEACH: { code: 'DHS113', predictionDate: '2026-10-20' } },
     'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
   }, env).default;
