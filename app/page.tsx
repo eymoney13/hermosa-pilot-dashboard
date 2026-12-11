@@ -8,22 +8,7 @@ import { isStripeConfigured } from "@/lib/subscription";
 import { isPaymentFirstEnabled } from "@/lib/purchase";
 import { isAlertsConfigured } from "@/lib/alerts";
 import { featuresFor } from "@/lib/features";
-import { loadDashboardData } from "@/lib/loadData";
-import { getLocation, orderForList, type BeachData } from "@/lib/data";
-
-// The beach the landing page shows: the board's top beach that has its next
-// three days published, so the Pro card has real days to show. null if none.
-async function previewBeach(): Promise<BeachData | null> {
-  const config = getLocation("california");
-  if (!config) return null;
-  try {
-    const { beaches } = await loadDashboardData(config);
-    return orderForList(beaches, config.listTopStations)
-      .find((b) => b.forecast.filter((d) => d.date > b.predictionDate && !d.locked).length >= 3) ?? null;
-  } catch {
-    return null;
-  }
-}
+import { LANDING_PREVIEW_BEACH } from "@/lib/landingPreview";
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +48,7 @@ export default async function Home({
   // Signed out: the landing page, with the free account and Pro side by side.
   return (
     <LandingPage
-      beach={await previewBeach()}
+      beach={LANDING_PREVIEW_BEACH}
       checkoutReady={isClerkConfigured() && isStripeConfigured() && isPaymentFirstEnabled()}
       alertsEnabled={featuresFor("california").beachAlerts && isAlertsConfigured()}
     />

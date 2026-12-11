@@ -79,11 +79,7 @@ const home = async (env, { userId, query = {} }) => {
     '@/lib/purchase': { isPaymentFirstEnabled: () => true },
     '@/lib/alerts': { isAlertsConfigured: () => false },
     '@/lib/features': { featuresFor: () => ({ beachAlerts: true }) },
-    '@/lib/loadData': { loadDashboardData: async () => ({ beaches: [
-      { code: 'A', predictionDate: '2026-12-09', forecast: [{ date: '2026-12-10', locked: false }] },
-      { code: 'B', predictionDate: '2026-12-09', forecast: ['2026-12-10', '2026-12-11', '2026-12-12'].map((date) => ({ date, locked: false })) },
-    ] }) },
-    '@/lib/data': { getLocation: () => ({ listTopStations: ['A', 'B'] }), orderForList: (beaches) => beaches },
+    '@/lib/landingPreview': { LANDING_PREVIEW_BEACH: { code: 'DHS113', predictionDate: '2026-10-20' } },
     'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
   }, env).default;
   return page({ searchParams: Promise.resolve(query) });
@@ -96,6 +92,6 @@ const home = async (env, { userId, query = {} }) => {
   assert.equal(landing.type.name, 'LandingPage');
   assert.equal(landing.props.checkoutReady, true);
   assert.equal(landing.props.alertsEnabled, false);
-  assert.equal(landing.props.beach.code, 'B', 'the top beach with three forecast days');
+  assert.equal(landing.props.beach.predictionDate, '2026-10-20', 'the frozen Manhattan Beach sample, never live data');
   console.log('ok - / is the landing page for signed-out readers, and the app for everyone else');
 }

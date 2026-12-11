@@ -64,7 +64,7 @@
 .compare tbody th strong { display: block; font-size: 15.5px; font-weight: 700; }
 .compare tbody th small { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
 .compare td.proCol { background: #f3faf9; }
-.rowIcon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 10px; background: #eef6f5; color: var(--teal); }
+.rowIcon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 22px; line-height: 1; }
 /* Icons are display: block globally; centre them in their cells. */
 .compare td svg { margin: 0 auto; }
 .yes { color: var(--muted); }

@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import posthog from "posthog-js";
-import { ArrowRight, Bell, Calendar, Check, Map as MapIcon, Star, Waves, X } from "lucide-react";
+import { ArrowRight, Check, X } from "lucide-react";
 import HeroBackdrop from "@/components/sandbox/HeroBackdrop";
 import NeptuneMark from "@/components/sandbox/NeptuneMark";
 import { montserrat } from "@/lib/fonts/montserrat";
@@ -99,21 +99,32 @@ export default function LandingPage({ beach, checkoutReady, alertsEnabled }: {
             <tr><th scope="col"><span className={s.srOnly}>Feature</span></th><th scope="col">Free</th><th scope="col" className={s.proCol}>Pro</th></tr>
           </thead>
           <tbody>
-            <Row icon={<Waves size={18} />} label="Today’s bacteria forecast" detail="Every beach Neptune covers" free={true} pro={true} />
-            <Row icon={<MapIcon size={18} />} label="Map, search and lab samples" detail="Find any beach and its latest results" free={true} pro={true} />
-            <Row icon={<Calendar size={18} />} label="3-day forecast" detail="Plan ahead and pick your day" free={false} pro={true} />
-            <Row icon={<Star size={18} />} label="Saved beaches" detail="Your spots, one tap away" free="1 beach" pro="Unlimited" />
-            {alertsEnabled && <Row icon={<Bell size={18} />} label="Bacteria email alerts" detail="Hear when risk rises" free="1 beach" pro="Unlimited" />}
+            <Row icon="🦠" label="Today’s bacteria forecast" detail="Every beach Neptune covers" free={true} pro={true} />
+            <Row icon="🗺️" label="Map, search and lab samples" detail="Find any beach and its latest results" free={true} pro={true} />
+            <Row icon="📅" label="3-day forecast" detail="Plan ahead and pick your day" free={false} pro={true} />
+            <Row icon="⭐" label="Saved beaches" detail="Your spots, one tap away" free="1 beach" pro="Unlimited" />
+            {alertsEnabled && <Row icon="🔔" label="Bacteria email alerts" detail="Hear when risk rises" free="1 beach" pro="Unlimited" />}
           </tbody>
         </table>
       </section>
 
-      {/* 4. The plans. Yearly first and highlighted; free in plain sight. */}
+      {/* 4. The plans. Yearly in the middle and highlighted; free in plain sight. */}
       <section id="pricing" className={`${s.section} ${s.pricingSection}`} aria-labelledby="pricing-title">
         <p className={s.eyebrow}>Choose your plan</p>
         <h2 id="pricing-title" className={s.sectionTitle}>Try Pro free for {PRO_TRIAL_DAYS} days.</h2>
         <p className={s.sectionLead}>Cancel anytime before your trial ends and you won’t be charged.</p>
         <div className={s.plans}>
+          <article className={s.plan} aria-labelledby="plan-monthly">
+            <h3 id="plan-monthly" className={s.planName}>Pro Monthly</h3>
+            <p className={s.planPrice}><strong>{dollars(MONTHLY.cents)}</strong><span>/month</span></p>
+            <p className={s.planSub}>{PRO_TRIAL_DAYS} days free first</p>
+            <ul className={s.planList}>
+              <li><Check size={16} aria-hidden="true" />Today + the next 3 days</li>
+              <li><Check size={16} aria-hidden="true" />Unlimited saved beaches</li>
+              {alertsEnabled && <li><Check size={16} aria-hidden="true" />Alerts for all your beaches</li>}
+            </ul>
+            {proButton("monthly", "pricing", s.planCta)}
+          </article>
           <article className={`${s.plan} ${s.planFeatured}`} aria-labelledby="plan-yearly">
             <p className={s.badge}>Best value · Save {YEARLY_SAVING}%</p>
             <h3 id="plan-yearly" className={s.planName}>Pro Yearly</h3>
@@ -125,17 +136,6 @@ export default function LandingPage({ beach, checkoutReady, alertsEnabled }: {
               {alertsEnabled && <li><Check size={16} aria-hidden="true" />Alerts for all your beaches</li>}
             </ul>
             {proButton("yearly", "pricing", s.planCtaPrimary)}
-          </article>
-          <article className={s.plan} aria-labelledby="plan-monthly">
-            <h3 id="plan-monthly" className={s.planName}>Pro Monthly</h3>
-            <p className={s.planPrice}><strong>{dollars(MONTHLY.cents)}</strong><span>/month</span></p>
-            <p className={s.planSub}>{PRO_TRIAL_DAYS} days free first</p>
-            <ul className={s.planList}>
-              <li><Check size={16} aria-hidden="true" />Today + the next 3 days</li>
-              <li><Check size={16} aria-hidden="true" />Unlimited saved beaches</li>
-              {alertsEnabled && <li><Check size={16} aria-hidden="true" />Alerts for all your beaches</li>}
-            </ul>
-            {proButton("monthly", "pricing", s.planCta)}
           </article>
           <article className={s.plan} aria-labelledby="plan-free">
             {/* No plan name: "Free" is both. Pushed down to line up with the Pro prices. */}
@@ -195,7 +195,7 @@ export default function LandingPage({ beach, checkoutReady, alertsEnabled }: {
   );
 }
 
-function Row({ icon, label, detail, free, pro }: { icon: React.ReactNode; label: string; detail: string; free: boolean | string; pro: boolean | string }) {
+function Row({ icon, label, detail, free, pro }: { icon: string; label: string; detail: string; free: boolean | string; pro: boolean | string }) {
   const cell = (value: boolean | string, isPro: boolean) => typeof value === "string"
     ? <span className={s.cellText}>{value}</span>
     : value ? <Check size={20} className={isPro ? s.yesPro : s.yes} aria-label="Included" /> : <X size={20} strokeWidth={2.75} className={s.no} aria-label="Not included" />;
