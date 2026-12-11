@@ -149,7 +149,8 @@ export default function LandingPage({ beach, coverage, checkoutReady, alertsEnab
             <p className={s.planPrice}><strong>{dollars(MONTHLY.cents)}</strong><span>/month</span></p>
             <p className={s.planSub}>{PRO_TRIAL_DAYS} days free first</p>
             <ul className={s.planList}>
-              <li><Check size={16} aria-hidden="true" />Today + the next 3 days</li>
+              <li><Check size={16} aria-hidden="true" />Today’s forecast</li>
+              <li><Check size={16} aria-hidden="true" />3-day forecast</li>
               <li><Check size={16} aria-hidden="true" />What’s affecting the water quality</li>
               <li><Check size={16} aria-hidden="true" />Unlimited saved beaches</li>
               {alertsEnabled && <li><Check size={16} aria-hidden="true" />Alerts for all your beaches</li>}
@@ -162,7 +163,8 @@ export default function LandingPage({ beach, coverage, checkoutReady, alertsEnab
             <p className={s.planPrice}><strong>{dollars(YEARLY.cents)}</strong><span>/year</span></p>
             <p className={s.planSub}>Just {YEARLY_PER_MONTH} a month · {PRO_TRIAL_DAYS} days free first</p>
             <ul className={s.planList}>
-              <li><Check size={16} aria-hidden="true" />Today + the next 3 days</li>
+              <li><Check size={16} aria-hidden="true" />Today’s forecast</li>
+              <li><Check size={16} aria-hidden="true" />3-day forecast</li>
               <li><Check size={16} aria-hidden="true" />What’s affecting the water quality</li>
               <li><Check size={16} aria-hidden="true" />Unlimited saved beaches</li>
               {alertsEnabled && <li><Check size={16} aria-hidden="true" />Alerts for all your beaches</li>}
@@ -175,9 +177,10 @@ export default function LandingPage({ beach, coverage, checkoutReady, alertsEnab
             <p className={s.planSub}>No card needed</p>
             <ul className={s.planList}>
               <li><Check size={16} aria-hidden="true" />Today’s forecast</li>
+              <li><X size={16} strokeWidth={2.75} className={s.no} aria-label="Not included" />3-day forecast</li>
               <li><Check size={16} aria-hidden="true" />What’s affecting the water quality</li>
-              <li><Check size={16} aria-hidden="true" />1 saved beach</li>
-              {alertsEnabled && <li><Check size={16} aria-hidden="true" />Alerts for 1 beach</li>}
+              <li><X size={16} strokeWidth={2.75} className={s.no} aria-label="Not included" />Unlimited saved beaches</li>
+              {alertsEnabled && <li><X size={16} strokeWidth={2.75} className={s.no} aria-label="Not included" />Alerts for all your beaches</li>}
             </ul>
             {freeButton("pricing", s.planCta)}
           </article>
