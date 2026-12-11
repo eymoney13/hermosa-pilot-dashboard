@@ -56,7 +56,7 @@ export function scalePosition(probability: number) {
   return (i + Math.min(1, (pct - low) / (high - low))) * 25;
 }
 
-export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap, onProMoment, advisory, alertSignup, reliability, environmental }: {
+export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap, onProMoment, advisory, alertSignup, reliability, environmental, updatedAt = null }: {
   beach: BeachData;
   beaches: BeachData[];
   onSelect: (code: string) => void;
@@ -70,6 +70,8 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
   // under the forecast, and today's environmental outlook for this station.
   reliability?: ReactNode;
   environmental?: ReactNode;
+  /** When this morning's forecast run finished (ISO). Shown for today and the days ahead, not past days. */
+  updatedAt?: string | null;
 }) {
   const [selectedDate, setSelectedDate] = useState(beach.predictionDate);
   const today = buildWindowCells(beach).find((cell) => cell.type === "today")!.day;
@@ -209,6 +211,7 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
       accuracy={beach.accuracy}
       hidePercent={false}
       showAccuracy={false}
+      updatedAt={day.date >= beach.predictionDate ? updatedAt : null}
     />
     </div>
     {/* Small, under the latest lab result: the natural next step after

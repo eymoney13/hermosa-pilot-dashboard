@@ -625,10 +625,14 @@ export async function loadDashboardData(
   const generatedAtRaw = nowcastRows
     .map((r) => r.generated_at)
     .find((v) => v != null && v !== "");
+  // The South Bay nowcast carries no stamp, but today.json is written by the
+  // same morning refresh (scripts/build-today-json.py) and does.
   const generatedAt =
     generatedAtRaw instanceof Date
       ? generatedAtRaw.toISOString()
-      : String(generatedAtRaw ?? "").trim() || null;
+      : String(generatedAtRaw ?? "").trim() ||
+        (await readJsonOptional<{ generated_at?: string }>(data, "today.json"))?.generated_at?.trim() ||
+        null;
 
   return { beaches: beaches.filter(beach => released.has(beach.code) || isCoveredStation(config.slug, beach.code)), predictionDate, generatedAt };
 }
