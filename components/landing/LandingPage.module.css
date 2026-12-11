@@ -124,6 +124,7 @@
 .planList { display: grid; gap: 10px; margin: 20px 0 24px; font-size: 15px; font-weight: 600; }
 .planList li { display: flex; align-items: flex-start; gap: 8px; }
 .planList svg { flex: none; margin-top: 2px; color: var(--teal); }
+.planList svg.no { color: #cc3333; }
 .planCta, .planCtaPrimary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; margin-top: auto; padding: 0 20px; border-radius: 999px; font-size: 16px; font-weight: 800; text-align: center; }
 .planCtaPrimary { background: var(--teal); color: #fff; box-shadow: 0 10px 24px -12px rgba(44,132,135,.9); }
 .planCtaPrimary:hover { background: var(--teal-dark); }
