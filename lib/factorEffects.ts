@@ -78,16 +78,10 @@ const EFFECTS: Record<string, Effect> = {
     raising: "The tide right now is concentrating bacteria close to shore.",
     lowering: "The tide right now is spreading bacteria away from shore.",
   },
-  // Both lines name mid-morning on purpose. The number is hours from the high
-  // tide to 10:00 local, not to now, and without saying so the sentence reads
-  // as a live countdown that is wrong by mid-afternoon.
-  //
-  // "Mid-morning" and not "the reading" or "the sample": 10:00 is a fixed
-  // stand-in for when the county draws its water, not a prediction timestamp
-  // and not a test that happened today (most days there is no sample at all).
-  // Real collection times run roughly 07:00-12:45, median 09:30, with only 44%
-  // within an hour of 10:00 -- so the anchor is approximate, and a phrase
-  // implying a specific event would overstate it.
+  // The number is hours from the day's bigger high tide to 10:00 local, a
+  // stand-in for when the county draws its water (real collection times run
+  // roughly 07:00-12:45, median 09:30). It is not a live countdown, so neither
+  // line names a clock time.
   //
   // `raising` used to say "Enough time has passed since high tide for bacteria
   // to build up near shore", which described the opposite end of the scale from
@@ -95,11 +89,19 @@ const EFFECTS: Record<string, Effect> = {
   // South Bay days exceedance runs 6.0% within 2h of high tide against 0.7% at
   // 10-12h, and the model agrees -- its own predicted risk falls from 39.3% to
   // 19.8% across that span (corr -0.43 within 0-12h).
-  "High tide timing": {
+  //
+  // Both lines open by saying which of the day's two high tides this is, since
+  // "there are two high tides a day, so why does timing matter?" is the
+  // question readers kept asking. The bigger one reaches furthest up the sand;
+  // what matters is whether the bacteria it pulled loose has had time to clear.
+  // "Mid-morning" was dropped from the lines: readers took it as "so it doesn't
+  // apply if I go in the afternoon". "This morning" and "many hours earlier"
+  // stay true whenever the card is read.
+  "Timing of the bigger high tide": {
     raising:
-      "High tide shortly before mid-morning can wash bacteria from sand into the water.",
+      "The bigger of today's two high tides came this morning, and the bacteria it pulls from the sand can linger near shore for hours.",
     lowering:
-      "High tide came hours before mid-morning, leaving time for the water to clear.",
+      "The bigger of the two daily high tides came many hours earlier, so the bacteria it pulled from the sand has had time to clear.",
   },
   "Spring tide conditions": {
     raising:

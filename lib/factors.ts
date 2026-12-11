@@ -65,9 +65,15 @@ const CANONICAL: Record<string, string> = {
   // under a name that implied it was still ticking. 10:00 is a stand-in for the
   // county's sampling hour, not a prediction time. The old spellings stay as
   // keys so archived snapshots, which history_3day.csv replays, still resolve.
-  hours_since_high: "High tide timing",
-  "Hours since high tide": "High tide timing",
-  "High tide timing": "High tide timing",
+  //
+  // Renamed again from "High tide timing": readers asked why timing matters
+  // when there are two high tides every day. The feature is measured from the
+  // day's BIGGER high tide (the daily maximum; see daily_refresh.py), so the
+  // name says which one.
+  hours_since_high: "Timing of the bigger high tide",
+  "Hours since high tide": "Timing of the bigger high tide",
+  "High tide timing": "Timing of the bigger high tide",
+  "Timing of the bigger high tide": "Timing of the bigger high tide",
   tide_spring: "Spring tide conditions",
   "Spring tide conditions": "Spring tide conditions",
 
