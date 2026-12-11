@@ -45,6 +45,24 @@ export default function LandingPage({ beach, coverage, checkoutReady, alertsEnab
     posthog.capture("landing_viewed", { board_location: "California", checkout_ready: checkoutReady });
   }, [checkoutReady]);
 
+  // Every button and link on the page carries data-track (what it is) and sits
+  // inside a data-track-section (where it is). One capture-phase listener turns
+  // each click into a single "landing_clicked" event, so one chart broken down
+  // by `button` shows everything people click. The older per-purpose events
+  // (landing_cta_clicked, pro_cta_clicked, ...) still fire alongside it.
+  const trackClick = (e: React.MouseEvent<HTMLElement>) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>("[data-track]");
+    if (!el) return;
+    const details = el.tagName === "SUMMARY" ? el.closest("details") : null;
+    posthog.capture("landing_clicked", {
+      board_location: "California",
+      button: el.dataset.track,
+      section: el.closest<HTMLElement>("[data-track-section]")?.dataset.trackSection ?? null,
+      // FAQ questions: whether this click opened the answer (true) or closed it.
+      ...(details ? { faq_opened: !details.open } : {}),
+    });
+  };
+
   const track = (option: Option, section: Section) => {
     posthog.capture("landing_cta_clicked", { board_location: "California", option, section });
     if (option === "monthly" || option === "yearly") {
@@ -54,21 +72,21 @@ export default function LandingPage({ beach, coverage, checkoutReady, alertsEnab
 
   const proHref = (plan: ProPlan) => `/pro/start?plan=${plan}&from=%2F`;
   const proButton = (plan: ProPlan, section: Section, className: string, label = `Start ${PRO_TRIAL_DAYS}-day free trial`) => checkoutReady
-    ? <Link className={className} prefetch={false} href={proHref(plan)} onClick={() => track(plan, section)}>{label} <ArrowRight size={18} aria-hidden="true" /></Link>
+    ? <Link className={className} prefetch={false} href={proHref(plan)} data-track={plan === "yearly" ? "Pro Yearly" : "Pro Monthly"} onClick={() => track(plan, section)}>{label} <ArrowRight size={18} aria-hidden="true" /></Link>
     : <span className={`${className} ${s.disabled}`} aria-disabled="true">Pro checkout opens soon</span>;
   const freeButton = (section: Section, className: string, label = "Create free account") =>
-    <Link className={className} href="/sign-up" onClick={() => track("free", section)}>{label}</Link>;
+    <Link className={className} href="/sign-up" data-track="Free account" onClick={() => track("free", section)}>{label}</Link>;
 
   return (
-    <main className={`${s.root} ${montserrat.variable}`}>
+    <main className={`${s.root} ${montserrat.variable}`} onClickCapture={trackClick}>
       <CheckoutReturnTracker returnedTo="landing" />
-      <header className={s.header}>
+      <header className={s.header} data-track-section="header">
         <span className={s.brand}><NeptuneMark className={s.brandMark} /><span>NEPTUNE</span></span>
-        <Link className={s.signIn} href="/sign-in" onClick={() => track("sign_in", "header")}>Sign in</Link>
+        <Link className={s.signIn} href="/sign-in" data-track="Sign in" onClick={() => track("sign_in", "header")}>Sign in</Link>
       </header>
 
       {/* 1. What it is, and the two ways in. */}
-      <section className={s.hero} aria-labelledby="landing-title">
+      <section className={s.hero} aria-labelledby="landing-title" data-track-section="hero">
         <HeroBackdrop />
         <h1 id="landing-title" className={s.heroTitle}>How’s today’s water quality?</h1>
         <p className={s.heroText}>Neptune predicts the bacteria risk at your beach every day so you know what you’re getting into.</p>
@@ -77,11 +95,11 @@ export default function LandingPage({ beach, coverage, checkoutReady, alertsEnab
               "Switch to monthly" link (startPurchase). Without checkout, down
               to the plans instead. */}
           {checkoutReady
-            ? <Link className={s.heroPrimary} prefetch={false} href={proHref("yearly")} onClick={() => track("yearly", "hero")}>Try Pro free for {PRO_TRIAL_DAYS} days <ArrowRight size={18} aria-hidden="true" /></Link>
-            : <a className={s.heroPrimary} href="#pricing">See plans <ArrowRight size={18} aria-hidden="true" /></a>}
+            ? <Link className={s.heroPrimary} prefetch={false} href={proHref("yearly")} data-track="Try Pro free (Yearly)" onClick={() => track("yearly", "hero")}>Try Pro free for {PRO_TRIAL_DAYS} days <ArrowRight size={18} aria-hidden="true" /></Link>
+            : <a className={s.heroPrimary} href="#pricing" data-track="See plans">See plans <ArrowRight size={18} aria-hidden="true" /></a>}
         </div>
         {/* A quiet text link, so the free account is there without competing with Pro. */}
-        <Link className={s.heroFreeLink} href="/sign-up" onClick={() => track("free", "hero")}>Or create a Neptune free account <span aria-hidden="true">→</span></Link>
+        <Link className={s.heroFreeLink} href="/sign-up" data-track="Free account" onClick={() => track("free", "hero")}>Or create a Neptune free account <span aria-hidden="true">→</span></Link>
         <p className={s.heroCoverage}>{coverage
           ? <>Bacteria forecasts at {coverage.forecast} California beaches{coverage.outlook ? <>, outlooks at {coverage.outlook} more</> : null}.</>
           : "California beaches only, for now."}</p>
@@ -121,7 +139,7 @@ export default function LandingPage({ beach, coverage, checkoutReady, alertsEnab
       </section>
 
       {/* 4. The plans. Yearly in the middle and highlighted; free in plain sight. */}
-      <section id="pricing" className={`${s.section} ${s.pricingSection}`} aria-labelledby="pricing-title">
+      <section id="pricing" className={`${s.section} ${s.pricingSection}`} aria-labelledby="pricing-title" data-track-section="plans">
         <p className={s.eyebrow}>Choose your plan</p>
         <h2 id="pricing-title" className={s.sectionTitle}>Try Pro free for {PRO_TRIAL_DAYS} days.</h2>
         <p className={s.sectionLead}>Cancel anytime before your trial ends and you won’t be charged.</p>
@@ -165,11 +183,11 @@ export default function LandingPage({ beach, coverage, checkoutReady, alertsEnab
           </article>
         </div>
         <p className={s.reassure}>Covers California beaches only · {PRO_TRIAL_DAYS} days free · Cancel anytime before it ends and you won’t be charged · Secure checkout by Stripe</p>
-        <p className={s.signInLine}>Already have an account? <Link href="/sign-in" onClick={() => track("sign_in", "pricing")}>Sign in</Link></p>
+        <p className={s.signInLine}>Already have an account? <Link href="/sign-in" data-track="Sign in" onClick={() => track("sign_in", "pricing")}>Sign in</Link></p>
       </section>
 
       {/* 5. Why believe it. */}
-      <section className={s.section} aria-labelledby="how-title">
+      <section className={s.section} aria-labelledby="how-title" data-track-section="how_it_works">
         <p className={s.eyebrow}>How it works</p>
         <h2 id="how-title" className={s.sectionTitle}>A forecast, not a days-old sample.</h2>
         <ol className={s.steps}>
@@ -177,33 +195,33 @@ export default function LandingPage({ beach, coverage, checkoutReady, alertsEnab
           <li><strong>A model trained on lab results</strong><span>Official bacteria lab results teach it what drives risk at each spot.</span></li>
           <li><strong>Today’s risk, every morning</strong><span>A clear Low, Moderate or High for every forecast beach, before you head out.</span></li>
         </ol>
-        <p className={s.footnote}>Predictions complement lab testing. Always follow official beach advisories. <Link href="/california/how-it-works">How Neptune works</Link></p>
+        <p className={s.footnote}>Predictions complement lab testing. Always follow official beach advisories. <Link href="/california/how-it-works" data-track="How Neptune works">How Neptune works</Link></p>
       </section>
 
       {/* 6. The questions that stop people. */}
-      <section className={s.section} aria-labelledby="faq-title">
+      <section className={s.section} aria-labelledby="faq-title" data-track-section="faq">
         <h2 id="faq-title" className={s.sectionTitle}>Questions</h2>
         <div className={s.faq}>
-          <details><summary>What do I get for free?</summary><p>Today’s bacteria forecast for every forecast beach, water quality outlooks, the map and search, the latest lab samples, and one saved beach. A free account just needs an email.</p></details>
-          <details><summary>How does the free trial work?</summary><p>Pro is free for your first {PRO_TRIAL_DAYS} days. We ask for a card at checkout but don’t charge it until the trial ends. Cancel anytime before then from Manage Pro and you won’t pay anything.</p></details>
-          <details><summary>Can I cancel anytime?</summary><p>Yes. Cancel from Manage Pro in your account whenever you like. You keep Pro until the end of the period you’ve paid for.</p></details>
-          <details><summary>Does this replace official beach advisories?</summary><p>No. Neptune predicts bacteria risk from ocean and weather conditions; it complements lab testing. Always follow posted closures and official advisories.</p></details>
-          <details><summary>Which beaches are covered?</summary><p>California beaches only, for now: along the coast from San Diego to the Bay Area.{coverage ? ` ${coverage.forecast} beaches have a bacteria forecast${coverage.outlook ? `, and ${coverage.outlook} more have a water quality outlook` : ""}.` : ""} More forecasts are added as people request them.</p></details>
-          <details><summary>What’s the difference between a forecast and an outlook?</summary><p>A forecast is Neptune’s prediction: our model, trained on official lab results at that beach, gives the chance of unsafe bacteria today and for the next 3 days. An outlook shows the conditions that drive bacteria at a beach we don’t forecast yet, like rain, tides and waves, along with its latest lab results. It doesn’t predict bacteria levels. Want a forecast at your beach? Request one from its outlook page.</p></details>
+          <details><summary data-track="FAQ: What do I get for free?">What do I get for free?</summary><p>Today’s bacteria forecast for every forecast beach, water quality outlooks, the map and search, the latest lab samples, and one saved beach. A free account just needs an email.</p></details>
+          <details><summary data-track="FAQ: How does the free trial work?">How does the free trial work?</summary><p>Pro is free for your first {PRO_TRIAL_DAYS} days. We ask for a card at checkout but don’t charge it until the trial ends. Cancel anytime before then from Manage Pro and you won’t pay anything.</p></details>
+          <details><summary data-track="FAQ: Can I cancel anytime?">Can I cancel anytime?</summary><p>Yes. Cancel from Manage Pro in your account whenever you like. You keep Pro until the end of the period you’ve paid for.</p></details>
+          <details><summary data-track="FAQ: Does this replace official beach advisories?">Does this replace official beach advisories?</summary><p>No. Neptune predicts bacteria risk from ocean and weather conditions; it complements lab testing. Always follow posted closures and official advisories.</p></details>
+          <details><summary data-track="FAQ: Which beaches are covered?">Which beaches are covered?</summary><p>California beaches only, for now: along the coast from San Diego to the Bay Area.{coverage ? ` ${coverage.forecast} beaches have a bacteria forecast${coverage.outlook ? `, and ${coverage.outlook} more have a water quality outlook` : ""}.` : ""} More forecasts are added as people request them.</p></details>
+          <details><summary data-track="FAQ: What’s the difference between a forecast and an outlook?">What’s the difference between a forecast and an outlook?</summary><p>A forecast is Neptune’s prediction: our model, trained on official lab results at that beach, gives the chance of unsafe bacteria today and for the next 3 days. An outlook shows the conditions that drive bacteria at a beach we don’t forecast yet, like rain, tides and waves, along with its latest lab results. It doesn’t predict bacteria levels. Want a forecast at your beach? Request one from its outlook page.</p></details>
         </div>
-        <p className={s.footnote}><Link href="/faq">More questions</Link></p>
+        <p className={s.footnote}><Link href="/faq" data-track="More questions">More questions</Link></p>
       </section>
 
-      <footer className={s.footer}>
+      <footer className={s.footer} data-track-section="footer">
         {/* Opens the reader's email app, addressed to both founders. */}
-        <a className={s.contact} href="mailto:ethan@projectneptune.co,max@projectneptune.co" onClick={() => posthog.capture("landing_contact_clicked", { board_location: "California" })}>Contact us</a>
+        <a className={s.contact} data-track="Contact us" href="mailto:ethan@projectneptune.co,max@projectneptune.co" onClick={() => posthog.capture("landing_contact_clicked", { board_location: "California" })}>Contact us</a>
         <nav aria-label="More from Neptune">
-          <Link href="/california/how-it-works">How it works</Link>
-          <Link href="/california/stories">Why it matters</Link>
-          <Link href="/california/team">Our team</Link>
-          <Link href="/faq">FAQ</Link>
-          <Link href="/california/privacy">Privacy</Link>
-          <Link href="/california/terms">Terms</Link>
+          <Link href="/california/how-it-works" data-track="How it works">How it works</Link>
+          <Link href="/california/stories" data-track="Why it matters">Why it matters</Link>
+          <Link href="/california/team" data-track="Our team">Our team</Link>
+          <Link href="/faq" data-track="FAQ">FAQ</Link>
+          <Link href="/california/privacy" data-track="Privacy">Privacy</Link>
+          <Link href="/california/terms" data-track="Terms">Terms</Link>
         </nav>
         <small>Forecasts are estimates based on environmental data. For official beach advisories, check your local or state public health agency.</small>
       </footer>
@@ -213,7 +231,7 @@ export default function LandingPage({ beach, coverage, checkoutReady, alertsEnab
 
 function CoverageSection({ coverage }: { coverage: Coverage }) {
   return (
-    <section className={s.section} aria-labelledby="coverage-title">
+    <section className={s.section} aria-labelledby="coverage-title" data-track-section="beach_search">
       <h2 id="coverage-title" className={s.sectionTitle}>Check if we have your beach</h2>
       <BeachFinder beaches={coverage.beaches} />
     </section>

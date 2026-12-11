@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import posthog from "posthog-js";
 import { ChevronRight, MapPin, Search } from "lucide-react";
 import { isBeachInCity, matchCities, type CoastalCity } from "@/lib/coastalCities";
@@ -54,6 +54,15 @@ function showPlans() {
   window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
 }
 
+function resultsFor(beaches: DirectoryBeach[], city: CoastalCity) {
+  const ranked = beaches.map((beach) => ({ beach, miles: milesBetween([city.latitude, city.longitude], [beach.latitude, beach.longitude]) }));
+  const inCity = ranked.filter(({ beach, miles }) => miles <= NEAR_MILES || (miles <= NAMED_MILES && isBeachInCity(beach.name, city)));
+  if (inCity.length) return { inCity: true, groups: group(inCity) };
+  // Nothing in the city: the closest few, whatever their kind, by distance.
+  const nearest = group(ranked).sort((a, b) => a.miles - b.miles).slice(0, FALLBACK_COUNT);
+  return { inCity: false, groups: nearest };
+}
+
 export default function BeachFinder({ beaches }: { beaches: DirectoryBeach[] }) {
   const [query, setQuery] = useState("");
   const [city, setCity] = useState<CoastalCity | null>(null);
@@ -61,22 +70,36 @@ export default function BeachFinder({ beaches }: { beaches: DirectoryBeach[] }) 
   const listId = useId();
   const suggestions = useMemo(() => matchCities(query, 6), [query]);
 
-  const results = useMemo(() => {
-    if (!city) return null;
-    const ranked = beaches.map((beach) => ({ beach, miles: milesBetween([city.latitude, city.longitude], [beach.latitude, beach.longitude]) }));
-    const inCity = ranked.filter(({ beach, miles }) => miles <= NEAR_MILES || (miles <= NAMED_MILES && isBeachInCity(beach.name, city)));
-    if (inCity.length) return { inCity: true, groups: group(inCity) };
-    // Nothing in the city: the closest few, whatever their kind, by distance.
-    const nearest = group(ranked).sort((a, b) => a.miles - b.miles).slice(0, FALLBACK_COUNT);
-    return { inCity: false, groups: nearest };
-  }, [beaches, city]);
+  const results = useMemo(() => (city ? resultsFor(beaches, city) : null), [beaches, city]);
 
   const pick = (c: CoastalCity) => {
     setCity(c);
     setQuery(c.name);
     setOpen(false);
-    posthog.capture("landing_beach_search", { city: c.name });
+    const r = resultsFor(beaches, c);
+    posthog.capture("landing_beach_search", {
+      city: c.name,
+      county: c.county,
+      // false: the city is on our list but has no beaches yet (the reader saw "the closest").
+      has_beaches: r.inCity,
+      forecast_beaches: r.inCity ? r.groups.filter((g) => g.kind === "forecast").length : 0,
+      outlook_beaches: r.inCity ? r.groups.filter((g) => g.kind === "outlook").length : 0,
+    });
   };
+
+  // Typed something that matches no city we know: where people want coverage.
+  // Sent once the reader pauses, once per distinct text, so "san ta" on the way
+  // to "Santa Monica" never counts.
+  const unmatchedSent = useRef(new Set<string>());
+  useEffect(() => {
+    const text = query.trim().toLowerCase().slice(0, 60);
+    if (city || suggestions.length || text.length < 3 || unmatchedSent.current.has(text)) return;
+    const t = setTimeout(() => {
+      unmatchedSent.current.add(text);
+      posthog.capture("landing_beach_search_unmatched", { query: text });
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [query, city, suggestions.length]);
 
   return (
     <div className={s.finder}>
@@ -86,6 +109,7 @@ export default function BeachFinder({ beaches }: { beaches: DirectoryBeach[] }) 
         <input
           id={`${listId}-input`}
           className={s.finderInput}
+          data-track="Search box"
           type="search"
           placeholder="Search city"
           autoComplete="off"
@@ -101,7 +125,7 @@ export default function BeachFinder({ beaches }: { beaches: DirectoryBeach[] }) 
           <ul id={listId} role="listbox" className={s.finderSuggestions}>
             {suggestions.map((c) => (
               <li key={c.name} role="option" aria-selected={false}>
-                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(c)}>
+                <button type="button" data-track="City suggestion" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(c)}>
                   <MapPin size={16} aria-hidden="true" /><span><strong>{c.name}</strong><small>{c.county}</small></span>
                 </button>
               </li>
@@ -121,14 +145,15 @@ export default function BeachFinder({ beaches }: { beaches: DirectoryBeach[] }) 
               : `No beaches in ${city.name} yet. The closest:`}
           </p>
           <ul>
-            {results.groups.map((g) => (
+            {results.groups.map((g, i) => (
               <li key={g.key}>
                 <a
                   className={s.finderRow}
                   href="#pricing"
+                  data-track="Beach result"
                   onClick={(e) => {
                     e.preventDefault();
-                    posthog.capture("landing_beach_clicked", { city: city.name, beach: g.name, kind: g.kind });
+                    posthog.capture("landing_beach_clicked", { city: city.name, beach: g.name, kind: g.kind, position: i + 1, in_city: results.inCity });
                     showPlans();
                   }}
                 >
