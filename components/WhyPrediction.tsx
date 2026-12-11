@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, Lock } from "lucide-react";
 import {
+  formatRunTime,
   subtractDays,
   type Accuracy,
   type Conditions,
@@ -195,6 +196,7 @@ export default function WhyPrediction({
   alwaysExpanded = false,
   title,
   showAccuracy = true,
+  updatedAt = null,
 }: {
   // Everything that sits above the contributing factors in this panel: the
   // probability readout, the risk key, and the week by the numbers. Passed as a
@@ -207,6 +209,8 @@ export default function WhyPrediction({
   alwaysExpanded?: boolean;
   title?: string;
   showAccuracy?: boolean;
+  /** When the forecast run finished (ISO); adds "Updated at 4:12 AM" after the factors' intro. */
+  updatedAt?: string | null;
   factors: string[];
   // The same ranking as `factors`, carrying the direction the model gave each
   // one. Supplies the "how" under each listed factor.
@@ -236,6 +240,8 @@ export default function WhyPrediction({
   // ranked list of the same feature names underneath adds nothing.
   hideContributingFactors?: boolean;
 }) {
+  // Pacific time: every board this panel serves is on the California coast.
+  const updatedTime = formatRunTime(updatedAt, "America/Los_Angeles");
   const [open, setOpen] = useState(false);
   // True only once the expand animation has finished. The panel has to clip
   // while it is collapsed and while it is moving, or the content spills out of
@@ -339,6 +345,7 @@ export default function WhyPrediction({
                 </h3>
                 <p className="text-xs text-gray-500 mb-3">
                   These factors influence the model’s prediction, pushing risk up or down.
+                  {updatedTime && <> Updated at {updatedTime}.</>}
                 </p>
                 <ol className="space-y-3 text-sm text-gray-700">
                   {factors.map((factor, i) => {

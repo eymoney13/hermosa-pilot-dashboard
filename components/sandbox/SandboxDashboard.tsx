@@ -67,13 +67,15 @@ function lockPageScroll() {
 
 const ORANGE_COUNTY_STATIONS = ["OSB04", "0", "BNB05", "DSB4Z"];
 
-export default function SandboxDashboard({ beaches, predictionDate, fallbackCenter, initialBeach = null, entitled, alertsEnabled, checkoutReady, promoReady = false, openForecast = false, welcomeFree = false, signedIn = entitled, accountState, account, faq, news, newsEnabled, advisory, outlooks = null, tickerItems = NO_TICKER, initialView = "home" }: {
+export default function SandboxDashboard({ beaches, predictionDate, updatedAt = null, fallbackCenter, initialBeach = null, entitled, alertsEnabled, checkoutReady, promoReady = false, openForecast = false, welcomeFree = false, signedIn = entitled, accountState, account, faq, news, newsEnabled, advisory, outlooks = null, tickerItems = NO_TICKER, initialView = "home" }: {
   beaches: BeachData[];
   /** The screen to open on; the homepage search unless a caller (or a test) wants the map. */
   initialView?: "home" | "map";
   /** A beach page to open on (tests). Normally nothing opens until the reader picks a beach. */
   initialBeach?: string | null;
   predictionDate: string | null;
+  /** When this morning's forecast run finished (ISO), for "Updated at" under the factors. */
+  updatedAt?: string | null;
   fallbackCenter: [number, number];
   listTopStations?: string[];
   entitled: boolean;
@@ -511,7 +513,7 @@ export default function SandboxDashboard({ beaches, predictionDate, fallbackCent
               <h2 ref={heading} tabIndex={-1} className={s.beachHeading}>{active.name}</h2>
             </div>
             <p className={s.beachSub}>{countyOf.get(active.code) ? `${countyOf.get(active.code)}, California · ` : ""}{new Date(`${active.predictionDate}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })}{Number.isFinite(active.latitude) && Number.isFinite(active.longitude) && <> · <button type="button" className={s.viewOnMap} onClick={() => openBeachOnMap(active)}><MapPin size={13} aria-hidden="true" />View on map</button></>}</p>
-            <SandboxBeachDetail key={active.code} beach={active} beaches={beaches} onSelect={openBeach} onOpenMap={() => openBeachOnMap(active)} onProMoment={() => setProMoment("beach_forecast_lock")} advisory={activeAdvisory} alertSignup={alertSignup} />
+            <SandboxBeachDetail key={active.code} beach={active} beaches={beaches} onSelect={openBeach} onOpenMap={() => openBeachOnMap(active)} onProMoment={() => setProMoment("beach_forecast_lock")} advisory={activeAdvisory} alertSignup={alertSignup} updatedAt={updatedAt} />
           </>
         ) : savedLanding ? null : beaches.length === 0 ? (
           <div className={s.empty}><h2>No readings published yet.</h2><p>The daily forecast will appear here when it is available.</p></div>

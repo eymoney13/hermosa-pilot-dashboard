@@ -82,7 +82,7 @@ export default async function LocationPage({
     config.slug,
     config.newsFilterTerms
   );
-  const [{ beaches: modelBeaches, predictionDate }, feedItems, access] = await Promise.all([
+  const [{ beaches: modelBeaches, predictionDate, generatedAt }, feedItems, access] = await Promise.all([
     loadDashboardData(config),
     newsEnabled
       ? fetchAllNewsItems(getNewsFeedUrls(), newsFilterTerms)
@@ -155,6 +155,7 @@ export default async function LocationPage({
       <SandboxDashboard
         beaches={beaches}
         predictionDate={predictionDate}
+        updatedAt={generatedAt}
         fallbackCenter={config.mapFallbackCenter}
         listTopStations={config.listTopStations}
         entitled={entitled}
