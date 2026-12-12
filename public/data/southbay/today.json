@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-11T12:12:07Z",
+  "generated_at": "2026-12-12T12:09:06Z",
   "location": {
     "id": "DHS113",
     "name": "Manhattan Beach",
     "region": "South Bay, CA"
   },
   "today": {
-    "date": "2026-12-11",
+    "date": "2026-12-12",
     "probability": 21,
     "band": "normal"
   },
