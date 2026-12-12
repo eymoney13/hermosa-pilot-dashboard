@@ -22,6 +22,7 @@ const webhook = load('app/api/pro/webhook/route.ts', {
   '@/lib/posthogCapture': { capturePostHogEvent: async event => events.push(event) },
   '@/lib/analytics': { planProperties: plan => ({ plan: plan === 'yearly' ? 'annual' : 'monthly', price: plan === 'yearly' ? 20 : 2 }) },
   '@/lib/checkoutPaymentProperties': properties,
+  '@/lib/subscriptionAnalytics': { captureSubscriptionMoment: async () => {} },
   '@/lib/stripeRevenueSync': { queueRevenueInvoice: async id => revenue.push(id), deliverRevenue: async () => ({ pending: 0 }) },
   '@/lib/subscription': { constructWebhookEvent: JSON.parse, isProPlan: value => ['monthly','yearly'].includes(value), recordSubscription: async () => {}, updateSubscriptionStatus: async () => {} },
 });
