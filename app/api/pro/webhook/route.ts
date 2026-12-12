@@ -5,6 +5,7 @@ import { capturePostHogEvent } from "@/lib/posthogCapture";
 import { planProperties } from "@/lib/analytics";
 import { queueRevenueInvoice, deliverRevenue } from "@/lib/stripeRevenueSync";
 import { checkoutPaymentProperties } from "@/lib/checkoutPaymentProperties";
+import { captureSubscriptionMoment } from "@/lib/subscriptionAnalytics";
 import {
   constructWebhookEvent,
   isProPlan,
@@ -149,6 +150,8 @@ export async function POST(request: Request): Promise<Response> {
         const sub = event.data.object;
         if (sub.metadata?.flow === "payment_first_v1") await refreshPurchaseSubscription(sub.id);
         else await updateSubscriptionStatus(sub.id, sub.status, periodEnd(sub));
+        // Cancel scheduled / reverted / ended, to PostHog. Never throws.
+        await captureSubscriptionMoment(event);
         if (event.type === "customer.subscription.deleted" && sub.metadata?.promo_no_card === "1") {
           const result = await runProLifecycle(sub.id);
           if (result.failed) throw new Error("Promo notice delivery pending");

@@ -111,6 +111,7 @@ const webhook=load('app/api/pro/webhook/route.ts',{
  '@/lib/posthogCapture':{capturePostHogEvent:async()=>{}},
  '@/lib/analytics':{planProperties:()=>({})},
  '@/lib/checkoutPaymentProperties':{checkoutPaymentProperties:()=>({})},
+ '@/lib/subscriptionAnalytics':{captureSubscriptionMoment:async()=>{}},
  '@/lib/stripeRevenueSync':{queueRevenueInvoice:async()=>{if(queueFails)throw Error('DB unavailable')},deliverRevenue:async()=>({pending:pending?1:0})},
  '@/lib/subscription':{constructWebhookEvent:payload=>JSON.parse(payload),isProPlan:()=>true,recordSubscription:async()=>{},updateSubscriptionStatus:async()=>{}},
 });
