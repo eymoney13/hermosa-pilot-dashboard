@@ -18,6 +18,7 @@ import BeachNeighborNav from "@/components/BeachNeighborNav";
 import SandboxBeachDetail, { bandClass } from "./SandboxBeachDetail";
 import SandboxProOffer from "./SandboxProOffer";
 import TrustWelcome from "./TrustWelcome";
+import AccountGate, { type GateTrigger } from "./AccountGate";
 import SandboxMenu from "./SandboxMenu";
 import CaliforniaAlertSignup, { type CaliforniaAlertSignupHandle } from "@/components/CaliforniaAlertSignup";
 import SandboxYourNeptune from "./SandboxYourNeptune";
@@ -67,7 +68,7 @@ function lockPageScroll() {
 
 const ORANGE_COUNTY_STATIONS = ["OSB04", "0", "BNB05", "DSB4Z"];
 
-export default function SandboxDashboard({ beaches, predictionDate, updatedAt = null, fallbackCenter, initialBeach = null, entitled, alertsEnabled, checkoutReady, promoReady = false, openForecast = false, welcomeFree = false, signedIn = entitled, accountState, account, faq, news, newsEnabled, advisory, outlooks = null, tickerItems = NO_TICKER, initialView = "home" }: {
+export default function SandboxDashboard({ beaches, predictionDate, updatedAt = null, fallbackCenter, initialBeach = null, entitled, alertsEnabled, checkoutReady, promoReady = false, openForecast = false, welcomeFree = false, signedIn = entitled, accountState, account, faq, news, newsEnabled, advisory, outlooks = null, tickerItems = NO_TICKER, initialView = "home", gated = false }: {
   beaches: BeachData[];
   /** The screen to open on; the homepage search unless a caller (or a test) wants the map. */
   initialView?: "home" | "map";
@@ -96,7 +97,14 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
   outlooks?: OutlookNetwork | null;
   /** Today vs. yesterday per beach, built server-side in app/[location]/page.tsx. */
   tickerItems?: TickerItem[];
+  /**
+   * The landing page test's "test" variant (lib/landingExperiment.ts): a
+   * signed-out visitor sees the dashboard, and searching, touching the map,
+   * opening a beach or My Beaches asks them to sign in or create a free account.
+   */
+  gated?: boolean;
 }) {
+  const [gate, setGate] = useState<GateTrigger | null>(null);
   const [alertsRevision, setAlertsRevision] = useState(0);
   // "home" is the landing page: a search and the beaches near the reader. The
   // map opens from a search, zoomed to the place searched.
@@ -177,6 +185,7 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
     (beachNavigation.current ?? heading.current)?.scrollIntoView({ block: "start" });
   });
   const openBeach = (code: string) => {
+    if (gated) { setGate("beach"); return; }
     setMapExpanded(false);
     setSelected(code);
     setSelectedOutlook(null);
@@ -186,6 +195,7 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
     focusHeading();
   };
   const openOutlook = (siteId: string, code?: string) => {
+    if (gated) { setGate("beach"); return; }
     setMapExpanded(false);
     const site = outlookIndex.sites.get(siteId);
     const station = site?.stations.find((st) => st.kind === "outlook" && (!code || st.station.code === code));
@@ -231,7 +241,7 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
     }
     return groups.map((g) => ({ ...g, count: g.beaches.length + g.outlookSites.length })).filter((g) => g.count > 0);
   })();
-  const switchView = (next: typeof view) => { setView(next); setSearchedCity(null); setBeachFocus(null); setSelected(null); setSelectedOutlook(null); setProMoment(null); posthog.capture("dashboard_view_selected", { board_location: "California", region: "southbay", view: next }); };
+  const switchView = (next: typeof view) => { if (gated && next === "saved") { setGate("saved"); return; } setView(next); setSearchedCity(null); setBeachFocus(null); setSelected(null); setSelectedOutlook(null); setProMoment(null); posthog.capture("dashboard_view_selected", { board_location: "California", region: "southbay", view: next }); };
   // A free reader who wants more than one beach in My Beaches: to the Pro
   // card. A beach page and My Beaches have it; an outlook page does not, so
   // that goes to My Beaches first.
@@ -246,6 +256,7 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
   // A searched city opens the map on it. A new object each time, so searching
   // the same city again re-centres a map the reader has since moved.
   const openCity = (city: CoastalCity) => {
+    if (gated) { setGate("search"); return; }
     posthog.capture("city_searched", { board_location: "California", city: city.name, county: city.county, from_view: view });
     setSearchedCity({ city, focus: { latitude: city.latitude, longitude: city.longitude, zoom: city.zoom ?? DEFAULT_CITY_ZOOM } });
     setBeachFocus(null);
@@ -324,7 +335,7 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
   const splitLanding = view === "map" && !inDetail && beaches.length > 0;
   const homeLanding = view === "home" && !inDetail && beaches.length > 0;
   const savedLanding = view === "saved" && !inDetail;
-  const searchProps = { beaches, counties: countyOf, outlookSites: outlookIndex.outlookSites, onSelectBeach: openBeach, onSelectOutlook: (siteId: string) => openOutlook(siteId), onSelectCity: openCity };
+  const searchProps = { beaches, counties: countyOf, outlookSites: outlookIndex.outlookSites, onSelectBeach: openBeach, onSelectOutlook: (siteId: string) => openOutlook(siteId), onSelectCity: openCity, ...(gated ? { onGate: () => setGate("search") } : {}) };
   const viewToggle = (
     <nav className={s.mapViewToggle} aria-label="Dashboard views">
       <button aria-current={view === "map" ? "page" : undefined} onClick={() => switchView("map")}><Map size={14} /> Map</button>
@@ -344,6 +355,7 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
   return (
     <main className={`${s.root} ${montserrat.variable}`}>
       <TrustWelcome />
+      {gated && <AccountGate trigger={gate} onClose={() => setGate(null)} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} />}
       <CheckoutReturnTracker returnedTo="app" />
 
       <header className={`${s.header} ${splitLanding || homeLanding || savedLanding ? s.headerWide : ""} ${inDetail ? s.headerFull : ""}`}>
@@ -435,6 +447,9 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
             <div className={s.mapSearch}>
               <BeachSearch {...searchProps} />
             </div>
+            {/* Gated: a glass pane over the map. Any scroll, drag, pinch or
+                click on it opens the sign-in gate instead of moving the map. */}
+            {gated && <div className={s.mapGate} role="button" tabIndex={0} aria-label="Sign in to use the map" onPointerDown={(event) => { event.preventDefault(); setGate("map"); }} onWheel={() => setGate("map")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setGate("map"); } }} />}
           </section>
         </div>
       )}

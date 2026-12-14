@@ -909,3 +909,10 @@
   .forecastPreview .futureDay.futureLocked { padding: 10px; gap: 8px; }
   .forecastPreview .futureDay .futureOpenRisk { font-size: 15px; line-height: 24px; }
 }
+
+/* The landing page test's gated map (AccountGate.tsx): a clear pane over the
+   map and its controls that catches every touch, scroll and click. The phone
+   search stays above it; searching opens the same gate. */
+.mapGate { position: absolute; inset: 0; z-index: 1001; cursor: pointer; touch-action: none; }
+.mapGate:focus-visible { outline: 3px solid #237fa5; outline-offset: -3px; }
+.mapPanel .mapSearch { z-index: 1002; }
