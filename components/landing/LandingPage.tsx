@@ -10,6 +10,7 @@ import { montserrat } from "@/lib/fonts/montserrat";
 import ForecastPreview from "@/components/sandbox/ForecastPreview";
 import BeachFinder from "./BeachFinder";
 import CheckoutReturnTracker from "@/components/CheckoutReturnTracker";
+import StartCheckoutForm from "@/components/StartCheckoutForm";
 import type { BeachData } from "@/lib/data";
 import type { Coverage } from "@/lib/coverage";
 import { PRO_PLANS, PRO_TRIAL_DAYS, type ProPlan } from "@/lib/proPlans";
@@ -93,9 +94,9 @@ export default function LandingPage({ beach, coverage, checkoutReady, alertsEnab
     }
   };
 
-  const proHref = (plan: ProPlan) => `/pro/start?plan=${plan}&from=%2F`;
+  // Straight to Stripe (StartCheckoutForm), not via the /pro/start page.
   const proButton = (plan: ProPlan, section: Section, className: string, label = `Start ${PRO_TRIAL_DAYS}-day free trial`) => checkoutReady
-    ? <Link className={className} prefetch={false} href={proHref(plan)} data-track={plan === "yearly" ? "Pro Yearly" : "Pro Monthly"} onClick={() => track(plan, section)}>{label} <ArrowRight size={18} aria-hidden="true" /></Link>
+    ? <StartCheckoutForm plan={plan} entry="landing" className={className} dataTrack={plan === "yearly" ? "Pro Yearly" : "Pro Monthly"} onClick={() => track(plan, section)}>{label} <ArrowRight size={18} aria-hidden="true" /></StartCheckoutForm>
     : <span className={`${className} ${s.disabled}`} aria-disabled="true">Pro checkout opens soon</span>;
   const freeButton = (section: Section, className: string, label = "Create free account") =>
     <Link className={className} href="/sign-up" data-track="Free account" onClick={() => track("free", section)}>{label}</Link>;
@@ -118,7 +119,7 @@ export default function LandingPage({ beach, coverage, checkoutReady, alertsEnab
               "Switch to monthly" link (startPurchase). Without checkout, down
               to the plans instead. */}
           {checkoutReady
-            ? <Link className={s.heroPrimary} prefetch={false} href={proHref("yearly")} data-track="Try Pro free (Yearly)" onClick={() => track("yearly", "hero")}>Try Pro free for {PRO_TRIAL_DAYS} days <ArrowRight size={18} aria-hidden="true" /></Link>
+            ? <StartCheckoutForm plan="yearly" entry="landing" className={s.heroPrimary} dataTrack="Try Pro free (Yearly)" onClick={() => track("yearly", "hero")}>Try Pro free for {PRO_TRIAL_DAYS} days <ArrowRight size={18} aria-hidden="true" /></StartCheckoutForm>
             : <a className={s.heroPrimary} href="#pricing" data-track="See plans">See plans <ArrowRight size={18} aria-hidden="true" /></a>}
         </div>
         {/* A quiet text link, so the free account is there without competing with Pro. */}

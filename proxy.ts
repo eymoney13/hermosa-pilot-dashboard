@@ -2,6 +2,7 @@ import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server";
 import { isClerkConfigured } from "@/lib/clerkConfig";
 import { accountRequired, isGatedPath } from "@/lib/accessGate";
+import { LANDING_ID_COOKIE, LANDING_ID_HEADER, posthogCookieName } from "@/lib/landingExperiment";
 
 // proxy.ts, not middleware.ts: Next 16 renamed the convention and deprecates
 // the old name. A single function, default-exported, is what the file must
@@ -19,13 +20,33 @@ import { accountRequired, isGatedPath } from "@/lib/accessGate";
 // is unconfigured, so the site is unchanged until the keys exist.
 const clerkProxy = isClerkConfigured()
   ? clerkMiddleware(async (auth, request) => {
-      if (!accountRequired() || !isGatedPath(request.nextUrl.pathname)) return;
+      if (!accountRequired()) return;
+      if (request.nextUrl.pathname === "/") return (await auth()).userId ? undefined : landingIdentity(request);
+      if (!isGatedPath(request.nextUrl.pathname)) return;
       if ((await auth()).userId) return;
       const landing = request.nextUrl.clone();
       landing.pathname = "/";
       return NextResponse.redirect(landing);
     })
   : null;
+
+// The landing page A/B test (lib/landingExperiment.ts) needs a PostHog distinct
+// id before posthog-js has ever run. A returning visitor already has one in
+// their PostHog cookie, and the page reads it from there. A first visit gets
+// one minted here: on the request, so the page can ask PostHog for the variant
+// now, and in a cookie, so posthog-js starts with the same id.
+function landingIdentity(request: NextRequest) {
+  const phCookie = posthogCookieName();
+  if (phCookie && request.cookies.has(phCookie)) return NextResponse.next();
+  const existing = request.cookies.get(LANDING_ID_COOKIE)?.value;
+  const id = existing && /^[\w-]{8,64}$/.test(existing) ? existing : crypto.randomUUID();
+  const headers = new Headers(request.headers);
+  headers.set(LANDING_ID_HEADER, id);
+  const response = NextResponse.next({ request: { headers } });
+  if (id !== existing) response.cookies.set({ name: LANDING_ID_COOKIE, value: id, path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
+  return response;
+}
+
 export default function proxy(request: NextRequest, event: NextFetchEvent) {
   // The local account preview contains sample data and no billing actions.
   if (process.env.NODE_ENV === "development" && request.nextUrl.pathname === "/pro/manage" && request.nextUrl.searchParams.get("preview") === "ended") {

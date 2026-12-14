@@ -1,6 +1,7 @@
 import posthog from "posthog-js";
 import { acquisitionCampaign, acquisitionSource } from "@/lib/analytics";
 import { startActiveSessionTracking } from "@/lib/activeSession";
+import { LANDING_ID_COOKIE, posthogCookieName } from "@/lib/landingExperiment";
 
 const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 const posthogHost = process.env.NEXT_PUBLIC_POSTHOG_HOST;
@@ -19,6 +20,7 @@ if (!posthogKey) {
   }
 } else {
   posthog.init(posthogKey, {
+    bootstrap: landingBootstrap(posthogKey),
     api_host: "/relay-np",
     ui_host: "https://us.posthog.com",
     defaults: "2026-01-30",
@@ -39,4 +41,22 @@ if (!posthogKey) {
       }
     },
   });
+}
+
+// The landing page test (lib/landingExperiment.ts) chose a variant on the
+// server for an id proxy.ts minted on this visitor's first visit. Starting
+// posthog-js with that id keeps the exposure, and the sign-up or payment that
+// follows, on the visitor PostHog assigned. Only for a browser posthog-js has
+// never seen: bootstrapping over an existing identity would replace it.
+function landingBootstrap(key: string) {
+  try {
+    const stored = posthogCookieName(key);
+    if (!stored || localStorage.getItem(stored) !== null) return undefined;
+    const cookies = document.cookie.split("; ");
+    if (cookies.some((c) => c.startsWith(`${stored}=`))) return undefined;
+    const id = cookies.find((c) => c.startsWith(`${LANDING_ID_COOKIE}=`))?.slice(LANDING_ID_COOKIE.length + 1);
+    return id ? { distinctID: decodeURIComponent(id) } : undefined;
+  } catch {
+    return undefined;
+  }
 }

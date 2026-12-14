@@ -23,7 +23,7 @@ const MAX_RESULTS = 8;
  * combobox in the WAI-ARIA sense: focus stays in the input and the arrow keys
  * move the highlighted option.
  */
-export default function BeachSearch({ beaches, counties, outlookSites, onSelectBeach, onSelectOutlook, onSelectCity, hero = false }: {
+export default function BeachSearch({ beaches, counties, outlookSites, onSelectBeach, onSelectOutlook, onSelectCity, onGate, hero = false }: {
   beaches: BeachData[];
   /** Station code to county name, e.g. "Los Angeles County". */
   counties: ReadonlyMap<string, string>;
@@ -31,6 +31,11 @@ export default function BeachSearch({ beaches, counties, outlookSites, onSelectB
   onSelectBeach: (code: string) => void;
   onSelectOutlook: (siteId: string) => void;
   onSelectCity?: (city: CoastalCity) => void;
+  /**
+   * The landing page test's sign-in gate (AccountGate.tsx). When set, Enter on
+   * anything typed, or picking a result, calls this instead of opening it.
+   */
+  onGate?: () => void;
   /** The homepage's big search: taller, rounder, larger type. */
   hero?: boolean;
 }) {
@@ -67,6 +72,7 @@ export default function BeachSearch({ beaches, counties, outlookSites, onSelectB
     posthog.capture("beach_searched", { board_location: "California", result_kind: result.kind });
     setQuery("");
     setOpen(false);
+    if (onGate) { onGate(); return; }
     if (result.kind === "city") onSelectCity?.(result.city);
     else if (result.kind === "forecast") onSelectBeach(result.beach.code);
     else onSelectOutlook(result.site.id);
@@ -97,6 +103,7 @@ export default function BeachSearch({ beaches, counties, outlookSites, onSelectB
           if (event.key === "ArrowDown") { event.preventDefault(); setOpen(true); setHighlight((h) => Math.min(h + 1, Math.max(results.length - 1, 0))); }
           else if (event.key === "ArrowUp") { event.preventDefault(); setHighlight((h) => Math.max(h - 1, 0)); }
           else if (event.key === "Enter" && showList && results[highlight]) { event.preventDefault(); choose(results[highlight]); }
+          else if (event.key === "Enter" && onGate && query.trim()) { event.preventDefault(); setOpen(false); onGate(); }
           else if (event.key === "Escape") { setOpen(false); }
         }}
       />

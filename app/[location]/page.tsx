@@ -1,10 +1,8 @@
-import { promoEnabled } from "@/lib/promoAccess";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { accountRequired } from "@/lib/accessGate";
+import { notFound } from "next/navigation";
 import DashboardTabs from "@/components/DashboardTabs";
-import SandboxDashboard from "@/components/sandbox/SandboxDashboard";
+import CaliforniaDashboard from "@/components/CaliforniaDashboard";
 import ProjectNeptuneLogo from "@/components/ProjectNeptuneLogo";
 import AccountControl from "@/components/AccountControl";
 import BeachAlertSignup from "@/components/BeachAlertSignup";
@@ -12,15 +10,12 @@ import FaqAccordion from "@/components/FaqAccordion";
 import InstagramLink from "@/components/InstagramLink";
 import { loadDashboardData } from "@/lib/loadData";
 import { isAlertsConfigured } from "@/lib/alerts";
-import { accountStatus, isEntitled } from "@/lib/entitlement";
+import { isEntitled } from "@/lib/entitlement";
 import { isClerkConfigured } from "@/lib/clerkConfig";
 import { isLiveBillingEnabled, isStripeConfigured } from "@/lib/subscription";
 import { redactForEntitlement } from "@/lib/paywall";
 import { formatMonthDayYear, getLocation, LOCATIONS } from "@/lib/data";
 import { featuresFor } from "@/lib/features";
-import { loadOutlookNetwork, outlooksEnabled } from "@/lib/outlooks/load";
-import { activeSpills, applySpillOverrides, spillImpacts } from "@/lib/spills";
-import { loadSpillReports } from "@/lib/spillStore";
 import {
   fetchAllNewsItems,
   latestNews,
@@ -30,13 +25,6 @@ import {
 } from "@/lib/news";
 
 export const dynamic = "force-dynamic";
-
-// The CA boards all defer to LA County; a location can name its own authority
-// via LocationConfig.advisory.
-const DEFAULT_ADVISORY = {
-  label: "LA County Department of Public Health",
-  href: "http://publichealth.lacounty.gov/phcommon/public/eh/water_quality/beach_grades.cfm",
-};
 
 export function generateStaticParams() {
   return Object.keys(LOCATIONS).filter(location => location !== "sandbox").map((location) => ({ location }));
@@ -73,6 +61,13 @@ export default async function LocationPage({
   const config = getLocation(location);
   if (!config) notFound();
 
+  // The California app has its own server component, shared with the landing
+  // page test at / (lib/landingExperiment.ts).
+  if (location === "california") {
+    const { pro, welcome } = await searchParams;
+    return <CaliforniaDashboard pro={pro} welcome={welcome} />;
+  }
+
   const features = featuresFor(location);
   // A signup form we cannot record anything from is worse than no form, so the
   // card hides itself when the database isn't wired up (see lib/alerts.ts).
@@ -82,7 +77,7 @@ export default async function LocationPage({
     config.slug,
     config.newsFilterTerms
   );
-  const [{ beaches: modelBeaches, predictionDate, generatedAt }, feedItems, access] = await Promise.all([
+  const [{ beaches: allBeaches, predictionDate }, feedItems, entitled] = await Promise.all([
     loadDashboardData(config),
     newsEnabled
       ? fetchAllNewsItems(getNewsFeedUrls(), newsFilterTerms)
@@ -95,23 +90,11 @@ export default async function LocationPage({
     //
     // This is the first half of the isolation invariant: no paywall flag, no
     // contact with the auth or billing stack at all.
-    features.paywall ? (location === "california" ? accountStatus() : isEntitled().then(entitled => ({ entitled, signedIn: false, state: { kind: "free" as const } }))) : Promise.resolve({ entitled: false, signedIn: false, state: { kind: "free" as const } }),
+    features.paywall ? isEntitled() : Promise.resolve(false),
   ]);
 
-  const { entitled } = access;
-  // Accounts required: proxy.ts already sent signed-out readers to the landing
-  // page; this is the server's own check, in case the proxy is bypassed.
-  if (location === "california" && accountRequired() && !access.signedIn) redirect("/");
   // The panel shows the newest few; the spill check below reads every item.
   const news = latestNews(feedItems);
-
-  // Sewage spills reported in the news override the model at the beaches they
-  // close (lib/spills.ts). Done here, before the paywall boundary below, so the
-  // free summary and the ticker are built from the overridden reading too.
-  // California only: it is the board whose news feed is filtered to this coast.
-  const allBeaches = location === "california" && newsEnabled
-    ? applySpillOverrides(modelBeaches, spillImpacts(activeSpills(await loadSpillReports(feedItems)), modelBeaches))
-    : modelBeaches;
 
   // THE SECURITY BOUNDARY. Everything below this line runs on data that has
   // already had the paid half removed, and `beaches` is handed whole to
@@ -121,61 +104,8 @@ export default async function LocationPage({
   const beaches = redactForEntitlement(allBeaches, {
     entitled,
     features,
-    publicTodayInsights: location === "sandbox" || location === "california",
+    publicTodayInsights: location === "sandbox",
   });
-
-  // The experiment has its own route in app/sandbox/page.tsx.
-  if (location === "california") {
-    const { isPaymentFirstEnabled } = await import("@/lib/purchase");
-    const openForecast = entitled && (await searchParams).pro === "activated";
-    // Just made a free account on /sign-up.
-    const welcomeFree = access.signedIn && !entitled && (await searchParams).welcome === "free";
-    // Water Quality Outlooks: null (and no file read) unless NEPTUNE_OUTLOOKS_ENABLED
-    // is "true". Forecast payloads are not attached here; the client already has
-    // the redacted `beaches` and joins on station code, so nothing paid is
-    // serialised twice and the paywall boundary above stays the only one.
-    const outlooks = outlooksEnabled()
-      ? await loadOutlookNetwork({ forecastBeaches: [], displayNames: config.beachNames })
-      : null;
-    // The today-vs-yesterday ticker. A DELIBERATE, NARROW EXCEPTION to the
-    // paywall boundary above: it reads `allBeaches` (unredacted) so that
-    // yesterday's headline percentage is public. Only that one number per
-    // beach crosses, as a plain integer; every past day on `beaches` stays
-    // locked, and earlier days and the forecast stay Pro-only.
-    const tickerItems = allBeaches.flatMap((beach) => {
-      const before = new Date(`${beach.predictionDate}T12:00:00Z`);
-      before.setUTCDate(before.getUTCDate() - 1);
-      const yesterdayDate = before.toISOString().slice(0, 10);
-      const yesterday = beach.pastDays.find((day) => day.date === yesterdayDate);
-      if (!yesterday || !Number.isFinite(beach.probability) || !Number.isFinite(yesterday.probability)) return [];
-      const pct = (p: number) => Math.round(Math.max(0, Math.min(1, p)) * 100);
-      return [{ code: beach.code, name: beach.name, today: pct(beach.probability), yesterday: pct(yesterday.probability), status: beach.status }];
-    });
-    return (
-      <SandboxDashboard
-        beaches={beaches}
-        predictionDate={predictionDate}
-        updatedAt={generatedAt}
-        fallbackCenter={config.mapFallbackCenter}
-        listTopStations={config.listTopStations}
-        entitled={entitled}
-        signedIn={access.signedIn}
-        accountState={access.state}
-        alertsEnabled={alertsEnabled}
-        openForecast={openForecast}
-        welcomeFree={welcomeFree}
-        checkoutReady={isClerkConfigured() && isStripeConfigured() && isPaymentFirstEnabled()}
-        promoReady={promoEnabled()}
-        account={<AccountControl location={config.slug} hideAvatar={access.signedIn} />}
-        faq={<FaqAccordion />}
-        news={news}
-        newsEnabled={newsEnabled}
-        advisory={config.advisory ?? DEFAULT_ADVISORY}
-        outlooks={outlooks}
-        tickerItems={tickerItems}
-      />
-    );
-  }
 
   return (
     <main className="flex flex-col">

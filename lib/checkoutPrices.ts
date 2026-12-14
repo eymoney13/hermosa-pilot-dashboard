@@ -5,6 +5,20 @@ import { stripe, PRO_PLANS, type ProPlan, type Stripe } from "./subscription";
 // Never fall back to inline prices: coupon product restrictions depend on these
 // stable products. Validate both plans so a misconfigured annual price cannot
 // silently share the monthly product and redeem its discounts.
+// A successful check is remembered for a few minutes: checking is two Stripe
+// round trips on every checkout click, and what it checks cannot change. A
+// Stripe price's amount, currency, interval, mode and product are fixed when
+// it is created; the only thing that can change is a price or product being
+// archived, and Stripe itself refuses to open a checkout on one of those.
+// Only success is cached, keyed by the price ids and the key's mode, so a
+// changed id or a test/live switch is checked afresh and a bad configuration
+// fails on every attempt.
+const VALIDATED_FOR_MS = 5 * 60_000;
+let validated: { key: string; until: number } | null = null;
+
+/** Forget the cached check (tests that change prices in place). */
+export function resetCheckoutPricesCache() { validated = null; }
+
 export async function checkoutPrices(): Promise<Record<ProPlan, string>> {
   const ids = {
     monthly: process.env.STRIPE_PRO_MONTHLY_PRICE_ID,
@@ -13,11 +27,16 @@ export async function checkoutPrices(): Promise<Record<ProPlan, string>> {
   for (const id of Object.values(ids)) {
     if (!id || !/^price_[A-Za-z0-9]+$/.test(id)) throw new CheckoutError("configuration", "Stripe checkout prices are not configured");
   }
+  const live = process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_") ?? false;
+  const key = `${ids.monthly}|${ids.yearly}|${live}`;
+  if (validated?.key === key && validated.until > Date.now()) return ids as Record<ProPlan, string>;
+  const plans = ["monthly", "yearly"] as const;
+  const retrieved = await Promise.all(plans.map((plan) => stripe().prices.retrieve(ids[plan]!, { expand: ["product"] })));
   const products: string[] = [];
-  for (const plan of ["monthly", "yearly"] as const) {
-    const price = await stripe().prices.retrieve(ids[plan]!, { expand: ["product"] });
+  plans.forEach((plan, i) => {
+    const price = retrieved[i];
     const product = price.product as Stripe.Product | Stripe.DeletedProduct;
-    if (!price.active || price.livemode !== process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_") ||
+    if (!price.active || price.livemode !== live ||
         price.currency !== "usd" || price.unit_amount !== PRO_PLANS[plan].cents ||
         price.type !== "recurring" || price.recurring?.interval !== PRO_PLANS[plan].interval ||
         price.recurring.interval_count !== 1 || price.recurring.usage_type !== "licensed" ||
@@ -25,8 +44,9 @@ export async function checkoutPrices(): Promise<Record<ProPlan, string>> {
       throw new CheckoutError("configuration", `Invalid Stripe ${plan} checkout price`);
     }
     products.push(product.id);
-  }
+  });
   if (products[0] === products[1]) throw new CheckoutError("configuration", "Monthly and annual checkout require separate Stripe products");
+  validated = { key, until: Date.now() + VALIDATED_FOR_MS };
   return ids as Record<ProPlan, string>;
 }
 

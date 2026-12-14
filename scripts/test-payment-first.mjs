@@ -585,10 +585,19 @@ for (const [label,patch] of [
  ['shared product',{product:{id:'prod_yearly',active:true}}],
 ]) {
  prices.set('price_monthly',{...originalMonthly,...patch});
+ // A real Stripe price cannot change like this; the fake one can. Check afresh.
+ priceConfig.resetCheckoutPricesCache();
  await assert.rejects(()=>priceConfig.checkoutPrices());
  check(`fixed prices reject ${label}`,()=>{});
 }
 prices.set('price_monthly',originalMonthly);
+priceConfig.resetCheckoutPricesCache();
+// A good check is remembered: a second call within minutes asks Stripe nothing.
+await priceConfig.checkoutPrices();
+prices.set('price_monthly',{...originalMonthly,active:false});
+await priceConfig.checkoutPrices();
+prices.set('price_monthly',originalMonthly);
+check('a successful price check is reused rather than asking Stripe on every click',()=>{});
 delete process.env.STRIPE_PRO_MONTHLY_PRICE_ID;
 await assert.rejects(()=>priceConfig.checkoutPrices(),/not configured/);
 process.env.STRIPE_PRO_MONTHLY_PRICE_ID='price_monthly';

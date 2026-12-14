@@ -27,30 +27,35 @@ export async function startPurchase(plan: ProPlan, rawEmail: string, rawPosthogI
   if (!isPaymentFirstEnabled()) throw new CheckoutError("configuration", "Checkout is unavailable");
   if (!proMailConfigured()) throw new CheckoutError("configuration", "Activation email is not configured");
   siteUrl(); // Validate the return origin before creating anything at Stripe.
-  const prices = await checkoutPrices();
   if (rawPromoCode !== undefined && plan !== "monthly") throw new Error("Free-month promotions require monthly checkout");
-  const promotion = rawPromoCode === undefined ? "" : await checkoutPromotion(rawPromoCode, prices.monthly);
-  // Monthly checkout (not a promo redemption) opens on the price that carries
-  // Stripe's switch-to-yearly offer, when one is configured.
-  const upsell = plan === "monthly" && !promotion ? await monthlyUpsellPrice(prices.yearly) : null;
   const buyerEmail = normalizedEmail(rawEmail);
   if (!buyerEmail && !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(browserAttempt)) throw new Error("Invalid checkout attempt");
   if (buyerEmail && !validEmail(buyerEmail)) throw new Error("Enter a valid checkout email");
   // The legacy column name is email; anonymous attempts use a namespaced browser
   // identifier here. Real buyer email is stored only from Stripe at fulfillment.
   const email = buyerEmail || `browser:${browserAttempt}`;
-  const user = await currentUser();
+  // Independent lookups, all at once: each is a network round trip, and in
+  // sequence they were most of the wait between the click and Stripe's page.
+  // They only read; nothing is written until every check below has passed.
+  const [prices, user, paid, previous] = await Promise.all([
+    checkoutPrices(),
+    currentUser(),
+    db()`SELECT checkout_session_id FROM pro_subscriptions
+      WHERE checkout_email = ${buyerEmail} AND status IN ('active', 'trialing', 'past_due')
+        AND (current_period_end IS NULL OR current_period_end > now())
+        AND (promo_access_ends_at IS NULL OR promo_access_ends_at > now())
+      LIMIT 1`,
+    // Before replacing an expired attempt, reconcile a completed checkout whose
+    // webhook or browser return was lost. Never charge again for that purchase.
+    db()`SELECT checkout_session_id, attempt_id, plan FROM pro_checkout_attempts WHERE email = ${email}`,
+  ]);
+  const promotion = rawPromoCode === undefined ? "" : await checkoutPromotion(rawPromoCode, prices.monthly);
+  // Monthly checkout (not a promo redemption) opens on the price that carries
+  // Stripe's switch-to-yearly offer, when one is configured.
+  const upsell = plan === "monthly" && !promotion ? await monthlyUpsellPrice(prices.yearly) : null;
   if (user && await hasLiveSubscription(user.id)) return `${siteUrl()}/california`;
-  const paid = await db()`SELECT checkout_session_id FROM pro_subscriptions
-    WHERE checkout_email = ${buyerEmail} AND status IN ('active', 'trialing', 'past_due')
-      AND (current_period_end IS NULL OR current_period_end > now())
-      AND (promo_access_ends_at IS NULL OR promo_access_ends_at > now())
-    LIMIT 1`;
   // Don't expose another customer's receipt or whether the email is registered.
   if (paid.length) return `${siteUrl()}/pro/recover`;
-  // Before replacing an expired attempt, reconcile a completed checkout whose
-  // webhook or browser return was lost. Never charge again for that purchase.
-  const previous = await db()`SELECT checkout_session_id, attempt_id, plan FROM pro_checkout_attempts WHERE email = ${email}`;
   if (previous[0]?.checkout_session_id && process.env.NODE_ENV === "development" && process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) {
     // Local databases can contain sessions from a different Stripe test account.
     // Retire only a confirmed missing session, never network/authentication failures.
