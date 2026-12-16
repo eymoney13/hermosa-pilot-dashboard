@@ -403,7 +403,6 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
             <section className={s.homeRequest} aria-label="Request a beach">
               <div>
                 <h2>Don’t see your beach?</h2>
-                <p>Tell us where you swim, surf or take the kids, and help decide where we forecast next.</p>
               </div>
               <Link href="/california/request-beach">Request your beach <ArrowRight size={18} aria-hidden="true" /></Link>
             </section>
@@ -430,10 +429,12 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
             <div className={s.sidebarNearby}>
               <NearbyBeaches beaches={beaches} location={beachOrigin} counties={countyOf} onSelect={openBeach} place={searchedCity?.city ?? null} featureFirst outlookSites={outlookIndex.outlookSites} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} />
             </div>
-            <section className={s.requestPlain} aria-label="Get more from Neptune">
-              <h2 className={s.cardSubtitle}>Don’t see your beach?</h2>
-              <p className={s.cardText}>Tell us where you swim, surf or take the kids, and help decide where we forecast next.</p>
-              <div className={s.mapRequest}><Link href="/california/request-beach">Request your beach <ArrowRight size={16} aria-hidden="true" /></Link></div>
+            {/* The same block as on the Search tab. */}
+            <section className={`${s.homeRequest} ${s.sidebarRequest}`} aria-label="Request a beach">
+              <div>
+                <h2>Don’t see your beach?</h2>
+              </div>
+              <Link href="/california/request-beach">Request your beach <ArrowRight size={18} aria-hidden="true" /></Link>
             </section>
           </aside>
           <section id="beach-map" className={`${s.mapPanel} ${mapExpanded ? s.mapExpanded : ""}`} aria-label="Beach map">
