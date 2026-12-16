@@ -1,85 +1,31 @@
-/* The landing page test's sign-in gate (AccountGate.tsx). The plan cards are
-   the landing page's (components/landing/LandingPage.module.css, .plan…), so
-   the two variants offer Pro and the free account in the same words and look. */
+/* The free-account gate at / (AccountGate.tsx): a small centred card. */
 .dialog {
-  --ink: #173a3c; --teal: #2c8487; --teal-dark: #24706f; --muted: #607174; --line: #dce5e2;
-  position: fixed; inset: 0; margin: auto; width: min(780px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
+  --ink: #173a3c; --teal: #2c8487; --teal-dark: #24706f; --muted: #607174;
+  position: fixed; inset: 0; margin: auto; width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
   padding: 0; border: 0; border-radius: 24px; background: #fff; color: var(--ink);
   box-shadow: 0 28px 90px #092d3440; overflow-y: auto; overscroll-behavior: contain;
   font-family: var(--font-montserrat), sans-serif;
 }
 .dialog * { font-family: var(--font-montserrat), sans-serif; }
 .dialog::backdrop { background: #123b4673; backdrop-filter: blur(5px); }
-.body { position: relative; padding: 40px 32px 28px; }
+.body { position: relative; display: flex; flex-direction: column; padding: 44px 32px 28px; }
 .close { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #f1f7f6; color: var(--ink); }
 .close:hover { background: #d8f5f3; }
-.title { max-width: 560px; margin: 0 auto; padding: 0 24px; text-align: center; font-size: clamp(24px, 4vw, 32px); line-height: 1.15; letter-spacing: -.02em; font-weight: 900; }
-.lead { margin-top: 10px; text-align: center; color: var(--muted); font-size: 15px; font-weight: 600; }
-
-.plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: stretch; margin-top: 30px; }
-.plan { display: flex; flex-direction: column; padding: 26px 22px 22px; border: 1px solid var(--line); border-radius: 18px; background: #fff; }
-.planFeatured { position: relative; border: 2px solid var(--teal); background: linear-gradient(180deg, #f3faf9 0%, #fff 60%); box-shadow: 0 18px 44px -22px rgba(44,132,135,.65); }
-.badge { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); padding: 5px 14px; border-radius: 999px; background: var(--teal); color: #fff; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
-.planName { font-size: 18px; font-weight: 800; }
-.planPrice { margin-top: 10px; }
-.planPrice strong { font-size: 42px; font-weight: 900; letter-spacing: -.02em; }
-.planPrice span { margin-left: 2px; color: var(--muted); font-size: 16px; font-weight: 700; }
-.planPriceOnly { margin-top: 32px; }
-.planSub { margin-top: 4px; color: var(--teal); font-size: 14px; font-weight: 700; }
-.planSubMuted { color: var(--muted); }
-.planList { display: grid; gap: 10px; margin: 20px 0 24px; font-size: 15px; font-weight: 600; }
-.planList li { display: flex; align-items: flex-start; gap: 8px; }
-.planList svg { flex: none; margin-top: 2px; color: var(--teal); }
-.planList svg.no { color: #cc3333; }
-.cta, .ctaPrimary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; margin-top: auto; padding: 0 20px; border-radius: 999px; font-size: 16px; font-weight: 800; text-align: center; text-decoration: none; }
-.ctaPrimary { background: var(--teal); color: #fff; box-shadow: 0 10px 24px -12px rgba(44,132,135,.9); }
-.ctaPrimary:hover { background: var(--teal-dark); }
-.cta { border: 2px solid var(--teal); color: var(--teal); background: #fff; }
-.cta:hover { background: #eef7f6; }
-.disabled, .disabled:hover { background: #e4eae8; border-color: #e4eae8; color: #6b7c7e; box-shadow: none; cursor: default; }
-.reassure { margin-top: 20px; text-align: center; color: #3a4d4f; font-size: 13px; font-weight: 600; }
-.signInLine { margin-top: 8px; text-align: center; color: var(--muted); font-size: 14px; font-weight: 600; }
+.title { padding: 0 20px; text-align: center; font-size: clamp(24px, 4vw, 30px); line-height: 1.15; letter-spacing: -.02em; font-weight: 900; }
+.list { display: grid; gap: 12px; margin: 26px 0 28px; font-size: 15px; font-weight: 600; line-height: 1.35; }
+.list li { display: flex; align-items: flex-start; gap: 10px; }
+.list svg { flex: none; margin-top: 1px; color: var(--teal); }
+.cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 20px; border-radius: 999px; background: var(--teal); color: #fff; font-size: 16px; font-weight: 800; text-decoration: none; box-shadow: 0 10px 24px -12px rgba(44,132,135,.9); }
+.cta:hover { background: var(--teal-dark); }
+.signInLine { margin-top: 14px; text-align: center; color: var(--muted); font-size: 14px; font-weight: 600; }
 .signInLine a { color: var(--teal); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
-.short { display: none; }
 .dialog a:focus-visible, .dialog button:focus-visible { outline: 3px solid #237fa5; outline-offset: 3px; }
 
-/* Phones: the whole screen, and everything on it without scrolling. Each
-   card's name and price share a row, the features go two to a row with short
-   labels (the full ones stay for screen readers), and the spacing tightens.
-   A very short screen can still scroll inside the dialog. */
+/* Phones: the same card, a little tighter. */
 @media (max-width: 700px) {
-  .dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; box-shadow: none; }
-  .body { min-height: 100%; display: flex; flex-direction: column; justify-content: center; padding: calc(18px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom)); }
-  .close { position: fixed; top: calc(8px + env(safe-area-inset-top)); right: 8px; z-index: 1; width: 36px; height: 36px; }
-  .title { padding: 0 34px; font-size: 21px; line-height: 1.2; }
-  .lead { display: none; }
-  .plans { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 20px; }
-  .plan { padding: 16px 16px 14px; border-radius: 16px; }
-  .badge { top: -11px; padding: 3px 11px; font-size: 11px; }
-  .planHead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-  .planName { font-size: 16px; }
-  .planPrice, .planPriceOnly { margin-top: 0; }
-  .planPrice strong { font-size: 28px; }
-  .planPrice span { font-size: 13px; }
-  .planSub { margin-top: 2px; font-size: 12.5px; }
-  .planList { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; margin: 10px 0 12px; font-size: 12.5px; }
-  .planList li { gap: 5px; }
-  .planList svg { width: 14px; height: 14px; margin-top: 1px; }
-  .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .short { display: inline; }
-  .cta, .ctaPrimary { min-height: 44px; padding: 0 14px; font-size: 15px; white-space: nowrap; }
-  .reassure { margin-top: 12px; font-size: 11.5px; line-height: 1.4; }
-  .signInLine { margin-top: 6px; font-size: 13px; }
-}
-/* Shorter phones (most phones in Safari, once its bars are counted): tighter still. */
-@media (max-width: 700px) and (max-height: 700px) {
-  .body { padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
-  .title { font-size: 18px; }
-  .plans { gap: 12px; margin-top: 16px; }
-  .plan { padding: 13px 14px 12px; }
-  .planPrice strong { font-size: 24px; }
-  .planList { gap: 4px 10px; margin: 8px 0 10px; font-size: 12px; }
-  .cta, .ctaPrimary { min-height: 40px; font-size: 14px; }
-  .reassure { display: none; }
-  .signInLine { margin-top: 8px; }
+  .body { padding: 40px 20px 22px; }
+  .close { top: 10px; right: 10px; width: 36px; height: 36px; }
+  .title { padding: 0 24px; font-size: 22px; }
+  .list { gap: 10px; margin: 20px 0 22px; font-size: 14px; }
+  .cta { min-height: 48px; font-size: 15px; }
 }

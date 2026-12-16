@@ -98,9 +98,9 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
   /** Today vs. yesterday per beach, built server-side in app/[location]/page.tsx. */
   tickerItems?: TickerItem[];
   /**
-   * The landing page test's "test" variant (lib/landingExperiment.ts): a
-   * signed-out visitor sees the dashboard, and searching, touching the map,
-   * opening a beach or My Beaches asks them to sign in or create a free account.
+   * A signed-out visitor at /: they can move the map and search, and opening a
+   * beach (from the map, a search result or anywhere else) or My Beaches asks
+   * them to create a free account first (AccountGate.tsx).
    */
   gated?: boolean;
 }) {
@@ -256,7 +256,6 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
   // A searched city opens the map on it. A new object each time, so searching
   // the same city again re-centres a map the reader has since moved.
   const openCity = (city: CoastalCity) => {
-    if (gated) { setGate("search"); return; }
     posthog.capture("city_searched", { board_location: "California", city: city.name, county: city.county, from_view: view });
     setSearchedCity({ city, focus: { latitude: city.latitude, longitude: city.longitude, zoom: city.zoom ?? DEFAULT_CITY_ZOOM } });
     setBeachFocus(null);
@@ -335,7 +334,11 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
   const splitLanding = view === "map" && !inDetail && beaches.length > 0;
   const homeLanding = view === "home" && !inDetail && beaches.length > 0;
   const savedLanding = view === "saved" && !inDetail;
-  const searchProps = { beaches, counties: countyOf, outlookSites: outlookIndex.outlookSites, onSelectBeach: openBeach, onSelectOutlook: (siteId: string) => openOutlook(siteId), onSelectCity: openCity, ...(gated ? { onGate: () => setGate("search") } : {}) };
+  const searchProps = { beaches, counties: countyOf, outlookSites: outlookIndex.outlookSites, onSelectBeach: openBeach, onSelectOutlook: (siteId: string) => openOutlook(siteId), onSelectCity: openCity, ...(gated ? { onSelectBeach: () => setGate("search"), onSelectOutlook: () => setGate("search") } : {}) };
+  // Signed out, a tap on a beach's circle asks for an account; the map itself
+  // still pans and zooms.
+  const onMapBeach = gated ? () => setGate("map") : openBeach;
+  const onMapOutlook = gated ? () => setGate("map") : (siteId: string, code?: string) => openOutlook(siteId, code);
   const viewToggle = (
     <nav className={s.mapViewToggle} aria-label="Dashboard views">
       <button aria-current={view === "map" ? "page" : undefined} onClick={() => switchView("map")}><Map size={14} /> Map</button>
@@ -355,7 +358,7 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
   return (
     <main className={`${s.root} ${montserrat.variable}`}>
       <TrustWelcome />
-      {gated && <AccountGate trigger={gate} onClose={() => setGate(null)} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} />}
+      {gated && <AccountGate trigger={gate} onClose={() => setGate(null)} alertsEnabled={alertsEnabled} />}
       <CheckoutReturnTracker returnedTo="app" />
 
       <header className={`${s.header} ${splitLanding || homeLanding || savedLanding ? s.headerWide : ""} ${inDetail ? s.headerFull : ""}`}>
@@ -434,7 +437,7 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
             </section>
           </aside>
           <section id="beach-map" className={`${s.mapPanel} ${mapExpanded ? s.mapExpanded : ""}`} aria-label="Beach map">
-            <OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={openBeach} outlookPins={mapPins} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} onLocated={beachOrigin.setDevice} cooperativeGestures={!mapExpanded} trackpadPinchZoom userLocation={userLocation} focus={searchedCity?.focus ?? beachFocus} viewKey="california" />
+            <OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={onMapBeach} outlookPins={mapPins} onSelectOutlook={onMapOutlook} onLocated={beachOrigin.setDevice} cooperativeGestures={!mapExpanded} trackpadPinchZoom userLocation={userLocation} focus={searchedCity?.focus ?? beachFocus} viewKey="california" />
             {/* Phones only: the search floats on the top of the map (beside the
                 map's locate button). */}
             {/* Under the map's Center on me button, in the same style. Fills the
@@ -447,9 +450,6 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
             <div className={s.mapSearch}>
               <BeachSearch {...searchProps} />
             </div>
-            {/* Gated: a glass pane over the map. Any scroll, drag, pinch or
-                click on it opens the sign-in gate instead of moving the map. */}
-            {gated && <div className={s.mapGate} role="button" tabIndex={0} aria-label="Sign in to use the map" onPointerDown={(event) => { event.preventDefault(); setGate("map"); }} onWheel={() => setGate("map")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setGate("map"); } }} />}
           </section>
         </div>
       )}
@@ -538,7 +538,7 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
             <div className={s.sectionHeading}><h2 ref={heading} tabIndex={-1}>Today’s water quality</h2><span>{outlooks ? listGroups.reduce((total, group) => total + group.count, 0) : beaches.length} beaches</span></div>
             <p className={s.supporting}>Click a beach for more information.{alertsEnabled && <> <button type="button" className={s.emailAlertLink} onClick={() => alertSignupRef.current?.open()}>Get email alerts</button></>}</p>
             </>}
-            {view === "map" ? <div id="beach-map" className={s.map}><OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={openBeach} outlookPins={mapPins} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} /></div> : (
+            {view === "map" ? <div id="beach-map" className={s.map}><OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={onMapBeach} outlookPins={mapPins} onSelectOutlook={onMapOutlook} /></div> : (
               <div className={s.countyGroups}>{listGroups.map((group) => <section key={group.county} aria-label={group.county}><h3 className={s.countyHeading}>{group.county}<span>{group.count} {group.count === 1 ? "beach" : "beaches"}</span></h3><ul className={s.beaches}>{group.outlookSites.map((site) => { const lead = site.stations.find((st) => st.kind === "outlook"); return <li key={site.id}><button onClick={() => openOutlook(site.id)}><span className={s.beachName}>{site.name}{lead?.outlook && <span className={o.listHeadline}>{lead.outlook.headline}</span>}</span><span className={o.listChip}><span className={o.ring} aria-hidden="true" />Outlook</span><ChevronRight size={18} aria-hidden="true" /></button></li>; })}{group.beaches.map((beach) => <li key={beach.code}><button onClick={() => openBeach(beach.code)}><span className={s.beachName}>{beach.name}</span><span className={`${s.band} ${s.listReading} ${bandClass(beach.status)}`}><span className={s.listBandLabel}><span className={s.dot} />{STATUS_BAND[beach.status].short} risk</span></span><ChevronRight size={18} aria-hidden="true" /></button></li>)}</ul></section>)}</div>
             )}
             {view === "map" && <div className={s.mapRequest}><Link href="/california/request-beach">Request your beach <ArrowRight size={16} aria-hidden="true" /></Link></div>}

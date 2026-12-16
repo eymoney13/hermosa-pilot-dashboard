@@ -12,13 +12,12 @@ export const metadata = { title: "Opening secure checkout", robots: { index: fal
 export default async function Start({ searchParams }: { searchParams: Promise<{from?: string; plan?: string; error?: string; switched?: string}> }) {
   if (!isClerkConfigured() || !isStripeConfigured() || !isPaymentFirstEnabled()) notFound();
   const query = await searchParams;
-  // Two ways in: the landing page (/) and the Pro card inside the app. Stripe's
-  // back link returns to the plan cards on whichever one it was.
+  // Two ways in: the Pro card inside the app, and older links from / (which
+  // used to be a landing page). Stripe's back link returns to whichever it was.
   const from = query.from === "/" ? "/" : paywalledReturnPath(query.from) === "/california" ? "/california" : null;
   if (!from) notFound();
-  const back = from === "/" ? "/#pricing" : "/california#sandbox-pro";
+  const back = from === "/" ? "/" : "/california#sandbox-pro";
   const plan = isProPlan(query.plan) ? query.plan : "monthly";
-  // The same action the landing page and the sign-in gate submit to directly.
   const checkout = startCheckout.bind(null, plan, from);
   return <main className="mx-auto max-w-lg px-6 py-20">
     <h1 className="text-2xl font-semibold">{query.error ? "Checkout is temporarily unavailable" : "Opening secure checkout…"}</h1>

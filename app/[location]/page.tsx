@@ -61,8 +61,8 @@ export default async function LocationPage({
   const config = getLocation(location);
   if (!config) notFound();
 
-  // The California app has its own server component, shared with the landing
-  // page test at / (lib/landingExperiment.ts).
+  // The California app has its own server component, shared with / (where a
+  // signed-out visitor sees it gated).
   if (location === "california") {
     const { pro, welcome } = await searchParams;
     return <CaliforniaDashboard pro={pro} welcome={welcome} />;
