@@ -32,9 +32,15 @@ export default function AccountGate({ trigger, onClose, alertsEnabled }: {
   alertsEnabled: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  // How this opening ended: a link (sign up or sign in) was clicked, or the
+  // visitor closed it. Escape fires the dialog's cancel event before close.
+  const acted = useRef(false);
+  const dismissedBy = useRef<"close_button" | "escape">("close_button");
   useEffect(() => {
     const element = dialog.current;
     if (!element || !trigger) return;
+    acted.current = false;
+    dismissedBy.current = "close_button";
     posthog.capture("account_gate_shown", { board_location: "California", gate_trigger: trigger });
     if (!element.open) element.showModal();
     element.scrollTop = 0;
@@ -44,11 +50,22 @@ export default function AccountGate({ trigger, onClose, alertsEnabled }: {
   }, [trigger]);
 
   const clicked = (action: "sign_up" | "sign_in") => {
+    acted.current = true;
     posthog.capture("account_gate_clicked", { board_location: "California", gate_trigger: trigger, gate_action: action });
   };
 
   return (
-    <dialog ref={dialog} className={s.dialog} aria-labelledby="account-gate-title" onClose={onClose}>
+    <dialog
+      ref={dialog}
+      className={s.dialog}
+      aria-labelledby="account-gate-title"
+      onCancel={() => { dismissedBy.current = "escape"; }}
+      onClose={() => {
+        // Closed without signing up or in: they hit the wall and went back.
+        if (trigger && !acted.current) posthog.capture("account_gate_dismissed", { board_location: "California", gate_trigger: trigger, dismiss_method: dismissedBy.current });
+        onClose();
+      }}
+    >
       <div className={s.body}>
         <button type="button" className={s.close} aria-label="Close" onClick={() => dialog.current?.close()}><X size={20} aria-hidden="true" /></button>
         <h2 id="account-gate-title" className={s.title}>Create a free account to continue</h2>
