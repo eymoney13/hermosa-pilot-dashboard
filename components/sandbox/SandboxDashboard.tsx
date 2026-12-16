@@ -140,9 +140,11 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
   const activeOutlookSite = selectedOutlook ? outlookIndex.sites.get(selectedOutlook.siteId) : undefined;
   const activeOutlookStation = activeOutlookSite?.stations.find((st): st is OutlookStation => st.kind === "outlook" && st.station.code === selectedOutlook?.code);
   useEffect(() => {
-    posthog.capture("water_quality_dashboard_viewed", {board_location:"California", region:"southbay", access: entitled ? "pro" : "free"});
+    // access: "free" covers both free accounts and signed-out visitors;
+    // signed_in tells them apart (false: no account, behind the sign-up wall).
+    posthog.capture("water_quality_dashboard_viewed", {board_location:"California", region:"southbay", access: entitled ? "pro" : "free", signed_in: signedIn});
     if (openForecast && entitled) posthog.capture("pro_activation_dashboard_opened", {board_location:"California"});
-  }, [entitled, openForecast]);
+  }, [entitled, openForecast, signedIn]);
   // After a free sign-up: a welcome line with the way to the Pro trial. New Pro
   // members get no banner; the homepage is enough.
   const [welcome, setWelcome] = useState<"free" | null>(welcomeFree ? "free" : null);
