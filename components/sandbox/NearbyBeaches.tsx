@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo } from "react";
-import { ArrowRight, Lock, LoaderCircle, MapPin } from "lucide-react";
+import { ArrowRight, ChevronRight, Lock, LoaderCircle, MapPin } from "lucide-react";
 import { isBeachInCity, type CoastalCity } from "@/lib/coastalCities";
 import { STATUS_BAND, type BeachData } from "@/lib/data";
 import type { BeachSite } from "@/lib/outlooks/types";
@@ -111,7 +111,8 @@ export default function NearbyBeaches({ beaches, location, counties, onSelect, p
                 <span className={s.name}>{beach.name}</span>
                 <span className={s.meta}>{formatMiles(miles)} away{county ? ` · ${county}` : ""}{beach.spill && <> · <span className={s.spill}>{beach.spill.tier === "closure" ? "Sewage spill" : "Spill nearby"}</span></>}</span>
               </span>
-              <span className={s.risk}>{STATUS_BAND[beach.status].short} risk</span>
+              {/* The chevron says the row opens the beach. */}
+              <span className={`${s.risk} ${s.rowRisk}`}>{STATUS_BAND[beach.status].short} risk<ChevronRight size={16} aria-hidden="true" /></span>
             </button>
           </li>
         );

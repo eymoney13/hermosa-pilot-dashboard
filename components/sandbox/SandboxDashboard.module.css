@@ -785,8 +785,9 @@
 }
 
 /* Homepage: one search, front and centre, with the beaches near the reader
-   underneath. The map opens from a search, zoomed to the place searched. */
-.root:has(.home) { background: #fff; }
+   underneath. The map opens from a search, zoomed to the place searched.
+   The same light grey as the map and beach pages, so the tabs feel like one app. */
+.root:has(.home) { background: #f1f3f2; }
 /* Matches the editorial pages (How Neptune Works, Why It Matters): Montserrat,
    heavy uppercase headlines, ink text, orange and turquoise pills and blocks. */
 .home { --orange: #F28232; --turquoise: #38B0C9; --black: #0E0E0E; padding: 0 32px 8px; font-family: var(--font-montserrat), sans-serif; color: var(--black); }
