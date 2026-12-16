@@ -1,7 +1,7 @@
 import posthog from "posthog-js";
 
-// The hidden fields every checkout form sends (components/DirectCheckout.tsx,
-// components/StartCheckoutForm.tsx): one opaque attempt id, reused across
+// The hidden fields the checkout form sends (components/DirectCheckout.tsx):
+// one opaque attempt id, reused across
 // retries and plan changes so Stripe returns the same checkout rather than a
 // second one, and the PostHog distinct id, so the payment joins this
 // visitor's funnel. No email is stored in browser storage, and storage may be

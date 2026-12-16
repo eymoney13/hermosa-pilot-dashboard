@@ -14,7 +14,7 @@ export function accountRequired(env: Record<string, string | undefined> = proces
 }
 
 /**
- * The forecast app itself. Everything else stays public: the landing page,
+ * The forecast app itself. Everything else stays public: / (which shows it gated),
  * sign-in and sign-up, Pro checkout and activation, the editorial and legal
  * pages under /california/…, the FAQ, unsubscribe links, and every API route
  * (the Stripe webhook, crons and request forms authenticate themselves).

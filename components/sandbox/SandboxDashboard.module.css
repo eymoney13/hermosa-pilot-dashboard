@@ -602,13 +602,6 @@
 }
 
 /* The request block sits on the page under the nearby list, no card. */
-.requestPlain { padding: 4px 2px 0; }
-.requestPlain .cardSubtitle { font-size: 16px; }
-.requestPlain .cardText { margin-top: 4px; font-size: 13.5px; line-height: 1.5; }
-.requestPlain .mapRequest { padding: 12px 0 0; }
-.requestPlain .mapRequest a { min-height: 40px; padding: 8px 14px; }
-.requestPlain .guideAlert { padding: 8px 0 0; }
-.requestPlain .guideAlert > section > button { min-height: 40px; padding: 8px 14px; font-size: 12.5px; }
 .cardPlain .cardTitle { font-size: 30px; }
 .cardPlain .cardLead { margin-top: 8px; font-size: 14px; }
 
@@ -792,8 +785,9 @@
 }
 
 /* Homepage: one search, front and centre, with the beaches near the reader
-   underneath. The map opens from a search, zoomed to the place searched. */
-.root:has(.home) { background: #fff; }
+   underneath. The map opens from a search, zoomed to the place searched.
+   The same light grey as the map and beach pages, so the tabs feel like one app. */
+.root:has(.home) { background: #f1f3f2; }
 /* Matches the editorial pages (How Neptune Works, Why It Matters): Montserrat,
    heavy uppercase headlines, ink text, orange and turquoise pills and blocks. */
 .home { --orange: #F28232; --turquoise: #38B0C9; --black: #0E0E0E; padding: 0 32px 8px; font-family: var(--font-montserrat), sans-serif; color: var(--black); }
@@ -822,12 +816,16 @@
 .homeNearby > section { margin-top: 0; }
 .homeNearby h2 { font-size: 24px; font-weight: 900; text-transform: uppercase; color: var(--black); }
 /* The request block sits on the page, with a turquoise pill. */
-.homeRequest { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
+.homeRequest { --turquoise: #38B0C9; --black: #0E0E0E; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
 .homeRequest > div { flex: 1 1 320px; min-width: 0; }
 .homeRequest h2 { font-size: 24px; font-weight: 900; text-transform: uppercase; }
 .homeRequest p { margin-top: 8px; font-size: 16px; line-height: 1.5; font-weight: 600; color: #3A3A3A; }
 .homeRequest a { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 14px 26px; border-radius: 999px; background: var(--turquoise); color: var(--black); font-size: 16px; font-weight: 800; text-transform: uppercase; max-width: 100%; box-sizing: border-box; }
 .homeRequest a:hover { filter: brightness(.96); }
+/* In the map's sidebar: the Search tab's block, its text and button stacked to fit the narrower column. */
+.sidebarRequest { padding: 8px 2px 0; font-family: var(--font-montserrat), sans-serif; color: var(--black); }
+.sidebarRequest > div { flex-basis: 100%; }
+.sidebarRequest a:focus-visible { outline: 3px solid var(--black); outline-offset: 4px; }
 .home :is(a, button):focus-visible { outline: 3px solid var(--black); outline-offset: 4px; }
 .homeHero :is(a, button):focus-visible { outline-color: #fff; }
 @media (max-width: 900px) {
@@ -881,38 +879,3 @@
 .welcome button:hover { background: #dcecea; }
 @media (max-width: 900px) { .welcome { margin: 10px 16px 0; } }
 
-/* The forecast card outside the app (the landing page, ForecastPreview.tsx):
-   the board's colour tokens, and the locked days drawn as on a beach page. */
-.forecastPreview { --ink: #173a3c; --teal: #246f72; --muted: #607174; --line: #dce5e2; color: var(--ink); }
-.forecastPreview .futureSection { padding-bottom: 0; }
-/* Two cards side by side: a size that keeps "Moderate risk" on one line. */
-.forecastPreview .heroReading h3 { font-size: clamp(24px, 3vw, 34px); white-space: nowrap; }
-.forecastPreview .futureDay.futureLocked { gap: 10px; padding: 14px; border-radius: 14px; border-color: #e3e7e5; background: #fff; color: var(--ink); }
-/* A Pro day in the locked day's layout: the risk where "––%" sits, a coloured bar. */
-.forecastPreview .futureDay .futureOpenRisk { margin: 4px 0 0; font-size: 22px; font-weight: 700; line-height: 32px; letter-spacing: -.01em; white-space: nowrap; color: var(--tone); }
-.forecastPreview .futureOpen .futureLockedBar, .forecastPreview .futureBlurred .futureLockedBar { margin-top: auto; }
-/* Filled with its risk's colour, like today's reading above it. */
-.forecastPreview .futureDay.futureOpen { background: var(--tone-bg); border-color: transparent; color: var(--tone); }
-.forecastPreview .futureOpen .futureLockedDay, .forecastPreview .futureOpen .futureDate { color: var(--tone); }
-/* Free: grey, with the reading and bar blurred out and the day and date left sharp. */
-.forecastPreview .futureDay.futureBlurred { background: #f1f3f2; border-color: transparent; }
-.forecastPreview .futureBlurred .futureOpenRisk { color: #8d9794; }
-.forecastPreview .futureBlurred .futureLockedBar { background: #c9cecb; }
-.forecastPreview .futureBlurred .futureOpenRisk, .forecastPreview .futureBlurred .futureLockedBar { filter: blur(7px); user-select: none; }
-/* "Moderate" outgrows a tile on the narrowest phones; the scale says "Mod" there too. */
-.futureOpenAbbr { display: none; }
-@media (max-width: 400px) {
-  .futureOpenFull { display: none; }
-  .futureOpenAbbr { display: inline; }
-}
-@media (max-width: 640px) {
-  .forecastPreview .futureDay.futureLocked { padding: 10px; gap: 8px; }
-  .forecastPreview .futureDay .futureOpenRisk { font-size: 15px; line-height: 24px; }
-}
-
-/* The landing page test's gated map (AccountGate.tsx): a clear pane over the
-   map and its controls that catches every touch, scroll and click. The phone
-   search stays above it; searching opens the same gate. */
-.mapGate { position: absolute; inset: 0; z-index: 1001; cursor: pointer; touch-action: none; }
-.mapGate:focus-visible { outline: 3px solid #237fa5; outline-offset: -3px; }
-.mapPanel .mapSearch { z-index: 1002; }

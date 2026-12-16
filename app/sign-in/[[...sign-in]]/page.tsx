@@ -7,7 +7,7 @@ import { SignIn } from "@clerk/nextjs";
 import { isClerkConfigured } from "@/lib/clerkConfig";
 import AuthPageTracker from "@/components/AuthPageTracker";
 
-// Where a reader signs back in, free or Pro: from the landing page, the
+// Where a reader signs back in, free or Pro: from the free-account gate, the
 // account control in the header, or a link in a Pro email. Without a purchase
 // in hand, "Sign up" leads to the free account.
 //

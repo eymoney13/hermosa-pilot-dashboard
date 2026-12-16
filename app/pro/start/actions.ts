@@ -7,9 +7,7 @@ import { isPaymentFirstEnabled, startPurchase } from "@/lib/purchase";
 
 /**
  * Open Stripe checkout for a Pro plan and redirect there. Used by
- * /pro/start's own form, and straight from the "Start free trial" buttons on
- * the landing page and the sign-in gate (components/StartCheckoutForm.tsx), so
- * a click goes to Stripe without loading /pro/start first. On failure it falls
+ * /pro/start's own form (components/DirectCheckout.tsx). On failure it falls
  * back to /pro/start, which says checkout is unavailable and offers a retry.
  *
  * Every argument arrives from the browser, so each is checked here, exactly
@@ -19,7 +17,7 @@ export async function startCheckout(rawPlan: string, rawFrom: string, form: Form
   if (!isClerkConfigured() || !isStripeConfigured() || !isPaymentFirstEnabled()) redirect("/");
   const plan = isProPlan(rawPlan) ? rawPlan : "monthly";
   const from = rawFrom === "/california" ? "/california" : "/";
-  const back = from === "/" ? "/#pricing" : "/california#sandbox-pro";
+  const back = from === "/" ? "/" : "/california#sandbox-pro";
   let url: string;
   try {
     url = await startPurchase(plan, "", String(form.get("ph_id") ?? ""), String(form.get("attempt") ?? ""), undefined, back);

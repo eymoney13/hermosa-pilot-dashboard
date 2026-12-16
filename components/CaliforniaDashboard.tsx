@@ -29,11 +29,11 @@ const SIGNED_OUT = { entitled: false, signedIn: false, state: { kind: "free" as 
 
 /**
  * The California forecast app, server half. Rendered by /california, and by /
- * for a signed-out visitor in the landing page test's "test" variant
- * (lib/landingExperiment.ts), where `gated` is set: the dashboard opens, and
- * search, the map and every beach ask the visitor to sign in or create a free
- * account first. A gated visitor is known to be signed out, so their account
- * is not looked up and the data is redacted exactly as for a free account.
+ * for a signed-out visitor, where `gated` is set: the dashboard opens, the map
+ * and search work, and opening a beach or My Beaches asks for a free account
+ * first (components/sandbox/AccountGate.tsx). A gated visitor is known to be
+ * signed out, so their account is not looked up and the data is redacted
+ * exactly as for a free account.
  */
 export default async function CaliforniaDashboard({ gated = false, pro, welcome }: {
   gated?: boolean;
@@ -54,8 +54,8 @@ export default async function CaliforniaDashboard({ gated = false, pro, welcome 
   ]);
 
   const { entitled } = access;
-  // Accounts required: proxy.ts already sent signed-out readers to the landing
-  // page; this is the server's own check, in case the proxy is bypassed.
+  // Accounts required: proxy.ts already sent signed-out readers of /california
+  // to /; this is the server's own check, in case the proxy is bypassed.
   if (!gated && accountRequired() && !access.signedIn) redirect("/");
   // The panel shows the newest few; the spill check below reads every item.
   const news = latestNews(feedItems);
