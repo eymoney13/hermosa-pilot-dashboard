@@ -41,10 +41,9 @@ for(const path of ['components/sandbox/SandboxProOffer.tsx','components/californ
  assert.match(rendered,/Have a (?:promo )?code\?/);assert.match(rendered,/href="\/pro\/redeem"/);
  assert.match(rendered,/plan=yearly/);
  if(path==='components/sandbox/SandboxProOffer.tsx'){
-   function findMonthly(node){if(!React.isValidElement(node))return;if(node.type==='button' && node.props['aria-pressed']===false)return node;for(const c of React.Children.toArray(node.props.children)){const result=findMonthly(c);if(result)return result;}}
-   findMonthly(tree).props.onClick();
-   assert.equal(selectedPlan,'monthly');
-   assert.match(renderToStaticMarkup(Offer(props)),/href="\/pro\/start\?plan=monthly&amp;from=%2Fcalifornia"/);
+   // Plan cards: Monthly and Yearly each have their own checkout link.
+   assert.match(rendered,/href="\/pro\/start\?plan=monthly&amp;from=%2Fcalifornia"/);
+   assert.match(rendered,/href="\/pro\/start\?plan=yearly&amp;from=%2Fcalifornia"/);
  }else assert.match(rendered,/plan=monthly/);
  function find(node){if(!React.isValidElement(node))return; if(node.props.href==='/pro/redeem')return node;for(const c of React.Children.toArray(node.props.children)){const r=find(c);if(r)return r;}}
  find(tree).props.onClick();assert.equal(events.at(-1)[0],'promo_redemption_clicked');

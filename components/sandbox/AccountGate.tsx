@@ -16,7 +16,7 @@ export type GateTrigger = "search" | "map" | "beach" | "saved";
 const FEATURES: { label: string; alerts?: boolean }[] = [
   { label: "Access every beach and see what’s affecting water quality" },
   { label: "Star your favorite beach" },
-  { label: "High bacteria notifications for your favorite beach", alerts: true },
+  { label: "Notifications for your favorite beach", alerts: true },
 ];
 
 /**

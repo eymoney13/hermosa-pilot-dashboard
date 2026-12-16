@@ -457,7 +457,7 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
           map, at the same width, as part of the page rather than a new section. */}
       {(splitLanding || homeLanding || savedLanding) && !entitled && (
         <div className={s.splitFollow}>
-          <SandboxProOffer compact promoReady={promoReady} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} ctaLocation={proMoment ?? "california_bottom"} pageContext={view} />
+          <SandboxProOffer compact signedIn={signedIn} promoReady={promoReady} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} ctaLocation={proMoment ?? "california_bottom"} pageContext={view} />
         </div>
       )}
       <div className={`${s.content} ${inDetail ? s.contentWide : ""}`}>
@@ -546,7 +546,7 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
           </section>
         )}
         {!inDetail && view !== "map" && view !== "home" && view !== "saved" && alertSignup}
-        {!entitled && !activeOutlookStation && !splitLanding && !homeLanding && !savedLanding && <SandboxProOffer promoReady={promoReady} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} ctaLocation={proMoment ?? "california_bottom"} pageContext={active ? "beach_page" : view} beach={active} compact={inDetail} />}
+        {!entitled && !activeOutlookStation && !splitLanding && !homeLanding && !savedLanding && <SandboxProOffer signedIn={signedIn} promoReady={promoReady} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} ctaLocation={proMoment ?? "california_bottom"} pageContext={active ? "beach_page" : view} beach={active} compact={inDetail} />}
         {!inDetail && view === "map" && !splitLanding && alertSignup && <div className={s.guideAlert}>{alertSignup}</div>}
         {/* List and map only. Inside a beach card the reader is looking at one
             beach, and a list of every beach they follow is a different job; on
