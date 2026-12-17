@@ -861,20 +861,19 @@
    tablets; a floating pill on desktop. The page gets room underneath so the
    footer is never hidden behind it. */
 .root { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
-.tabBar { position: fixed; z-index: 2000; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.97); border-top: 1px solid #dce5e2; box-shadow: 0 -6px 20px -14px rgba(23,58,60,.4); font-family: var(--font-montserrat), sans-serif; }
-.tabBar button { display: grid; justify-items: center; gap: 3px; min-height: 52px; padding: 6px 4px 4px; border-radius: 12px; color: #6b7c7e; font-size: 11.5px; font-weight: 700; letter-spacing: .01em; }
-.tabBar button[aria-current="page"] { color: #2c8487; }
+.tabBar { position: fixed; z-index: 2000; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: rgba(44,132,135,.85); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-top: 1px solid rgba(255,255,255,.25); box-shadow: 0 -6px 20px -14px rgba(23,58,60,.4); font-family: var(--font-montserrat), sans-serif; }
+.tabBar button { display: grid; justify-items: center; gap: 3px; min-height: 52px; padding: 6px 4px 4px; border-radius: 12px; color: rgba(255,255,255,.82); font-size: 11.5px; font-weight: 700; letter-spacing: .01em; }
+.tabBar button[aria-current="page"] { color: #fff; background: rgba(255,255,255,.18); }
 .tabBar button[aria-current="page"] svg { stroke-width: 2.4; }
 .tabBar button:last-child[aria-current="page"] svg { fill: currentColor; }
-.tabBar button:hover { color: #173a3c; }
-.tabBar button[aria-current="page"]:hover { color: #24706f; }
+.tabBar button:hover, .tabBar button[aria-current="page"]:hover { color: #fff; }
 @media (min-width: 901px) {
-  .tabBar { left: 50%; right: auto; bottom: 18px; width: 440px; transform: translateX(-50%); padding: 6px; border: 1px solid #dce5e2; border-radius: 999px; box-shadow: 0 10px 30px -12px rgba(23,58,60,.45); }
+  .tabBar { left: 50%; right: auto; bottom: 18px; width: 440px; transform: translateX(-50%); padding: 6px; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; box-shadow: 0 10px 30px -12px rgba(23,58,60,.45); }
   .tabBar button { grid-auto-flow: column; justify-content: center; align-items: center; gap: 7px; min-height: 44px; border-radius: 999px; font-size: 13px; }
-  .tabBar button[aria-current="page"] { background: #e8f3f2; }
   .root { padding-bottom: 96px; }
 }
 .tabBar button { font-family: var(--font-montserrat), sans-serif; }
+.tabBar button:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
 
 /* After a free sign-up: one line of welcome and the way to the Pro trial. */
 .welcome { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1440px; margin: 12px auto 0; padding: 12px 16px; border: 1px solid #cfe5e2; border-radius: 12px; background: #eef7f6; font-family: var(--font-montserrat), sans-serif; font-size: 14px; line-height: 1.45; color: #173a3c; }

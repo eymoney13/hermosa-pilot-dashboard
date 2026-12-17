@@ -13,7 +13,9 @@ export default function DashboardClerkProvider({ children }: { children: ReactNo
   // default on other boards; California readers go to /, which is the landing
   // page when accounts are required and the forecast app when they are not.
   return (
-    <ClerkProvider afterSignOutUrl={inSandbox ? "/" : undefined}>
+    // "Manage profile", not Clerk's "Manage account": the avatar menu also has
+    // our own "Account" (plan and billing), and the two must not read alike.
+    <ClerkProvider afterSignOutUrl={inSandbox ? "/" : undefined} localization={{ userButton: { action__manageAccount: "Manage profile" } }}>
       <PostHogIdentify />
       {children}
     </ClerkProvider>
