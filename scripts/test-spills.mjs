@@ -228,3 +228,59 @@ check("An official beach closure counts even when the text never says 'sewage'",
   assert.equal(classifyNewsItem({ ...malibuCity, url: "https://ktla.com/x" }), null);
   assert.equal(classifyNewsItem({ ...malibuCity, url: "https://hoodline.com/x" }), null);
 });
+
+// ── LA County notices (lib/countyNotice.ts), Malibu Dec 2026 ──────────────
+// Real notices, saved as text in scripts/fixtures/lacounty-notices/.
+const county = load("lib/countyNotice.ts", { "./spills": spills });
+const noticeUrl = (id) => `http://publichealth.lacounty.gov/phcommon/public/media/mediapubhpdetail.cfm?prid=${id}`;
+const notice = (id) => county.readCountyNotice(noticeUrl(id), readFileSync(`scripts/fixtures/lacounty-notices/prid-${id}.txt`, "utf8"));
+const kinds = (reports) => JSON.parse(JSON.stringify(Object.fromEntries(reports.map((r) => [r.kind, [...r.places].sort()]))));
+const elMatadorStation = beach("DHS008", 34.0296, -118.842);
+const malibuStations = [surfrider, elMatadorStation];
+const closuresAfter = (ids) => {
+  const impacts = spillImpacts(activeSpills(ids.flatMap(notice)), malibuStations);
+  return Object.keys(impacts).filter((code) => impacts[code].tier === "closure").sort();
+};
+
+check("A feed excerpt of a partial lift is not read as a new closure (Dec 11)", () => {
+  const excerpt = item("Ocean Water Use Warnings for Los Angeles County Beaches",
+    "Ocean Water Closure Partially Lifted While Some Closures Remain in Effect; ... El Pescador State Beach to El Matador Beach",
+    "2026-12-12T01:31:03Z", noticeUrl(5514));
+  assert.equal(classifyNewsItem(excerpt), null);
+});
+
+check("\"Closure Partially Lifted\" alone reads as a reopening", () => {
+  const r = classifyNewsItem(item("Ocean Water Closure Partially Lifted at El Matador Beach", "Samples met State standards.", "2026-12-12T01:00:00Z"));
+  assert.equal(r.kind, "reopen");
+  assert.deepEqual([...r.places], ["el-matador"]);
+});
+
+check("Whole county notices split into what was lifted and what stays closed", () => {
+  assert.deepEqual(kinds(notice(5507)), { spill: ["el-matador", "las-tunas", "malibu", "surfrider"] });
+  assert.equal(notice(5507)[0].gallons, "approximately 4.79 million gallons");
+  // Dec 7: no closure heading, only "The following locations remain under ...".
+  // El Matador ends a lifted range and a closed one, so it stays closed.
+  assert.deepEqual(kinds(notice(5511)), { reopen: ["las-tunas", "malibu"], spill: ["county-line", "el-matador", "surfrider"] });
+  assert.deepEqual(kinds(notice(5514)), { reopen: ["el-matador", "el-pescador"], spill: ["county-line", "surfrider"] });
+  assert.deepEqual(kinds(notice(5515)), { spill: ["county-line", "surfrider"] });
+  // Dec 15 lifts "Ventura/LA County Border to Sea Cave at Leo Carrillo" but
+  // keeps "Sea Cave at Leo Carrillo ...": Leo Carrillo stays closed.
+  assert.deepEqual(kinds(notice(5516)), { reopen: ["county-line", "surfrider"], spill: ["leo-carrillo"] });
+  assert.deepEqual(kinds(notice(5517)), { reopen: ["leo-carrillo"] });
+  assert.equal(notice(5517)[0].published, "2026-12-16T12:00:00-08:00");
+  assert.match(notice(5516)[0].url, /prid=5516#lifted$/);
+});
+
+check("The Malibu closures end when the county lifts them", () => {
+  assert.deepEqual(closuresAfter([5507]), ["DHS008", "DPH 002B"]);
+  assert.deepEqual(closuresAfter([5507, 5511, 5514]), ["DPH 002B"]);
+  assert.deepEqual(closuresAfter([5507, 5511, 5514, 5515]), ["DPH 002B"]);
+  assert.deepEqual(closuresAfter([5507, 5511, 5514, 5515, 5516]), []);
+  assert.deepEqual(closuresAfter([5507, 5511, 5514, 5515, 5516, 5517]), []);
+});
+
+check("The county beach page's notice links, newest first", () => {
+  const html = `<a href="/phcommon/public/media/mediapubhpdetail.cfm?prid=5516" target="_blank">x</a>
+    <a href="/phcommon/public/media/mediapubhpdetail.cfm?prid=5517">y</a><a href="/phcommon/public/media/mediapubhpdetail.cfm?prid=5517">z</a>`;
+  assert.deepEqual([...county.countyNoticeLinks(html)], [noticeUrl(5517), noticeUrl(5516)]);
+});

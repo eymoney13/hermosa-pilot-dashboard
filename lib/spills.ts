@@ -76,7 +76,9 @@ export const SPILL_PLACES: SpillPlace[] = [
   p("port-hueneme", "Port Hueneme", 34.144, -119.196, ["port hueneme", "hueneme beach"]),
   p("point-mugu", "Point Mugu", 34.086, -119.06, ["point mugu", "pt. mugu", "mugu"]),
   vague("ventura-county", "Ventura County", 34.25, -119.25, ["ventura county"], 25),
-  // Malibu
+  // Malibu. LA County's notices bound closures by the county line ("From
+  // Ventura/LA County border ending at Lachusa Canyon").
+  p("county-line", "County Line", 34.051, -118.962, ["ventura/la county border", "ventura/la county line", "ventura/la border", "ventura/los angeles county line", "ventura-los angeles county line"]),
   p("leo-carrillo", "Leo Carrillo", 34.045, -118.934, ["leo carrillo"]),
   p("nicholas-canyon", "Nicholas Canyon", 34.042, -118.916, ["nicholas canyon"]),
   p("el-pescador", "El Pescador", 34.041, -118.894, ["el pescador"]),
@@ -168,7 +170,9 @@ function waterClosed(text: string): boolean {
   return WATER_CLOSED_RE.test(text) && (!LAND_RE.test(text) || PLAINLY_WATER_RE.test(text));
 }
 
-const REOPEN_RE = /\breopen(s|ed|ing)?\b|\bre-open(s|ed|ing)?\b|\bclosures?\s+(is\s+|are\s+|has been\s+|have been\s+)?(lifted|ended|rescinded|cancell?ed)\b|\blift(s|ed)?\s+(the\s+)?(ocean water\s+)?closures?\b/i;
+// "Closure Partially Lifted" counts too: LA County headlines a notice that way
+// when it lifts some closures and keeps others (Dec 11, 2026).
+const REOPEN_RE = /\breopen(s|ed|ing)?\b|\bre-open(s|ed|ing)?\b|\bclosures?\s+(is\s+|are\s+|has been\s+|have been\s+)?((partially|partly|fully)\s+)?(lifted|ended|rescinded|cancell?ed)\b|\blift(s|ed)?\s+(the\s+)?(ocean water\s+)?closures?\b/i;
 
 // "Remain closed until it can reopen" is a closure, not a reopening. A reopen
 // word only counts when nothing in the few words before it makes it future or
@@ -181,6 +185,13 @@ function saysReopened(text: string): boolean {
   }
   return false;
 }
+
+// A notice that lifts some closures and keeps others ("Closure Partially
+// Lifted While Some Closures Remain in Effect"). An excerpt of it cannot say
+// which places were lifted and which stay closed, so it is not read as either;
+// LA County's own notices are read whole by readCountyNotice
+// (lib/countyNotice.ts), which can.
+const STILL_CLOSED_RE = /\b(some|other)\s+(ocean water\s+)?closures?\s+remain\b|\bremains?\s+(closed|under (an )?(ocean water )?closure)\b|\b(closures?|closed)\s+remains?\s+in\s+effect\b/i;
 
 export type SpillReportKind = "spill" | "reopen";
 
@@ -305,6 +316,8 @@ export function classifyNewsItem(item: NewsItem): SpillReport | null {
   const sewage = (SEWAGE_RE.test(text) && EVENT_RE.test(text)) || (official && waterClosed(text));
   const reopen = saysReopened(text) && (sewage || CLOSURE_RE.test(text));
   if (!sewage && !reopen) return null;
+  // Lifts some, keeps others: the excerpt can't say which places are which.
+  if (reopen && STILL_CLOSED_RE.test(text)) return null;
   const places = extractPlaces(text);
   if (places.length === 0) return null;
   return {

@@ -2,6 +2,7 @@ import "server-only";
 import { neon } from "@neondatabase/serverless";
 import type { NewsItem } from "./news";
 import { classifyNewsItem, combineByUrl, isTrustedReport, type SpillReport } from "./spills";
+import { BEACH_PAGE, countyNoticeLinks, readCountyNotice } from "./countyNotice";
 
 // Storage for spill reports (scripts/spill-reports-schema.sql). Every function
 // here degrades to the live feed alone when the database is missing or down:
@@ -52,8 +53,35 @@ function demoReports(): SpillReport[] {
   }];
 }
 
+// LA County's beach page links its latest ocean water notices (usually the
+// last two). Re-checked every 30 minutes, like the news feeds; a notice never
+// changes once out, so each is kept for a day. Any failure contributes nothing.
+const COUNTY_PAGE_REVALIDATE = 1800;
+const COUNTY_NOTICE_REVALIDATE = 86_400;
+const COUNTY_TIMEOUT_MS = 8000;
+
+async function fetchText(url: string, revalidate: number): Promise<string | null> {
+  try {
+    const res = await fetch(url, { next: { revalidate }, signal: AbortSignal.timeout(COUNTY_TIMEOUT_MS) });
+    return res.ok ? await res.text() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function countyReports(): Promise<SpillReport[]> {
+  const page = await fetchText(BEACH_PAGE, COUNTY_PAGE_REVALIDATE);
+  if (!page) return [];
+  const notices = await Promise.all(countyNoticeLinks(page).slice(0, 5).map(async (url) => {
+    const html = await fetchText(url, COUNTY_NOTICE_REVALIDATE);
+    return html ? readCountyNotice(url, html) : [];
+  }));
+  return notices.flat();
+}
+
 async function storedAndLiveReports(news: NewsItem[]): Promise<SpillReport[]> {
-  const live = combineByUrl(news).map(classifyNewsItem).filter((r): r is SpillReport => r !== null);
+  const fromFeed = combineByUrl(news).map(classifyNewsItem).filter((r): r is SpillReport => r !== null);
+  const live = [...fromFeed, ...(await countyReports())];
   const sql = db();
   if (!sql) return live;
   try {
