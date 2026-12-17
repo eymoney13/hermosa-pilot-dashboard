@@ -52,30 +52,135 @@ export interface SpillPlace {
   // Will Rogers), and a reopening for it clears the spills inside it
   // ("Malibu beaches reopen" clears Leo Carrillo).
   radiusMi?: number;
+  // The health agency that opens and closes the water here. A vague
+  // reopening only clears places of the same agency: "Ventura County beaches
+  // reopen" says nothing about Leo Carrillo, 20 miles inside its radius.
+  area: HealthArea;
 }
+
+// Who posts closures for a stretch of coast: the county's environmental
+// health office, except that Long Beach runs its own health department and
+// San Francisco's beaches are posted by its Public Utilities Commission.
+export type HealthArea =
+  | "marin" | "sanfrancisco" | "alameda" | "sanmateo" | "santacruz" | "monterey"
+  | "slo" | "santabarbara" | "ventura" | "lacounty" | "longbeach" | "orange" | "sandiego";
 
 const p = (
   id: string, name: string, latitude: number, longitude: number,
   aliases: string[], extra: Partial<SpillPlace> = {}
-): SpillPlace => ({ id, name, latitude, longitude, specific: true, aliases, ...extra });
+): Omit<SpillPlace, "area"> => ({ id, name, latitude, longitude, specific: true, aliases, ...extra });
 
 const vague = (
   id: string, name: string, latitude: number, longitude: number,
   aliases: string[], radiusMi: number
-): SpillPlace => p(id, name, latitude, longitude, aliases, { specific: false, radiusMi });
+): Omit<SpillPlace, "area"> => p(id, name, latitude, longitude, aliases, { specific: false, radiusMi });
 
 // North to south. Aliases are matched case-insensitively on word boundaries,
 // longest first, so "Santa Monica Pier" is not also read as vague "Santa Monica".
+const inArea = (area: HealthArea, places: Omit<SpillPlace, "area">[]): SpillPlace[] =>
+  places.map((place) => ({ ...place, area }));
+
 export const SPILL_PLACES: SpillPlace[] = [
-  // Ventura County
+  // The counties below LA and Orange have no beach on the live board yet; their
+  // places are here so the agencies' pages can be read as soon as one goes
+  // live. A name used in two counties ("ocean beach", "silver strand") is
+  // listed under both and settled by extractPlaces.
+  ...inArea("marin", [
+  p("hearts-desire", "Heart's Desire Beach", 38.132, -122.892, ["heart's desire", "hearts desire"]),
+  p("chicken-ranch", "Chicken Ranch Beach", 38.109, -122.865, ["chicken ranch"]),
+  p("millerton-point", "Millerton Point", 38.108, -122.845, ["millerton point", "millerton"]),
+  vague("tomales-bay", "Tomales Bay", 38.15, -122.89, ["tomales bay"], 8),
+  p("stinson-beach", "Stinson Beach", 37.9, -122.643, ["stinson beach", "stinson"]),
+  p("muir-beach", "Muir Beach", 37.861, -122.576, ["muir beach"]),
+  p("rodeo-beach", "Rodeo Beach", 37.832, -122.537, ["rodeo beach", "rodeo lagoon"]),
+  p("kirby-cove", "Kirby Cove", 37.827, -122.49, ["kirby cove"]),
+  vague("marin-county", "Marin County", 38.0, -122.72, ["marin county"], 25),
+  ]),
+  ...inArea("sanfrancisco", [
+  p("aquatic-park", "Aquatic Park", 37.807, -122.423, ["aquatic park", "hyde street pier"]),
+  p("crissy-field", "Crissy Field", 37.805, -122.465, ["crissy field"]),
+  p("baker-beach", "Baker Beach", 37.794, -122.484, ["baker beach"]),
+  p("china-beach", "China Beach", 37.788, -122.491, ["china beach"]),
+  p("crane-cove", "Crane Cove Park", 37.763, -122.385, ["crane cove", "islais creek", "mission creek"]),
+  p("ocean-beach-sf", "Ocean Beach", 37.76, -122.511, ["ocean beach"]),
+  p("fort-funston", "Fort Funston", 37.715, -122.505, ["fort funston"]),
+  p("candlestick", "Candlestick Point", 37.708, -122.38, ["candlestick point", "jackrabbit beach", "sunnydale cove", "windsurfer circle"]),
+  ]),
+  ...inArea("alameda", [
+  p("crown-beach", "Crown Beach", 37.759, -122.265, ["crown beach", "crown memorial", "robert crown"]),
+  ]),
+  ...inArea("sanmateo", [
+  p("sharp-park", "Sharp Park Beach", 37.63, -122.495, ["sharp park", "pacifica state beach", "linda mar", "rockaway beach", "pacifica"]),
+  p("montara", "Montara State Beach", 37.545, -122.515, ["montara"]),
+  p("pillar-point", "Pillar Point", 37.5, -122.48, ["pillar point", "half moon bay harbor"]),
+  p("francis-beach", "Francis State Beach", 37.465, -122.445, ["francis state beach", "francis beach", "half moon bay state beach"]),
+  vague("half-moon-bay", "Half Moon Bay", 37.46, -122.44, ["half moon bay"], 4),
+  vague("san-mateo-county", "San Mateo County", 37.45, -122.43, ["san mateo county"], 25),
+  ]),
+  ...inArea("santacruz", [
+  p("natural-bridges", "Natural Bridges", 36.951, -122.057, ["natural bridges", "mitchell's cove", "mitchells cove", "mitchell’s cove", "lighthouse field"]),
+  p("cowell-beach", "Cowell Beach", 36.962, -122.024, ["cowell beach", "cowell's beach", "cowells beach", "cowell’s beach", "santa cruz main beach", "main beach santa cruz", "santa cruz wharf"]),
+  p("seabright", "Seabright Beach", 36.963, -122.008, ["seabright", "twin lakes", "san lorenzo river"]),
+  p("capitola", "Capitola Beach", 36.972, -121.951, ["capitola", "soquel creek"]),
+  p("new-brighton", "New Brighton State Beach", 36.978, -121.938, ["new brighton"]),
+  p("seacliff", "Seacliff State Beach", 36.971, -121.913, ["seacliff", "sea cliff state beach"]),
+  p("rio-del-mar", "Rio del Mar", 36.969, -121.906, ["rio del mar", "aptos creek"]),
+  p("sunset-state-beach", "Sunset State Beach", 36.89, -121.83, ["sunset state beach"]),
+  vague("santa-cruz", "Santa Cruz", 36.962, -122.02, ["santa cruz"], 3),
+  vague("santa-cruz-county", "Santa Cruz County", 36.95, -121.95, ["santa cruz county"], 20),
+  ]),
+  ...inArea("monterey", [
+  p("pacific-grove", "Pacific Grove", 36.626, -121.915, ["pacific grove", "lovers point", "lover's point", "lover’s point"]),
+  p("monterey-harbor", "Monterey Harbor", 36.605, -121.89, ["monterey harbor", "san carlos beach", "cannery row", "monterey municipal beach"]),
+  p("monterey-state-beach", "Monterey State Beach", 36.612, -121.858, ["monterey state beach", "monterey beach", "del monte beach", "sand city"]),
+  p("carmel", "Carmel Beach", 36.553, -121.93, ["carmel beach", "carmel river", "carmel-by-the-sea"]),
+  vague("monterey-county", "Monterey County", 36.6, -121.9, ["monterey county"], 25),
+  ]),
+  ...inArea("slo", [
+  p("cambria", "Cambria", 35.565, -121.105, ["cambria", "moonstone beach", "san simeon", "hearst memorial"]),
+  p("cayucos", "Cayucos", 35.449, -120.908, ["cayucos"]),
+  p("morro-bay", "Morro Bay", 35.376, -120.865, ["morro bay", "morro strand", "morro rock"]),
+  p("avila-beach", "Avila Beach", 35.178, -120.733, ["avila beach", "avila", "port san luis", "olde port"]),
+  p("shell-beach", "Shell Beach", 35.155, -120.67, ["shell beach"]),
+  p("pismo-beach", "Pismo Beach", 35.138, -120.644, ["pismo beach", "pismo state beach", "pismo pier", "pismo"]),
+  p("oceano", "Oceano", 35.1, -120.628, ["grover beach", "oceano"]),
+  vague("slo-county", "San Luis Obispo County", 35.3, -120.8, ["san luis obispo county", "slo county"], 30),
+  ]),
+  ...inArea("santabarbara", [
+  p("guadalupe-dunes", "Guadalupe Dunes", 34.97, -120.65, ["guadalupe dunes"]),
+  p("jalama", "Jalama Beach", 34.511, -120.501, ["jalama"]),
+  p("gaviota", "Gaviota State Beach", 34.471, -120.228, ["gaviota"]),
+  p("refugio", "Refugio State Beach", 34.463, -120.069, ["refugio"]),
+  p("el-capitan", "El Capitan State Beach", 34.458, -120.022, ["el capitan", "el capitán"]),
+  p("isla-vista", "Isla Vista", 34.408, -119.862, ["isla vista", "coal oil point"]),
+  p("goleta-beach", "Goleta Beach", 34.417, -119.829, ["goleta beach", "goleta"]),
+  p("arroyo-burro", "Arroyo Burro Beach", 34.402, -119.743, ["arroyo burro", "hendry's beach", "hendrys beach", "hendry’s beach", "hope ranch"]),
+  p("leadbetter", "Leadbetter Beach", 34.402, -119.698, ["leadbetter", "ledbetter"]),
+  p("east-beach-sb", "East Beach", 34.416, -119.676, ["east beach at mission creek", "east beach @ mission creek", "east beach @ sycamore creek", "east beach santa barbara", "stearns wharf"]),
+  p("butterfly-beach", "Butterfly Beach", 34.418, -119.637, ["butterfly beach", "hammonds", "hammond's beach"]),
+  p("summerland", "Summerland Beach", 34.418, -119.595, ["summerland", "lookout park"]),
+  p("carpinteria", "Carpinteria", 34.392, -119.52, ["carpinteria"]),
+  vague("santa-barbara", "Santa Barbara", 34.415, -119.69, ["santa barbara"], 4),
+  vague("santa-barbara-county", "Santa Barbara County", 34.6, -120.1, ["santa barbara county"], 40),
+  ]),
+  // Ventura County. The county's log of beach postings names its own sampling
+  // spots ("Ormond Beach- J St", "Promenade Park Beach- Figueroa St.").
+  ...inArea("ventura", [
   p("rincon", "Rincon", 34.373, -119.476, ["rincon"]),
+  p("solimar", "Solimar", 34.31, -119.36, ["solimar", "mondos cove", "mondo's cove"]),
   p("emma-wood", "Emma Wood", 34.29, -119.33, ["emma wood"]),
-  p("surfers-point", "Surfers Point", 34.274, -119.302, ["surfers point", "surfer's point"]),
+  p("surfers-point", "Surfers Point", 34.274, -119.302, ["surfers point", "surfer's point", "surfer’s point", "promenade park"]),
+  p("san-buenaventura", "San Buenaventura State Beach", 34.262, -119.282, ["san buenaventura state beach", "s. b. state beach", "s.b. state beach"]),
+  p("ventura-harbor", "Ventura Harbor", 34.245, -119.265, ["ventura harbor", "marina park", "peninsula beach", "harbor cove", "surfer's knoll", "surfer’s knoll", "surfers knoll"]),
   p("oxnard-shores", "Oxnard Shores", 34.21, -119.25, ["oxnard shores", "oxnard beach"]),
-  p("silver-strand", "Silver Strand", 34.155, -119.222, ["silver strand"]),
+  p("channel-islands-harbor", "Channel Islands Harbor", 34.165, -119.227, ["channel islands harbor", "hollywood beach", "kiddie beach", "hobie beach"]),
+  p("silver-strand", "Silver Strand Beach", 34.155, -119.222, ["silver strand", "silverstrand"]),
   p("port-hueneme", "Port Hueneme", 34.144, -119.196, ["port hueneme", "hueneme beach"]),
+  p("ormond-beach", "Ormond Beach", 34.128, -119.178, ["ormond beach"]),
   p("point-mugu", "Point Mugu", 34.086, -119.06, ["point mugu", "pt. mugu", "mugu"]),
   vague("ventura-county", "Ventura County", 34.25, -119.25, ["ventura county"], 25),
+  ]),
+  ...inArea("lacounty", [
   // Malibu. LA County's notices bound closures by the county line ("From
   // Ventura/LA County border ending at Lachusa Canyon").
   p("county-line", "County Line", 34.051, -118.962, ["ventura/la county border", "ventura/la county line", "ventura/la border", "ventura/los angeles county line", "ventura-los angeles county line"]),
@@ -111,8 +216,13 @@ export const SPILL_PLACES: SpillPlace[] = [
   p("royal-palms", "Royal Palms Beach", 33.716, -118.32, ["royal palms", "white point"]),
   p("cabrillo-beach", "Cabrillo Beach", 33.708, -118.284, ["cabrillo beach"]),
   vague("san-pedro", "San Pedro", 33.73, -118.29, ["san pedro"], 4),
+  ]),
+  // Long Beach's own health department, not the county's.
+  ...inArea("longbeach", [
   p("long-beach", "Long Beach", 33.76, -118.17, ["long beach", "belmont shore", "belmont pier", "alamitos bay"]),
+  ]),
   // Orange County
+  ...inArea("orange", [
   p("seal-beach", "Seal Beach", 33.74, -118.105, ["seal beach"]),
   p("surfside", "Surfside Beach", 33.728, -118.085, ["surfside"]),
   p("sunset-beach", "Sunset Beach", 33.716, -118.068, ["sunset beach"]),
@@ -124,27 +234,68 @@ export const SPILL_PLACES: SpillPlace[] = [
   p("laguna-beach", "Laguna Beach", 33.542, -117.785, ["laguna beach", "aliso beach", "aliso creek"]),
   p("doheny", "Doheny State Beach", 33.461, -117.684, ["doheny", "dana point", "capistrano beach"]),
   p("san-clemente", "San Clemente", 33.42, -117.62, ["san clemente"]),
+  ]),
+  // San Diego County. Imperial Beach and Coronado close for weeks at a time
+  // when the Tijuana River carries sewage north.
+  ...inArea("sandiego", [
+  p("oceanside", "Oceanside", 33.192, -117.382, ["oceanside", "buccaneer beach", "san luis rey river"]),
+  p("carlsbad", "Carlsbad", 33.13, -117.332, ["carlsbad", "tamarack", "agua hedionda", "batiquitos"]),
+  p("encinitas", "Encinitas", 33.045, -117.297, ["encinitas", "moonlight beach", "swami's", "swamis", "leucadia"]),
+  p("cardiff", "Cardiff State Beach", 33.015, -117.282, ["cardiff", "san elijo"]),
+  p("solana-beach", "Solana Beach", 32.99, -117.273, ["solana beach", "fletcher cove"]),
+  p("del-mar", "Del Mar", 32.96, -117.268, ["del mar", "san dieguito"]),
+  p("torrey-pines", "Torrey Pines", 32.93, -117.26, ["torrey pines", "los penasquitos", "los peñasquitos"]),
+  p("la-jolla-shores", "La Jolla Shores", 32.858, -117.257, ["la jolla shores", "scripps pier", "kellogg park"]),
+  p("la-jolla-cove", "La Jolla Cove", 32.85, -117.272, ["la jolla cove", "children's pool", "childrens pool", "children’s pool"]),
+  p("windansea", "Windansea Beach", 32.83, -117.281, ["windansea", "wind an sea", "whispering sands", "nicholson point", "marine street"]),
+  vague("la-jolla", "La Jolla", 32.84, -117.27, ["la jolla"], 3),
+  p("pacific-beach", "Pacific Beach", 32.795, -117.257, ["pacific beach", "crystal pier", "tourmaline"]),
+  p("mission-bay", "Mission Bay", 32.78, -117.225, ["mission bay", "fiesta island", "de anza cove", "bonita cove", "vacation isle", "sail bay"]),
+  p("mission-beach", "Mission Beach", 32.771, -117.253, ["mission beach", "belmont park"]),
+  p("ocean-beach-sd", "Ocean Beach", 32.749, -117.253, ["ocean beach", "ob pier", "san diego river"]),
+  p("sunset-cliffs", "Sunset Cliffs", 32.72, -117.255, ["sunset cliffs"]),
+  p("coronado", "Coronado", 32.68, -117.178, ["coronado"]),
+  p("silver-strand-sd", "Silver Strand State Beach", 32.63, -117.14, ["silver strand"]),
+  p("imperial-beach", "Imperial Beach", 32.575, -117.133, ["imperial beach", "tijuana river", "tijuana slough", "border field"]),
+  vague("san-diego-county", "San Diego County", 32.95, -117.25, ["san diego county"], 40),
+  ]),
 ];
 
 const PLACE_BY_ID = new Map(SPILL_PLACES.map((place) => [place.id, place]));
 
 // Every alias, longest first, so a matched span is consumed before a shorter
 // alias inside it ("santa monica pier" before "santa monica") gets a look.
-const ALIASES = SPILL_PLACES
+// An alias two counties share carries both places.
+const ALIASES = [...SPILL_PLACES
   .flatMap((place) => place.aliases.map((alias) => ({ alias, id: place.id })))
+  .reduce((byAlias, { alias, id }) => byAlias.set(alias, [...(byAlias.get(alias) ?? []), id]), new Map<string, string[]>())]
+  .map(([alias, ids]) => ({ alias, ids }))
   .sort((a, b) => b.alias.length - a.alias.length);
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-export function extractPlaces(text: string): SpillPlace[] {
+/**
+ * The places a text names. A name two counties share ("Ocean Beach") is
+ * read as the one in `area` when the caller knows whose notice it is, else
+ * as the one in a county the text names some other place in; with neither,
+ * it is left out rather than guessed.
+ */
+export function extractPlaces(text: string, area?: HealthArea): SpillPlace[] {
   let hay = text.toLowerCase();
   const found = new Set<string>();
-  for (const { alias, id } of ALIASES) {
+  const shared: string[][] = [];
+  for (const { alias, ids } of ALIASES) {
     const re = new RegExp(`(^|[^a-z])${escapeRe(alias)}(?![a-z])`, "g");
     if (re.test(hay)) {
-      found.add(id);
+      if (ids.length === 1) found.add(ids[0]);
+      else shared.push(ids);
       hay = hay.replace(re, (_m, lead: string) => `${lead}${" ".repeat(alias.length)}`);
     }
+  }
+  const areas = new Set(area ? [area] : [...found].map((id) => PLACE_BY_ID.get(id)?.area));
+  for (const ids of shared) {
+    const pick = ids.filter((id) => areas.has(PLACE_BY_ID.get(id)?.area));
+    if (pick.length === 1) found.add(pick[0]);
   }
   return SPILL_PLACES.filter((place) => found.has(place.id));
 }
@@ -166,6 +317,14 @@ const WATER_CLOSED_RE = /\b(beach(es)?|ocean water|shoreline|coastline|swimming 
 // facilities, the closure only counts if it plainly concerns the water.
 const LAND_RE = /\b(parking|lots?|roads?|streets?|highway|pch|lanes?|traffic|ramps?|trails?|restrooms?|bike path|boardwalk|strand|construction|repairs?|pier)\b/i;
 const PLAINLY_WATER_RE = /\bocean water\b|\bwater contact\b|\bswimming\b|\bwet sand\b|\bbeaches\s+(are\s+)?closed\b|\bbeach(es)? closures?\b/i;
+/**
+ * Does an official text close the water, or report sewage getting into it?
+ * For the agencies' pages, whose alerts also cover parking lots and trails.
+ */
+export function describesWaterClosure(text: string): boolean {
+  return (SEWAGE_RE.test(text) && EVENT_RE.test(text)) || waterClosed(text);
+}
+
 function waterClosed(text: string): boolean {
   return WATER_CLOSED_RE.test(text) && (!LAND_RE.test(text) || PLAINLY_WATER_RE.test(text));
 }
@@ -244,8 +403,10 @@ const OFFICIAL_HOSTS = [
   "sealbeachca.gov", "surfcity-hb.org", "huntingtonbeachca.gov", "newportbeachca.gov",
   "lagunabeachcity.net", "danapoint.org", "san-clemente.org", "cityofsanclemente.org",
   // Counties and their health departments
-  "ventura.org", "vcrma.org", "ochealthinfo.com", "ocgov.com", "ocsewers.com", "ocsd.com",
+  "ventura.org", "vcrma.org", "ochealthinfo.com", "ocbeachinfo.com", "ocgov.com", "ocsewers.com", "ocsd.com",
   "lacsd.org", "sbcounty.gov", "countyofsb.org",
+  // Further up the coast (lib/countyStatus.ts reads their pages)
+  "sfpuc.org", "sfwater.org", "smchealth.org", "scceh.org", "santacruzhealth.org", "ebparks.org",
 ];
 
 // The local TV newsrooms whose spill reporting is trusted alongside official
@@ -314,7 +475,9 @@ export function classifyNewsItem(item: NewsItem): SpillReport | null {
   // before the cause ("BEACHES CLOSED FROM EL MATADOR ... DUE ...").
   // News must name the sewage itself.
   const sewage = (SEWAGE_RE.test(text) && EVENT_RE.test(text)) || (official && waterClosed(text));
-  const reopen = saysReopened(text) && (sewage || CLOSURE_RE.test(text));
+  // An official notice that a beach reopened needs no other word for it
+  // ("Capitola Beach Reopens; Public Health Officials Urge Continued Caution").
+  const reopen = saysReopened(text) && (sewage || CLOSURE_RE.test(text) || (official && /\bbeach(es)?\b/i.test(text)));
   if (!sewage && !reopen) return null;
   // Lifts some, keeps others: the excerpt can't say which places are which.
   if (reopen && STILL_CLOSED_RE.test(text)) return null;
@@ -349,7 +512,7 @@ function placesOf(report: SpillReport): SpillPlace[] {
 function reopenCovers(reopen: SpillReport, place: SpillPlace): boolean {
   return placesOf(reopen).some((r) =>
     r.id === place.id
-    || (!r.specific && r.radiusMi != null && distanceMiles(r, place) <= r.radiusMi)
+    || (!r.specific && r.area === place.area && r.radiusMi != null && distanceMiles(r, place) <= r.radiusMi)
   );
 }
 
@@ -369,11 +532,16 @@ export interface ActiveSpill {
 export const RECAP_DAYS = 7;
 const DAY_MS = 86_400_000;
 
+// The url suffix of an agency's all-clear (lib/countyStatus.ts): a page
+// showing no closure, re-dated every day. It ends earlier closures but is not
+// a reopening news would retell, so it never makes a new article a recap.
+export const ALL_CLEAR = "#all-clear";
+
 // A news article that only retells a spill this place has already reopened from.
 function isRecap(report: SpillReport, place: SpillPlace, reopens: SpillReport[]): boolean {
   if (isOfficialSource(report.url)) return false;
   const t = timeOf(report);
-  return reopens.some((r) => t > timeOf(r) && t - timeOf(r) <= RECAP_DAYS * DAY_MS && reopenCovers(r, place));
+  return reopens.some((r) => !r.url.includes(ALL_CLEAR) && t > timeOf(r) && t - timeOf(r) <= RECAP_DAYS * DAY_MS && reopenCovers(r, place));
 }
 
 // Each place with a spill still in effect: the newest spill report for it that

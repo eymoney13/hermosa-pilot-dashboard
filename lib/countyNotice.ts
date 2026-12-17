@@ -99,8 +99,8 @@ export function readCountyNotice(url: string, html: string): SpillReport[] {
     const report = classifyNewsItem(item);
     return report ? [report] : [];
   }
-  const closedIds = closed ? extractPlaces(closed).map((p) => p.id) : [];
-  const liftedIds = lifted ? extractPlaces(lifted).map((p) => p.id).filter((id) => !closedIds.includes(id)) : [];
+  const closedIds = closed ? extractPlaces(closed, "lacounty").map((p) => p.id) : [];
+  const liftedIds = lifted ? extractPlaces(lifted, "lacounty").map((p) => p.id).filter((id) => !closedIds.includes(id)) : [];
   const base = { title, source: "LA County Public Health", published, gallons: null };
   const out: SpillReport[] = [];
   if (liftedIds.length > 0) out.push({ ...base, url: `${url}#lifted`, kind: "reopen", places: liftedIds });

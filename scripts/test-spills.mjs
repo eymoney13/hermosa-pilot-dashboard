@@ -8,7 +8,7 @@ import vm from "node:vm";
 const load = (file, mocks = {}) => {
   const m = { exports: {} };
   const js = ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  vm.runInNewContext(`(function(require,module,exports){${js}\n})`, { Math, Date, JSON, Object, Array, String, Number, RegExp, Map, Set, URL })(
+  vm.runInNewContext(`(function(require,module,exports){${js}\n})`, { Math, Date, JSON, Object, Array, String, Number, RegExp, Map, Set, URL, Intl })(
     (name) => { if (name in mocks) return mocks[name]; throw Error(`unmocked ${name}`); }, m, m.exports);
   return m.exports;
 };
@@ -283,4 +283,144 @@ check("The county beach page's notice links, newest first", () => {
   const html = `<a href="/phcommon/public/media/mediapubhpdetail.cfm?prid=5516" target="_blank">x</a>
     <a href="/phcommon/public/media/mediapubhpdetail.cfm?prid=5517">y</a><a href="/phcommon/public/media/mediapubhpdetail.cfm?prid=5517">z</a>`;
   assert.deepEqual([...county.countyNoticeLinks(html)], [noticeUrl(5517), noticeUrl(5516)]);
+});
+
+// ── The other agencies' status pages (lib/countyStatus.ts) ───────────────
+// Real pages, trimmed, saved in scripts/fixtures/county-status/.
+const status = load("lib/countyStatus.ts", { "./spills": spills, "./geo": geo, "./countyNotice": county });
+const page = (name) => readFileSync(`scripts/fixtures/county-status/${name}`, "utf8");
+const dec16 = new Date("2026-12-16T20:00:00Z");
+const byUrl = (reports) => JSON.parse(JSON.stringify(Object.fromEntries(reports.map((r) => [r.url.split("#")[1], { kind: r.kind, published: r.published, places: [...r.places] }]))));
+const OC_PLACES = ["seal-beach", "surfside", "sunset-beach", "bolsa-chica", "huntington-beach", "newport-beach", "corona-del-mar", "crystal-cove", "laguna-beach", "doheny", "san-clemente"];
+
+check("Orange County: no closures posted clears every OC place from the start of today", () => {
+  const out = byUrl(status.readOrangeCounty(page("ocbeachinfo.html"), dec16));
+  assert.deepEqual(out, {
+    "all-clear": { kind: "reopen", published: "2026-12-16T00:00:00-08:00", places: OC_PLACES },
+    "all-clear-area": { kind: "reopen", published: "2026-12-16T00:00:00-08:00", places: [] },
+  });
+});
+
+check("Orange County: a posted closure is a spill there, and is left out of the all-clear", () => {
+  const html = page("ocbeachinfo.html").replace(/No ocean, harbor, or bay water closures are currently in effect\./,
+    `<a href="https://ocbeachinfo.com/newport/">Newport Bay – Newport Blvd Bridge at Tower Harbor Marina (posted on 12/14/2026)</a>`);
+  const out = byUrl(status.readOrangeCounty(html, dec16));
+  assert.deepEqual(out["closure-2026-12-14-newport-beach"], { kind: "spill", published: "2026-12-14T00:00:00-08:00", places: ["newport-beach"] });
+  assert.deepEqual(out["all-clear"].places, OC_PLACES.filter((id) => id !== "newport-beach"));
+  // Somewhere we can't place: nothing is cleared.
+  const unknown = html.replace("Newport Bay – Newport Blvd Bridge at Tower Harbor Marina", "Somewhere Cove");
+  assert.deepEqual(status.readOrangeCounty(unknown, dec16).length, 0);
+  // A page that changed layout says nothing at all.
+  assert.deepEqual(status.readOrangeCounty("<html>Under maintenance</html>", dec16).length, 0);
+});
+
+const lbArticle = item("Sewage spill closes Long Beach waters near Belmont Pier", "Avoid water contact in Long Beach after a sewage spill.", "2026-12-04T18:00:00Z", "https://abc7.com/long-beach-sewage");
+
+check("Long Beach: all sites open ends the Dec 4 news closure; a closed site keeps it", () => {
+  const open = status.readLongBeach(page("longbeach.html"), dec16);
+  assert.deepEqual(byUrl(open)["all-clear"], { kind: "reopen", published: "2026-12-15T00:00:00-08:00", places: ["long-beach"] });
+  const news = classifyNewsItem(lbArticle);
+  assert.deepEqual([...activeSpills([news]).map((s) => s.place.id)], ["long-beach"]);
+  assert.equal(activeSpills([news, ...open]).length, 0);
+  // News after the page's last update outlasts it.
+  const later = { ...news, url: "https://abc7.com/later", published: "2026-12-15T18:00:00Z" };
+  assert.deepEqual([...activeSpills([later, ...open]).map((s) => s.place.id)], ["long-beach"]);
+  // W/Side of Belmont Pier marked closed.
+  const html = page("longbeach.html").replace(/(W\/Side of Belmont Pier[\s\S]*?)<strong><strong>●<\/strong><\/strong>([\s\S]*?)(<td[^>]*background-color: #ffadad;[^>]*>)&nbsp;/, "$1&nbsp;$2$3●");
+  const closed = byUrl(status.readLongBeach(html, dec16));
+  assert.deepEqual(closed["seen-2026-12-15-long-beach"], { kind: "spill", published: "2026-12-15T00:00:00-08:00", places: ["long-beach"] });
+  assert.deepEqual(closed["all-clear"].places, []);
+});
+
+check("Ventura County: an open closure posting, and a lifted sewage posting with a typo'd date", () => {
+  const log = page("ventura-log.html");
+  // Dec 1: "Beach Closure- All Ventura County Beaches", sign still up.
+  assert.deepEqual(byUrl(status.readVenturaLog(log, dec16)), {
+    "posted-2026-12-01-ventura-county": { kind: "spill", published: "2026-12-01T00:00:00-08:00", places: ["ventura-county"] },
+    "all-clear": { kind: "reopen", published: "2026-12-16T00:00:00-08:00", places: [] },
+    "all-clear-area": { kind: "reopen", published: "2026-12-16T00:00:00-08:00", places: [] },
+  });
+  // Apr 21-24: sewage release at Port Hueneme and Ormond Beach. Port Hueneme's
+  // removal date reads "04/24/20206"; its 4 days posted put it at Apr 25.
+  const april = byUrl(status.readVenturaLog(log, new Date("2026-05-01T20:00:00Z")));
+  assert.deepEqual(april["posted-2026-04-21-ormond-beach+port-hueneme"].places, ["ormond-beach", "port-hueneme"]);
+  assert.deepEqual(april["removed-2026-04-24-ormond-beach"].places, ["ormond-beach"]);
+  assert.deepEqual(april["removed-2026-04-25-port-hueneme"].places, ["port-hueneme"]);
+  assert.ok(april["all-clear"].places.includes("port-hueneme"));
+});
+
+check("A whole-county reopening only clears that county's beaches", () => {
+  const leo = classifyNewsItem(item("Sewage closes Leo Carrillo State Beach", "Ocean water closure at Leo Carrillo after a sewage release.", "2026-12-03T22:00:00Z"));
+  const ventura = { url: "https://example.gov/ventura-reopen", title: "Ventura County beaches reopen", source: null, published: "2026-12-05T00:00:00Z", kind: "reopen", places: ["ventura-county"], gallons: null };
+  assert.deepEqual([...activeSpills([leo, ventura]).map((s) => s.place.id)], ["leo-carrillo"]);
+});
+
+// ── Agencies beyond LA (lib/agencyPages.ts), pages from Dec 16 2026 ──────
+const agencies = load("lib/agencyPages.ts", { "./spills": spills, "./countyStatus": status, "./countyNotice": county });
+const closedIn = (reports) => JSON.parse(JSON.stringify(reports.filter((r) => r.kind === "spill").flatMap((r) => r.places).sort()));
+const clearIn = (reports) => [...(reports.find((r) => r.url.endsWith("#all-clear"))?.places ?? [])];
+
+check("Santa Barbara and SLO map layers: a closed beach is a spill, the rest are clear", () => {
+  const sb = page("santabarbara.json");
+  assert.equal(closedIn(agencies.readSantaBarbara(sb, dec16)).length, 0);
+  assert.ok(clearIn(agencies.readSantaBarbara(sb, dec16)).includes("goleta-beach"));
+  const goleta = sb.replace(/("Beach_Name":\s*"Goleta Beach",\s*"Beach_status":\s*)"[^"]*"/, '$1"Closed"');
+  const out = agencies.readSantaBarbara(goleta, dec16);
+  assert.deepEqual(closedIn(out), ["goleta-beach"]);
+  assert.ok(!clearIn(out).includes("goleta-beach"));
+  const slo = page("slo.json").replace(/("Station_Na":\s*"Pismo Beach 4",[^}]*"Status":\s*)"[^"]*"/, '$1"Beach Closed"');
+  const sloOut = byUrl(agencies.readSanLuisObispo(slo, dec16));
+  assert.deepEqual(sloOut["seen-2026-12-16-pismo-beach"], { kind: "spill", published: "2026-12-16T00:00:00-08:00", places: ["pismo-beach"] });
+  assert.ok(!sloOut["all-clear"].places.includes("pismo-beach"));
+  // The whole-county place covers Pismo, so it is not called clear either.
+  assert.deepEqual(sloOut["all-clear-area"].places, []);
+});
+
+check("San Francisco: a sewer overflow posting at Baker Beach; \"Ocean Beach\" is SF's here", () => {
+  const sf = page("sanfrancisco.xml");
+  const clear = clearIn(agencies.readSanFrancisco(sf, dec16));
+  assert.ok(clear.includes("baker-beach") && clear.includes("ocean-beach-sf") && !clear.includes("ocean-beach-sd"));
+  const cso = sf.replace(/("stationname":"Baker Beach East","cso":)null/, '$1"1"');
+  assert.deepEqual(closedIn(agencies.readSanFrancisco(cso, dec16)), ["baker-beach"]);
+});
+
+check("San Mateo: bacteria postings are not closures; a CLOSED list is", () => {
+  const sm = page("sanmateo.json");
+  const out = byUrl(agencies.readSanMateo(sm, dec16));
+  assert.equal(out["all-clear"].published, "2026-12-09T00:00:00-08:00");
+  assert.ok(out["all-clear"].places.includes("francis-beach") && out["all-clear"].places.includes("sharp-park"));
+  const closed = sm.replace("<p><strong>CREEK POSTINGS:", "<p><strong>BEACH CLOSURES:<\\/strong><\\/p>\\n<ul>\\n<li>Sharp Park Beach (sewage spill)<\\/li>\\n<\\/ul>\\n<p><strong>CREEK POSTINGS:");
+  const after = agencies.readSanMateo(closed, dec16);
+  assert.deepEqual(closedIn(after), ["sharp-park"]);
+  assert.ok(!clearIn(after).includes("sharp-park"));
+});
+
+check("Santa Cruz: unlisted beaches are clear; the Capitola closure ends with its reopening release", () => {
+  const out = byUrl(agencies.readSantaCruz(page("santacruz.html"), dec16));
+  // Mitchells Cove is under an alert: Natural Bridges and the city of Santa Cruz are not called clear.
+  assert.equal(out["all-clear"].published, "2026-12-15T00:00:00-08:00");
+  assert.ok(!out["all-clear"].places.includes("natural-bridges") && out["all-clear"].places.includes("capitola"));
+  assert.deepEqual(out["all-clear-area"].places, []);
+  const unknown = page("santacruz.html").replace("Mitchells Cove Beach", "Somewhere Lagoon");
+  assert.equal(agencies.readSantaCruz(unknown, dec16).length, 0);
+  const news = agencies.readSantaCruzNews(page("santacruz-news.html"));
+  assert.deepEqual(kinds(news), { spill: ["capitola"], reopen: ["capitola"] });
+  assert.equal(activeSpills(news).length, 0);
+});
+
+check("Crown Beach: a lot and trail closure is not a water closure; a sewage alert is", () => {
+  const eb = page("ebparks.html");
+  const out = agencies.readEastBayParks(eb, dec16);
+  assert.equal(closedIn(out).length, 0);
+  assert.deepEqual(clearIn(out), ["crown-beach"]);
+  const sewage = eb.replace("will be closed due to construction until further notice", "is closed to water contact after a sewage spill");
+  assert.deepEqual(closedIn(agencies.readEastBayParks(sewage, dec16)), ["crown-beach"]);
+});
+
+check("Monterey's news feed: a closure release is read like news, the rest skipped", () => {
+  const xml = `<rss><channel>
+    <item><title>Sewage spill closes Carmel Beach</title><description>Avoid contact with ocean water at Carmel Beach after a sewage release.</description><link>https://www.countyofmonterey.gov/Home/Components/News/News/1/</link><pubDate>Wed, 16 Dec 2026 08:37:00 -0800</pubDate></item>
+    <item><title>Recall of various bread products</title><description>x</description><link>https://www.countyofmonterey.gov/Home/Components/News/News/2/</link><pubDate>Wed, 16 Dec 2026 08:00:00 -0800</pubDate></item>
+  </channel></rss>`;
+  assert.deepEqual(kinds(agencies.readRssNews(xml, "County of Monterey")), { spill: ["carmel"] });
 });

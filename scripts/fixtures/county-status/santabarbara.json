@@ -1,0 +1,116 @@
+{
+"features": [
+{
+"attributes": {
+"Beach_Name": "Guadalupe Dunes Beach",
+"Beach_status": "Open",
+"StatusDate": 1796634000000
+}
+},
+{
+"attributes": {
+"Beach_Name": "Jalama Beach",
+"Beach_status": "Warning",
+"StatusDate": 1794474000000
+}
+},
+{
+"attributes": {
+"Beach_Name": "Gaviota State Beach",
+"Beach_status": "Open",
+"StatusDate": 1796634000000
+}
+},
+{
+"attributes": {
+"Beach_Name": "Refugio State Beach",
+"Beach_status": "Open",
+"StatusDate": 1796634000000
+}
+},
+{
+"attributes": {
+"Beach_Name": "El Capitan State Beach",
+"Beach_status": "Open",
+"StatusDate": 1796634000000
+}
+},
+{
+"attributes": {
+"Beach_Name": "Sands @ Coal Oil Point",
+"Beach_status": "Open",
+"StatusDate": 1796634000000
+}
+},
+{
+"attributes": {
+"Beach_Name": "Goleta Beach",
+"Beach_status": "Warning",
+"StatusDate": 1794474000000
+}
+},
+{
+"attributes": {
+"Beach_Name": "Hope Ranch",
+"Beach_status": "Open",
+"StatusDate": 1797238800000
+}
+},
+{
+"attributes": {
+"Beach_Name": "Arroyo Burro",
+"Beach_status": "Open",
+"StatusDate": 1797238800000
+}
+},
+{
+"attributes": {
+"Beach_Name": "Leadbetter",
+"Beach_status": "Warning",
+"StatusDate": 1797238800000
+}
+},
+{
+"attributes": {
+"Beach_Name": "East Beach @ Mission Creek",
+"Beach_status": "Warning",
+"StatusDate": 1797238800000
+}
+},
+{
+"attributes": {
+"Beach_Name": "East Beach @ Sycamore Creek",
+"Beach_status": "Open",
+"StatusDate": 1797238800000
+}
+},
+{
+"attributes": {
+"Beach_Name": "Butterfly Beach",
+"Beach_status": "Warning",
+"StatusDate": 1797238800000
+}
+},
+{
+"attributes": {
+"Beach_Name": "Hammonds",
+"Beach_status": "Warning",
+"StatusDate": 1797238800000
+}
+},
+{
+"attributes": {
+"Beach_Name": "Summerland Beach",
+"Beach_status": "Open",
+"StatusDate": 1797238800000
+}
+},
+{
+"attributes": {
+"Beach_Name": "Carpinteria State",
+"Beach_status": "Open",
+"StatusDate": 1797238800000
+}
+}
+]
+}

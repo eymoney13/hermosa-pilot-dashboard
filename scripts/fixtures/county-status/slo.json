@@ -1,0 +1,137 @@
+{
+"features": [
+{
+"attributes": {
+"Station_Na": "Oceano Beach 13",
+"Descriptio": "350 yds north of Pier Ave",
+"Status": "Beach Open"
+}
+},
+{
+"attributes": {
+"Station_Na": "Oceano Beach 12",
+"Descriptio": "Pier Ave",
+"Status": "Beach Open"
+}
+},
+{
+"attributes": {
+"Station_Na": "Oceano Beach 11",
+"Descriptio": "571 yds south of Pier Ave last house end of Strand Way",
+"Status": "Beach Open"
+}
+},
+{
+"attributes": {
+"Station_Na": "Pismo Beach 3",
+"Descriptio": "302 yds south of Pier-Sea Venture green roof-Ocean View Ave",
+"Status": "Beach Open"
+}
+},
+{
+"attributes": {
+"Station_Na": "Pismo Beach 5",
+"Descriptio": "338 yds north of pier-Edgewater Motel with blue roof-Wadsworth Ave",
+"Status": "Beach Open"
+}
+},
+{
+"attributes": {
+"Station_Na": "Shell Beach 7",
+"Descriptio": "Silver Shoals Drive",
+"Status": "Beach Open"
+}
+},
+{
+"attributes": {
+"Station_Na": "Olde Port Beach 12",
+"Descriptio": "131 yds west of lifeguard station/restrooms",
+"Status": "Beach Open"
+}
+},
+{
+"attributes": {
+"Station_Na": "Avila Beach 8",
+"Descriptio": "249 yds east of pier by last steps on rock wall-San Luis St",
+"Status": "Beach Open"
+}
+},
+{
+"attributes": {
+"Station_Na": "PICO 23",
+"Descriptio": "Pico Ave-San Simeon-out from stairs",
+"Status": "Beach Open"
+}
+},
+{
+"attributes": {
+"Station_Na": "Cayucos Beach 14",
+"Descriptio": "Farthest swing set-near D Street",
+"Status": "Beach Open"
+}
+},
+{
+"attributes": {
+"Station_Na": "Cayucos Beach 13",
+"Descriptio": "Studio Drive parking lot-south of Old Creek",
+"Status": "Beach Open"
+}
+},
+{
+"attributes": {
+"Station_Na": "Morro Bay 14",
+"Descriptio": "Alva Paul-Beachcomber Dr & Luzon South restroom overnight sites",
+"Status": "Beach Open"
+}
+},
+{
+"attributes": {
+"Station_Na": "Morro Bay 11",
+"Descriptio": "75 ft north of main parking lot",
+"Status": "Beach Open"
+}
+},
+{
+"attributes": {
+"Station_Na": "Morro Bay 12",
+"Descriptio": "Small parking lot south side of Morro Bay Creek",
+"Status": "Beach Open"
+}
+},
+{
+"attributes": {
+"Station_Na": "Morro Bay 13",
+"Descriptio": "Atascadero Ave",
+"Status": "Beach Open"
+}
+},
+{
+"attributes": {
+"Station_Na": "Hearst Memorial State Beach 23",
+"Descriptio": "100 yards west of the pier at creek outfall",
+"Status": "Beach Open"
+}
+},
+{
+"attributes": {
+"Station_Na": "Avila Beach 10",
+"Descriptio": "350 yards west of pier at creek outfall",
+"Status": "Beach Open"
+}
+},
+{
+"attributes": {
+"Station_Na": "Pismo Beach 4",
+"Descriptio": "South of the pier",
+"Status": "Beach Open"
+}
+},
+{
+"attributes": {
+"Station_Na": "Cayucos Beach 16",
+"Descriptio": "North of pier at outfall",
+"Status": "Beach Open"
+}
+}
+]
+}
