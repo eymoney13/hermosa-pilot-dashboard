@@ -555,7 +555,9 @@
   .split > .mapPanel { position: sticky; top: 16px; align-self: start; height: min(100%, calc(100svh - 32px)); }
 }
 @media (max-width: 900px) {
-  .split { grid-template-columns: 1fr; gap: 16px; padding: 4px 18px 24px; }
+  /* minmax(0, 1fr), not 1fr: the one-line headings (nowrap) must not
+     widen the column, and the map with it, past the screen. */
+  .split { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 4px 18px 24px; }
   /* One column: the title, then the map, then the nearby list and the
      request block. */
   .sidebar { display: contents; }
