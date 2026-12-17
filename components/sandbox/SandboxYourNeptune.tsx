@@ -6,7 +6,7 @@ import { Plus, X } from "lucide-react";
 import { addBeachAlerts, getMyAlerts, setBeachAlert } from "@/app/actions/sandboxAlerts";
 import s from "./SandboxDashboard.module.css";
 
-// "Your Neptune" — a Pro member's alert list, on the list and map views only.
+// "Your Neptune" — a Pro member's alert list, under My Beaches.
 //
 // They have already paid and their address is on their account, so this asks
 // for neither. Adding a beach is a picker, not a signup form; removing one is

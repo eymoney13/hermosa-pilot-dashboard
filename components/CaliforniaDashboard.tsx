@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import SandboxDashboard from "@/components/sandbox/SandboxDashboard";
 import AccountControl from "@/components/AccountControl";
-import FaqAccordion from "@/components/FaqAccordion";
 import { accountRequired } from "@/lib/accessGate";
 import { promoEnabled } from "@/lib/promoAccess";
 import { loadDashboardData } from "@/lib/loadData";
@@ -114,7 +113,6 @@ export default async function CaliforniaDashboard({ gated = false, pro, welcome 
       checkoutReady={isClerkConfigured() && isStripeConfigured() && isPaymentFirstEnabled()}
       promoReady={promoEnabled()}
       account={<AccountControl location={config.slug} hideAvatar={access.signedIn} />}
-      faq={<FaqAccordion />}
       news={news}
       newsEnabled={newsEnabled}
       advisory={config.advisory ?? DEFAULT_ADVISORY}
