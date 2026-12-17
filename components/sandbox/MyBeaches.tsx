@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowRight, Search, Star, X } from "lucide-react";
 import posthog from "posthog-js";
 import { STATUS_BAND, type BeachData } from "@/lib/data";
@@ -59,7 +59,7 @@ export function StarButton({ starKey, name, pro, onGetPro }: { starKey: string; 
  * The My Beaches tab: every starred beach with today's reading, in the order
  * they were starred. Stars for beaches no longer on the board are skipped.
  */
-export default function MyBeaches({ beaches, counties, sites, onSelect, onSelectOutlook, onSearch, pro, onGetPro }: {
+export default function MyBeaches({ beaches, counties, sites, onSelect, onSelectOutlook, onSearch, pro, onGetPro, children }: {
   beaches: BeachData[];
   counties: ReadonlyMap<string, string>;
   /** Outlook beaches by site id; empty while outlooks are off. */
@@ -70,6 +70,8 @@ export default function MyBeaches({ beaches, counties, sites, onSelect, onSelect
   /** Pro readers keep every star; free readers see their first one. */
   pro: boolean;
   onGetPro: () => void;
+  /** Shown under the list: a Pro member's email alerts. */
+  children?: ReactNode;
 }) {
   const { starred, toggle } = useStarredBeaches();
   type Row = { key: string; beach: BeachData } | { key: string; site: BeachSite; code: string };
@@ -151,6 +153,7 @@ export default function MyBeaches({ beaches, counties, sites, onSelect, onSelect
           <button type="button" onClick={onGetPro}>Get Pro <ArrowRight size={15} aria-hidden="true" /></button>
         </div>
       )}
+      {children}
     </section>
   );
 }

@@ -68,7 +68,7 @@ function lockPageScroll() {
 
 const ORANGE_COUNTY_STATIONS = ["OSB04", "0", "BNB05", "DSB4Z"];
 
-export default function SandboxDashboard({ beaches, predictionDate, updatedAt = null, fallbackCenter, initialBeach = null, entitled, alertsEnabled, checkoutReady, promoReady = false, openForecast = false, welcomeFree = false, signedIn = entitled, accountState, account, faq, news, newsEnabled, advisory, outlooks = null, tickerItems = NO_TICKER, initialView = "home", gated = false }: {
+export default function SandboxDashboard({ beaches, predictionDate, updatedAt = null, fallbackCenter, initialBeach = null, entitled, alertsEnabled, checkoutReady, promoReady = false, openForecast = false, welcomeFree = false, signedIn = entitled, accountState, account, news, newsEnabled, advisory, outlooks = null, tickerItems = NO_TICKER, initialView = "home", gated = false }: {
   beaches: BeachData[];
   /** The screen to open on; the homepage search unless a caller (or a test) wants the map. */
   initialView?: "home" | "map";
@@ -89,7 +89,6 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
   /** Just created a free account: a welcome line with a nudge towards the Pro trial. */
   welcomeFree?: boolean;
   account: ReactNode;
-  faq: ReactNode;
   news: NewsItem[];
   newsEnabled: boolean;
   advisory: { label: string; href: string };
@@ -412,7 +411,10 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
         </section>
       )}
       {savedLanding && (
-        <MyBeaches beaches={beaches} counties={countyOf} sites={outlookIndex.sites} onSelect={openBeach} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} onSearch={() => switchView("home")} pro={entitled} onGetPro={goPro} />
+        <MyBeaches beaches={beaches} counties={countyOf} sites={outlookIndex.sites} onSelect={openBeach} onSelectOutlook={(siteId, code) => openOutlook(siteId, code)} onSearch={() => switchView("home")} pro={entitled} onGetPro={goPro}>
+          {/* A Pro member's email alerts live with their beaches, on My Beaches only. */}
+          {entitled && alertsEnabled && <SandboxYourNeptune key={alertsRevision} location="california" beaches={beaches.map((b) => ({ code: b.code, name: b.name }))} />}
+        </MyBeaches>
       )}
       {splitLanding && (
         <div className={s.split}>
@@ -551,14 +553,7 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
         {!inDetail && view !== "map" && view !== "home" && view !== "saved" && alertSignup}
         {!entitled && !activeOutlookStation && !splitLanding && !homeLanding && !savedLanding && <SandboxProOffer signedIn={signedIn} promoReady={promoReady} checkoutReady={checkoutReady} alertsEnabled={alertsEnabled} ctaLocation={proMoment ?? "california_bottom"} pageContext={active ? "beach_page" : view} beach={active} compact={inDetail} />}
         {!inDetail && view === "map" && !splitLanding && alertSignup && <div className={s.guideAlert}>{alertSignup}</div>}
-        {/* List and map only. Inside a beach card the reader is looking at one
-            beach, and a list of every beach they follow is a different job; on
-            News it has nothing to do with what is on screen. */}
-        {entitled && alertsEnabled && !inDetail && view !== "news" && view !== "saved" && (
-          <SandboxYourNeptune key={alertsRevision} location="california" beaches={beaches.map((b) => ({ code: b.code, name: b.name }))} />
-        )}
       </div>
-      <div className={s.faq}>{faq}</div>
       <footer className={s.footer}><p>Know what you’re getting into. Enjoy the ocean.</p><small>Forecasts are estimates based on environmental data. For official beach advisories, check your local or state public health agency.</small><SandboxSupportLinks /></footer>
       {/* The app's three tabs, fixed to the bottom of a phone screen. A beach
           page keeps the tab it was opened from lit; tapping a tab leaves it. */}

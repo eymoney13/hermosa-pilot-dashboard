@@ -253,7 +253,6 @@
 
 .alertMuted { font-size: 13.5px; color: var(--muted); }
 .alertError { font-size: 13px; color: #9B2C2C; margin-bottom: 12px; }
-.faq { border-top: 1px solid var(--line); background: white; }
 .footer { max-width: 1000px; margin: auto; padding: 32px; }
 .footer > p { font-size: 13px; margin: 10px 0; }
 .footer small { display: block; font-size: 11px; color: var(--muted); line-height: 1.8; max-width: 620px; }

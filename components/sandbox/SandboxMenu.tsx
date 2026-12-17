@@ -11,6 +11,7 @@ export const sandboxLinks = [
   { href: "/california/stories", label: "Why It Matters" },
   { href: "/california/team", label: "Meet the Team" },
   { href: "/california/news", label: "Water Quality News" },
+  { href: "/california/faq", label: "FAQ" },
 ];
 
 export default function SandboxMenu({ account }: { account?: ReactNode }) {
