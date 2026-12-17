@@ -112,7 +112,7 @@ export default async function CaliforniaDashboard({ gated = false, pro, welcome 
       welcomeFree={welcomeFree}
       checkoutReady={isClerkConfigured() && isStripeConfigured() && isPaymentFirstEnabled()}
       promoReady={promoEnabled()}
-      account={<AccountControl location={config.slug} hideAvatar={access.signedIn} />}
+      account={<AccountControl location={config.slug} />}
       news={news}
       newsEnabled={newsEnabled}
       advisory={config.advisory ?? DEFAULT_ADVISORY}

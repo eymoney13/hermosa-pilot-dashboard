@@ -1,6 +1,6 @@
 import { isPaymentFirstEnabled } from "@/lib/purchase";
 import Link from "next/link";
-import { UserButton } from "@clerk/nextjs";
+import AccountMenuButton from "./AccountMenuButton";
 import { auth } from "@clerk/nextjs/server";
 import { isClerkConfigured } from "@/lib/clerkConfig";
 import {
@@ -54,17 +54,19 @@ export default async function AccountControl({
       ? await getStripeCustomerId(userId)
       : null;
 
-  return (
-    <div className="flex items-center gap-3">
-      {(customerId || (isStripeConfigured() && isPaymentFirstEnabled())) && (
-        <Link
-          href={`/pro/manage?from=${encodeURIComponent(`/${location}`)}`}
-          className="text-xs text-gray-500 underline-offset-2 transition-colors hover:text-gray-800 hover:underline"
-        >
-          Account
-        </Link>
-      )}
-      {!hideAvatar && <UserButton />}
-    </div>
-  );
+  const accountHref = customerId || (isStripeConfigured() && isPaymentFirstEnabled())
+    ? `/pro/manage?from=${encodeURIComponent(`/${location}`)}`
+    : null;
+
+  // One button: the avatar, with Account inside its menu.
+  if (!hideAvatar) return <AccountMenuButton accountHref={accountHref} />;
+
+  return accountHref ? (
+    <Link
+      href={accountHref}
+      className="text-xs text-gray-500 underline-offset-2 transition-colors hover:text-gray-800 hover:underline"
+    >
+      Account
+    </Link>
+  ) : null;
 }

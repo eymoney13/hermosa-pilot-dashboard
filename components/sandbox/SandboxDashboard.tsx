@@ -378,7 +378,8 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
             page_context: active ? "beach_page" : view,
             ...(active ? beachProperties(active, "southbay") : {}),
           });
-        }}>Get Pro</a>}{signedIn && <UserButton />}<SandboxMenu account={account} /></div>
+        }}>Get Pro</a>}{/* A board with an account slot puts the avatar (with Account in its
+            menu) there; without one, the plain avatar. */}{signedIn && !account && <UserButton />}<SandboxMenu account={account} /></div>
       </header>
       {(splitLanding || homeLanding) && <RiskTicker items={tickerItems} onSelect={openBeach} />}
       {welcome === "free" && (
