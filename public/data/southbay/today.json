@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T12:11:02Z",
+  "generated_at": "2026-12-17T02:59:33Z",
   "location": {
     "id": "DHS113",
     "name": "Manhattan Beach",
@@ -7,7 +7,7 @@
   },
   "today": {
     "date": "2026-12-16",
-    "probability": 21,
+    "probability": 22,
     "band": "normal"
   },
   "dashboard_url": "https://dashboard.projectneptune.co/southbay"
