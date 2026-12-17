@@ -602,6 +602,9 @@
 
 /* The request block sits on the page under the nearby list, no card. */
 .cardPlain .cardTitle { font-size: 30px; }
+/* "How's the water quality?" on one line on a phone: the size follows the
+   screen width (minus the 18px gutters and the card's 2px), never above 30px. */
+@media (max-width: 900px) { .cardPlain .oneLineTitle { font-size: min(30px, calc((100vw - 40px) / 12.4)); white-space: nowrap; } }
 .cardPlain .cardLead { margin-top: 8px; font-size: 14px; }
 
 /* Under the split, same width and gutters, so the page reads as one flow. */
@@ -813,7 +816,7 @@
 .homeBody { max-width: 760px; margin: 0 auto; padding: 56px 24px 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
 .homeNearby { scroll-margin-top: 24px; }
 .homeNearby > section { margin-top: 0; }
-.homeNearby h2 { font-size: 24px; font-weight: 900; text-transform: uppercase; color: var(--black); }
+/* "Beaches near me" takes the Map tab's heading style (NearbyBeaches.module.css). */
 /* The request block sits on the page, with a turquoise pill. */
 .homeRequest { --turquoise: #38B0C9; --black: #0E0E0E; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
 .homeRequest > div { flex: 1 1 320px; min-width: 0; }
@@ -832,7 +835,7 @@
   .homeSearch { margin-top: 26px; }
   .homeChips button { min-height: 48px; padding: 12px 22px; font-size: 15px; }
   .homeBody { padding: 40px 16px 0; }
-  .homeNearby h2, .homeRequest h2 { font-size: 20px; }
+  .homeRequest h2 { font-size: 20px; }
 }
 
 /* Every heading on the board (home, map sidebar, beach pages, Pro offer,

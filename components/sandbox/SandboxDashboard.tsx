@@ -426,7 +426,7 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
                 <h1 ref={heading} tabIndex={-1} className={s.cardTitle}>{searchedCity.city.name}</h1>
                 <p className={s.cardLead}>Today’s bacteria forecast for the beaches around {searchedCity.city.name}, {searchedCity.city.county}.</p>
               </> : <>
-                <h1 ref={heading} tabIndex={-1} className={s.cardTitle}>How’s the water quality?</h1>
+                <h1 ref={heading} tabIndex={-1} className={`${s.cardTitle} ${s.oneLineTitle}`}>How’s the water quality?</h1>
                 <p className={s.cardLead}>Neptune is the Air Quality Index of the ocean. Daily bacteria forecasts for your beach.</p>
               </>}
             </div>
