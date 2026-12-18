@@ -145,10 +145,10 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
     <div className={s.detailMain}>
     {beach.spill && <SpillNotice spill={beach.spill} advisory={advisory} />}
     <section className={`${s.predictionHero} ${bandClass(day.status)}`} aria-label="Selected forecast">
-      {/* Say which day the reading is for: "Today's risk" for today (its date
+      {/* Say which day the reading is for: "Today" for today (its date
           sits beside the county above the card), or the chosen forecast day. */}
       {isToday ? <div className={s.predictionHeader}>
-        <p className={s.eyebrow}>Today’s risk</p>
+        <p className={s.eyebrow}>Today</p>
       </div> : <div className={s.predictionHeader}>
         <p className={s.eyebrow}>Forecast</p>
         <span>{`${dateLabel(day.date, true)}, ${dateLabel(day.date)}`}</span>
