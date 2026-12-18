@@ -20,7 +20,8 @@
     "test:cron-auth": "node scripts/test-cron-auth.mjs",
     "test:outlooks": "node scripts/test-outlooks.mjs && node scripts/test-unlabelled-forecasts.mjs",
     "test:forecast-requests": "node scripts/test-forecast-requests.mjs",
-    "test:spills": "node scripts/test-spills.mjs"
+    "test:spills": "node scripts/test-spills.mjs",
+    "test:beach-slugs": "node scripts/test-beach-slugs.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.9.7",

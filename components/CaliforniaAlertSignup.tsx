@@ -1,5 +1,6 @@
 "use client";
 import { useImperativeHandle, useRef, useState, useTransition, type Ref } from "react";
+import { Bell } from "lucide-react";
 import posthog from "posthog-js";
 import { requestCaliforniaAlertCode, verifyCaliforniaAlertCode, saveCaliforniaFreeAlert } from "@/app/actions/californiaAlerts";
 import { addBeachAlerts } from "@/app/actions/sandboxAlerts";
@@ -8,8 +9,10 @@ import styles from "./CaliforniaAlertSignup.module.css";
 
 export interface CaliforniaAlertSignupHandle { open: () => void }
 
-export default function CaliforniaAlertSignup({ beaches, beach, pro, source, onSaved, ref }: {
+export default function CaliforniaAlertSignup({ beaches, beach, pro, source, onSaved, ref, actionClassName }: {
   beaches: {code:string;name:string}[]; beach?:string; pro:boolean; source:string; onSaved?:()=>void;
+  /** A beach page: a small bell action beside the name (with this class) instead of the full-width button. */
+  actionClassName?: string;
   ref?: Ref<CaliforniaAlertSignupHandle>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -56,8 +59,11 @@ export default function CaliforniaAlertSignup({ beaches, beach, pro, source, onS
     setReplaced(!pro && changed);
     setDone(true);setMessage(!pro && changed ? "" : "Your beach alert is saved.");
   });
-  return <section className={styles.signup}>
-    <button className={s.primary} onClick={openSignup}>{beach ? "Email me when this beach has elevated bacteria levels" : "Email me when my beach has elevated bacteria levels"}</button>
+  const Root = actionClassName ? "span" : "section";
+  return <Root className={actionClassName ? undefined : styles.signup}>
+    {actionClassName
+      ? <button type="button" className={actionClassName} onClick={openSignup} title="Email me when this beach has elevated bacteria levels"><Bell size={16} aria-hidden="true" /><span data-wide>Get alerts</span><span data-narrow>Alerts</span></button>
+      : <button className={s.primary} onClick={openSignup}>{beach ? "Email me when this beach has elevated bacteria levels" : "Email me when my beach has elevated bacteria levels"}</button>}
     <dialog ref={dialog} className={styles.dialog} aria-labelledby="california-alert-title">
       <button type="button" className={styles.close} onClick={() => dialog.current?.close()} aria-label="Close signup">×</button>
       <h2 id="california-alert-title">Elevated bacteria email alerts</h2>
@@ -74,5 +80,5 @@ export default function CaliforniaAlertSignup({ beaches, beach, pro, source, onS
       {replaced && <p role="status"><strong>You&apos;ll now get alerts for {beaches.find(b => b.code === selected)?.name ?? "this beach"}.</strong> Free alerts cover one beach, so this replaced the beach you followed before. <a href="#sandbox-pro" onClick={()=>{track("alert_upgrade_clicked");dialog.current?.close();}}>Get Neptune Pro</a> to follow as many beaches as you like.</p>}
       {!pro && !replaced && <p>Want alerts for multiple beaches? <a href="#sandbox-pro" onClick={()=>{track("alert_upgrade_clicked");dialog.current?.close();}}>Explore Neptune Pro</a></p>}
     </dialog>
-  </section>;
+  </Root>;
 }

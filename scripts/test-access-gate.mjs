@@ -34,7 +34,7 @@ const gateFor = (env) => load('lib/accessGate.ts', { './clerkConfig': clerkConfi
   const { isGatedPath } = gateFor(on);
   for (const path of ['/california', '/california/']) assert.equal(isGatedPath(path), true, path);
   for (const path of ['/', '/california/how-it-works', '/california/stories', '/california/news', '/california/team',
-    '/california/privacy', '/california/terms', '/california/request-beach', '/faq', '/sign-in', '/sign-up',
+    '/california/privacy', '/california/terms', '/california/request-beach', '/california/beach/hermosa-beach-26th-st', '/faq', '/sign-in', '/sign-up',
     '/pro/start', '/pro/activate', '/pro/manage', '/unsubscribe/abc', '/api/pro/webhook', '/api/map-location',
     '/api/alerts/send', '/api/beach-requests']) assert.equal(isGatedPath(path), false, path);
   console.log('ok - only the forecast app is gated; info pages, auth, Pro and API routes stay public');

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import posthog from "posthog-js";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Maximize2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Lock, Maximize2 } from "lucide-react";
+import Link from "next/link";
 import { formatMonthDayYear, RISK_TIERS, STATUS_BAND, TIER_LABEL, type BeachData, type Status } from "@/lib/data";
 import { buildWindowCells } from "@/lib/window";
 import { haversineScore } from "@/lib/geo";
@@ -56,7 +57,7 @@ export function scalePosition(probability: number) {
   return (i + Math.min(1, (pct - low) / (high - low))) * 25;
 }
 
-export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap, onProMoment, advisory, alertSignup, reliability, environmental, updatedAt = null }: {
+export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap, onProMoment, advisory, alertSignup, reliability, environmental, updatedAt = null, onLockedFactors }: {
   beach: BeachData;
   beaches: BeachData[];
   onSelect: (code: string) => void;
@@ -72,6 +73,12 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
   environmental?: ReactNode;
   /** When this morning's forecast run finished (ISO). Shown for today and the days ahead, not past days. */
   updatedAt?: string | null;
+  /**
+   * A visitor without an account: the numbered factors are blurred and not
+   * focusable, under a link straight to the free sign-up page (called on
+   * click, for tracking). The rest of the panel reads as it does for anyone else.
+   */
+  onLockedFactors?: (action: "sign_up" | "sign_in") => void;
 }) {
   const [selectedDate, setSelectedDate] = useState(beach.predictionDate);
   const today = buildWindowCells(beach).find((cell) => cell.type === "today")!.day;
@@ -138,10 +145,10 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
     <div className={s.detailMain}>
     {beach.spill && <SpillNotice spill={beach.spill} advisory={advisory} />}
     <section className={`${s.predictionHero} ${bandClass(day.status)}`} aria-label="Selected forecast">
-      {/* Say which day the reading is for: "Today's risk" for today (its date
+      {/* Say which day the reading is for: "Today" for today (its date
           sits beside the county above the card), or the chosen forecast day. */}
       {isToday ? <div className={s.predictionHeader}>
-        <p className={s.eyebrow}>Today’s risk</p>
+        <p className={s.eyebrow}>Today</p>
       </div> : <div className={s.predictionHeader}>
         <p className={s.eyebrow}>Forecast</p>
         <span>{`${dateLabel(day.date, true)}, ${dateLabel(day.date)}`}</span>
@@ -176,7 +183,7 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
         <div ref={forecastRow} className={s.futureDays}>{forecasts.map((forecast) => forecast.locked ? (
           // A locked day: the card a reader would get, its percentage left
           // blank, so it is plain what unlocking fills in.
-          <a href="#sandbox-pro" onClick={() => lockedClicked("three_day_forecast", forecast.date)} key={forecast.date} className={`${s.futureDay} ${s.futureLocked}`} aria-label={`${formatMonthDayYear(forecast.date)}: unlock forecast with Neptune Pro`}>
+          <a href="#sandbox-pro" onClick={() => lockedClicked("three_day_forecast", forecast.date)} key={forecast.date} className={`${s.futureDay} ${s.futureLocked}`} aria-label={`${formatMonthDayYear(forecast.date)}: access forecast with Neptune Pro`}>
             <span className={s.futureLockedTop}>
               <span className={s.futureLockedDay}>{shortWeekday(forecast.date)}</span>
               <span className={s.futureDate}>{dateLabel(forecast.date)}</span>
@@ -191,7 +198,7 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
             <strong>{STATUS_BAND[forecast.status].short} risk</strong>
           </button>
         ))}</div>
-        {forecasts.some((forecast) => forecast.locked) && <a className={s.futureUnlockButton} href="#sandbox-pro" onClick={() => lockedClicked("three_day_forecast", forecasts.find((forecast) => forecast.locked)!.date, "forecast_unlock")}>Unlock 3-day forecast <ArrowRight size={18} aria-hidden="true" /></a>}
+        {forecasts.some((forecast) => forecast.locked) && <a className={s.futureUnlockButton} href="#sandbox-pro" onClick={() => lockedClicked("three_day_forecast", forecasts.find((forecast) => forecast.locked)!.date, "forecast_unlock")}>Access 3-day forecast <ArrowRight size={18} aria-hidden="true" /></a>}
       </> : <p className={s.supporting}>The next three days’ forecasts are not available yet.</p>}
     </section>
 
@@ -212,6 +219,7 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
       hidePercent={false}
       showAccuracy={false}
       updatedAt={day.date >= beach.predictionDate ? updatedAt : null}
+      factorsLock={onLockedFactors ? <Link href="/sign-up" prefetch={false} className={s.factorsLockCta} onClick={() => onLockedFactors("sign_up")}><Lock size={16} aria-hidden="true" /><span>Create a free account to see what’s affecting water quality</span><ArrowRight size={17} aria-hidden="true" /></Link> : undefined}
     />
     </div>
     {/* Small, under the latest lab result: the natural next step after

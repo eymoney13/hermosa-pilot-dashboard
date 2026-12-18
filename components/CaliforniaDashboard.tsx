@@ -29,13 +29,16 @@ const SIGNED_OUT = { entitled: false, signedIn: false, state: { kind: "free" as 
 /**
  * The California forecast app, server half. Rendered by /california, and by /
  * for a signed-out visitor, where `gated` is set: the dashboard opens, the map
- * and search work, and opening a beach or My Beaches asks for a free account
+ * and search work, and beaches open up to a daily limit; past it, and for My
+ * Beaches, the factors and alerts, a free account is asked for
  * first (components/sandbox/AccountGate.tsx). A gated visitor is known to be
  * signed out, so their account is not looked up and the data is redacted
  * exactly as for a free account.
  */
-export default async function CaliforniaDashboard({ gated = false, pro, welcome }: {
+export default async function CaliforniaDashboard({ gated = false, pro, welcome, initialBeach = null }: {
   gated?: boolean;
+  /** A shared beach page (/california/beach/<slug>) opens on that beach, even when gated. */
+  initialBeach?: string | null;
   pro?: string;
   welcome?: string;
 }) {
@@ -119,6 +122,7 @@ export default async function CaliforniaDashboard({ gated = false, pro, welcome 
       outlooks={outlooks}
       tickerItems={tickerItems}
       gated={gated}
+      initialBeach={initialBeach}
     />
   );
 }

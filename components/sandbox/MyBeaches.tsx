@@ -18,7 +18,8 @@ export const FREE_STAR_LIMIT = 1;
  * Free readers can keep one beach; starring a second shows a short note with
  * the way to Pro instead. Taking a star off always works.
  */
-export function StarButton({ starKey, name, pro, onGetPro }: { starKey: string; name: string; pro: boolean; onGetPro: () => void }) {
+/** onLocked: a signed-out visitor on a shared beach page; the star asks for a free account instead. */
+export function StarButton({ starKey, name, pro, onGetPro, onLocked }: { starKey: string; name: string; pro: boolean; onGetPro: () => void; onLocked?: () => void }) {
   const { starred, toggle } = useStarredBeaches();
   const [limitNote, setLimitNote] = useState(false);
   const on = starred.includes(starKey);
@@ -31,6 +32,7 @@ export function StarButton({ starKey, name, pro, onGetPro }: { starKey: string; 
         aria-pressed={on}
         aria-label={on ? `Remove ${name} from My Beaches` : `Add ${name} to My Beaches`}
         onClick={() => {
+          if (onLocked) { onLocked(); return; }
           if (atLimit) {
             setLimitNote(true);
             posthog.capture("locked_feature_clicked", { board_location: "California", feature: "saved_beaches", star_key: starKey, beach_name: name, saved_count: starred.length });

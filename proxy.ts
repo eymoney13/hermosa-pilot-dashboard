@@ -11,7 +11,7 @@ import { accountRequired, isGatedPath } from "@/lib/accessGate";
 // With accounts required (lib/accessGate.ts, NEPTUNE_ACCOUNT_REQUIRED), a
 // signed-out reader who opens the forecast app at /california is sent to /,
 // which shows them the same dashboard and asks for a free account when they
-// open a beach. Not auth.protect(): that would drop them on a bare Clerk
+// pass the day's beach limit or reach a locked feature. Not auth.protect(): that would drop them on a bare Clerk
 // sign-in form with no explanation. The query string travels with them (UTM tags from QR codes).
 // app/[location]/page.tsx checks again on the server.
 //
