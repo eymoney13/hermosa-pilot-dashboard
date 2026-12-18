@@ -228,10 +228,9 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
     {environmental && <div className={s.slotEnvironmental}>{environmental}</div>}
     </aside>
 
-    {/* Full width under both columns, split in half: accuracy beside the
-        nearby beaches. */}
+    {/* Full width under both columns: the nearby beaches, then past
+        prediction accuracy below them. */}
     <div className={s.detailRow}>
-    <div className={s.slotAccuracy}><ForecastAccuracy accuracy={beach.accuracy} hidePercent={false} showOverallPercent /></div>
     {/* Where the beach is, then the beaches around it. */}
     {(Number.isFinite(beach.latitude) && Number.isFinite(beach.longitude)) && <section className={`${s.nearbySection} ${s.slotNearby}`} aria-labelledby="beach-location-heading">
       <h3 id="beach-location-heading">{nearby.length > 0 ? "Nearby beaches" : "Location"}</h3>
@@ -241,6 +240,8 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
       </div>
       {nearby.length > 0 && <ul className={s.beaches}>{nearby.map((neighbor) => <li key={neighbor.code}><button onClick={() => onSelect(neighbor.code)}><span className={s.neighborInfo}><span className={s.beachName}>{neighbor.name}</span><span className={s.neighborMeta}>{(3958.8 * 2 * Math.asin(Math.sqrt(Math.min(1, distanceScore(beach, neighbor))))).toFixed(1)} mi away · {neighbor.probability < beach.probability ? "Lower" : neighbor.probability > beach.probability ? "Higher" : "Same"} predicted risk</span></span><span className={`${s.band} ${s.listReading} ${bandClass(neighbor.status)}`}><span>{STATUS_BAND[neighbor.status].short} risk</span></span><ArrowRight size={16} aria-hidden="true" /></button></li>)}</ul>}
     </section>}
+    {/* Past prediction accuracy, after the beaches around it. */}
+    <div className={s.slotAccuracy}><ForecastAccuracy accuracy={beach.accuracy} hidePercent={false} showOverallPercent /></div>
     </div>
   </div>;
 }

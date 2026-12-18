@@ -667,9 +667,9 @@
 }
 
 /* Below the two-column width the beach page is one column again, in its
-   original order: reading, next days, what is driving it, outlook, accuracy,
-   alerts, nearby beaches. The column wrappers step aside (display: contents)
-   so the slots can be ordered across them. */
+   order: reading, next days, what is driving it, alerts, outlook, nearby
+   beaches, then past prediction accuracy. The column wrappers step aside
+   (display: contents) so the slots can be ordered across them. */
 @media (max-width: 1099px) {
   .detail { display: flex; flex-direction: column; }
   .detailMain, .detailSide, .detailRow { display: contents; }
@@ -678,8 +678,8 @@
   .slotWhy { order: 3; }
   .slotAlert { order: 4; }
   .slotEnvironmental { order: 5; }
-  .slotAccuracy { order: 6; }
-  .detail .slotNearby { order: 7; }
+  .detail .slotNearby { order: 6; }
+  .slotAccuracy { order: 7; }
 }
 
 /* The beach page's email-alert button: a small pill under the latest lab
@@ -707,7 +707,7 @@
 .detail .futureLocked { background: #fff; }
 .slotAlert { padding: 2px 0; }
 @media (min-width: 1100px) {
-  .detailRow { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; margin-top: 20px; }
+  .detailRow { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 20px; }
   .detailRow > .slotNearby { margin-top: 0; }
   .detailSide { gap: 14px; }
 }
