@@ -41,6 +41,7 @@ export default async function Home({
   if ((await auth()).userId) redirect(app);
 
   // Signed out: the dashboard itself, no landing page. They can look around
-  // the map and search; opening a beach or My Beaches asks for a free account.
+  // the map and search and open a few beaches a day; past that, and for My
+  // Beaches, the factors and alerts, a free account is asked for.
   return <CaliforniaDashboard gated />;
 }

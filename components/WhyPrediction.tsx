@@ -197,7 +197,14 @@ export default function WhyPrediction({
   title,
   showAccuracy = true,
   updatedAt = null,
+  factorsLock,
 }: {
+  /**
+   * A visitor without an account: the numbered factors are drawn blurred and
+   * out of reach, with this (the way to a free account) on top. The heading
+   * and its explanation stay readable.
+   */
+  factorsLock?: ReactNode;
   // Everything that sits above the contributing factors in this panel: the
   // probability readout, the risk key, and the week by the numbers. Passed as a
   // node rather than rebuilt here, because the tier palette, the band copy, the
@@ -347,7 +354,8 @@ export default function WhyPrediction({
                   These factors influence the model’s prediction, pushing risk up or down.
                   {updatedTime && <> Updated at {updatedTime}.</>}
                 </p>
-                <ol className="space-y-3 text-sm text-gray-700">
+                <div className={factorsLock ? "relative" : undefined}>
+                <ol className={`space-y-3 text-sm text-gray-700${factorsLock ? " blur-[6px] select-none pointer-events-none" : ""}`} inert={factorsLock ? true : undefined} aria-hidden={factorsLock ? true : undefined}>
                   {factors.map((factor, i) => {
                     // Explanation sits under its own factor rather than in one
                     // list further down, so a reader never has to count rows to
@@ -374,6 +382,8 @@ export default function WhyPrediction({
                     );
                   })}
                 </ol>
+                {factorsLock && <div className="absolute inset-0 grid place-items-center">{factorsLock}</div>}
+                </div>
               </div>
             )}
 

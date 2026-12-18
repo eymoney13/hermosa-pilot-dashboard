@@ -5,23 +5,33 @@ import Link from "next/link";
 import posthog from "posthog-js";
 import { ArrowRight, Check, X } from "lucide-react";
 import s from "./AccountGate.module.css";
+import { SIGNED_OUT_BEACH_LIMIT } from "./useSignedOutBeachLimit";
 
 /**
- * What the visitor tried to open when the gate appeared: a beach's circle on
- * the map, a beach from a search, a beach anywhere else on the page, or My
- * Beaches (the star).
+ * What the visitor tried to open when the gate appeared: one beach past the
+ * day's limit (useSignedOutBeachLimit.ts), My Beaches or the star, or email
+ * alerts. "factors" is the factors lock, which skips this and goes straight
+ * to /sign-up; its click is tracked under the same event. "search", "map" and "beach" were the
+ * triggers when every beach was gated; kept so old events still read.
  */
-export type GateTrigger = "search" | "map" | "beach" | "saved";
+export type GateTrigger = "limit" | "saved" | "factors" | "alerts" | "search" | "map" | "beach";
+
+const TITLE: Partial<Record<GateTrigger, string>> = {
+  limit: `You’ve viewed ${SIGNED_OUT_BEACH_LIMIT} beaches today`,
+  alerts: "Get alerts for your beach",
+  saved: "Save your favorite beach",
+};
 
 const FEATURES: { label: string; alerts?: boolean }[] = [
-  { label: "Access every beach and see what’s affecting water quality" },
+  { label: "Every beach, every day, and what’s affecting the water" },
   { label: "Star your favorite beach" },
   { label: "Notifications for your favorite beach", alerts: true },
 ];
 
 /**
- * The free-account gate at /. A signed-out visitor sees the dashboard and can
- * move the map and search; opening a beach or My Beaches opens this. Free
+ * The free-account gate for a visitor without an account (at /, or on a
+ * shared beach page). They can open and share beaches up to the day's limit;
+ * the triggers above open this. Free
  * account only: Pro is offered inside the app, on the locked 3-day forecast.
  * It can be closed: they go back to the map and it
  * opens again on their next try.
@@ -68,7 +78,7 @@ export default function AccountGate({ trigger, onClose, alertsEnabled }: {
     >
       <div className={s.body}>
         <button type="button" className={s.close} aria-label="Close" onClick={() => dialog.current?.close()}><X size={20} aria-hidden="true" /></button>
-        <h2 id="account-gate-title" className={s.title}>Create a free account to continue</h2>
+        <h2 id="account-gate-title" className={s.title}>{(trigger && TITLE[trigger]) ?? "Create a free account to continue"}</h2>
         <ul className={s.list}>
           {FEATURES.filter((f) => alertsEnabled || !f.alerts).map((f) => (
             <li key={f.label}><Check size={18} aria-hidden="true" />{f.label}</li>
