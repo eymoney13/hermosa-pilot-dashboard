@@ -6,6 +6,7 @@ import { featuresFor } from "./features";
 import { redactForEntitlement } from "./paywall";
 import { beachForSlug, beachSlugs } from "./beachSlug";
 import { nearestBeachNeighbors } from "./beachNeighbors";
+import { buildSummary } from "./summary";
 
 // The JSON API the iOS app reads (/api/v1/*).
 //
@@ -66,14 +67,46 @@ function summarize(beach: BeachData, slug: string): BeachSummary {
   };
 }
 
-export type BeachDetail = Omit<BeachData, "pastDays" | "forecast"> & {
+export type BeachDetail = Omit<BeachData, "pastDays" | "forecast" | "summary"> & {
   slug: string;
   pastDays: ApiDay[];
   forecast: ApiDay[];
+  /** "What we're seeing" for today, as paragraphs. Always set. */
+  summary: string[];
 };
 
+/**
+ * Today's written summary. A locked beach already carries the free version
+ * (lib/paywall.ts); for an entitled reader the web builds it in the browser
+ * from the drivers (BeachCard), which a native client cannot, so it is built
+ * here with the same inputs, outlook sentence included.
+ */
+function todaySummary(beach: BeachData): string[] {
+  if (beach.summary) return beach.summary;
+  const features = featuresFor("california");
+  if (!features.predictionSummary) return [];
+  return buildSummary({
+    name: beach.proseName,
+    verdict: features.binaryVerdict ? beach.verdict : null,
+    date: beach.predictionDate,
+    timeframe: "today",
+    noRecentSample: beach.noRecentSample,
+    drivers: beach.drivers,
+    conditions: beach.conditions,
+    forecast: beach.forecast,
+    status: features.binaryVerdict ? null : beach.status,
+    spillPlace: beach.spill?.tier === "closure" ? beach.spill.place : null,
+  });
+}
+
 function detail(beach: BeachData, slug: string): BeachDetail {
-  return { ...beach, slug, pastDays: beach.pastDays.map(apiDay), forecast: beach.forecast.map(apiDay) };
+  return {
+    ...beach,
+    slug,
+    summary: todaySummary(beach),
+    pastDays: beach.pastDays.map(apiDay),
+    forecast: beach.forecast.map(apiDay),
+  };
 }
 
 /** The reader's access, and the board already redacted for it. */
