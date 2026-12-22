@@ -1,7 +1,7 @@
 import { useNavigation } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import type { BeachListResponse, BeachSummary } from '@/api/types';
 import { useApi } from '@/api/use-api';
@@ -126,11 +126,21 @@ function RowCard({ beaches }: { beaches: { beach: BeachSummary; meta?: string }[
 /** Asks for location when "near me" is still the fallback centre. */
 function LocationPrompt({ state, onRequest }: { state: ReturnType<typeof useLocation>['state']; onRequest: () => void }) {
   if (state.kind === 'ready' || state.kind === 'loading' || state.kind === 'unavailable') return null;
-  const settings = !state.canAsk;
+  const locating = state.kind === 'locating';
+  const settings = state.kind === 'denied' && !state.canAsk;
+  const label = locating
+    ? 'Finding beaches near you…'
+    : settings
+      ? 'Turn on location in Settings'
+      : state.kind === 'failed'
+        ? 'Couldn’t find your location. Try again'
+        : 'Use my location';
   return (
     <Pressable
       onPress={settings ? () => Linking.openSettings() : onRequest}
+      disabled={locating}
       accessibilityRole="button"
+      accessibilityState={{ busy: locating }}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
@@ -142,10 +152,12 @@ function LocationPrompt({ state, onRequest }: { state: ReturnType<typeof useLoca
         borderColor: colors.chipBorder,
         backgroundColor: pressed ? '#e1f0ee' : colors.chip,
       })}>
-      <SymbolView name="location.fill" size={14} tintColor={colors.tint} />
-      <Text style={{ fontFamily: font.semibold, fontSize: 14, color: colors.chipText }}>
-        {settings ? 'Turn on location in Settings' : 'Use my location'}
-      </Text>
+      {locating ? (
+        <ActivityIndicator size="small" color={colors.tint} />
+      ) : (
+        <SymbolView name="location.fill" size={14} tintColor={colors.tint} />
+      )}
+      <Text style={{ fontFamily: font.semibold, fontSize: 14, color: colors.chipText }}>{label}</Text>
     </Pressable>
   );
 }
