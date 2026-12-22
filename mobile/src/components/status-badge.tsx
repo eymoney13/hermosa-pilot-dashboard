@@ -2,24 +2,30 @@ import { Text, View } from 'react-native';
 
 import type { Status } from '@/api/types';
 import { STATUS_FILL, STATUS_ON_FILL } from '@/theme/colors';
-import { percent, STATUS_SHORT } from '@/utils/format';
+import { font } from '@/theme/fonts';
+import { percent } from '@/utils/format';
 
-/** A beach's reading as a coloured pill: "44% · Moderate". */
-export function StatusBadge({ status, probability }: { status: Status; probability: number }) {
+/** The percentage in a solid tier-coloured square, as in the site's lists. */
+export function ReadingSquare({ status, probability, size = 40 }: { status: Status; probability: number; size?: number }) {
   return (
     <View
       style={{
-        backgroundColor: STATUS_FILL[status],
-        borderRadius: 8,
+        width: size,
+        height: size,
+        borderRadius: 7,
         borderCurve: 'continuous',
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        minWidth: 64,
         alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: STATUS_FILL[status],
       }}>
       <Text
-        style={{ color: STATUS_ON_FILL[status], fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
-        {percent(probability)} · {STATUS_SHORT[status]}
+        style={{
+          fontFamily: font.bold,
+          fontSize: size >= 40 ? 13 : 11,
+          color: STATUS_ON_FILL[status],
+          fontVariant: ['tabular-nums'],
+        }}>
+        {percent(probability)}
       </Text>
     </View>
   );

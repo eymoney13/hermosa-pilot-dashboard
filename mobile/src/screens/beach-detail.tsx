@@ -1,21 +1,28 @@
-import { Stack } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { openBrowserAsync } from 'expo-web-browser';
-import type { ReactNode } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
-import type { BeachDetail, BeachDetailResponse, Day } from '@/api/types';
+import type { BeachDetail, BeachDetailResponse, Day, Driver, Status } from '@/api/types';
 import { useApi } from '@/api/use-api';
-import { BeachRow } from '@/components/beach-row';
+import { BeachRow, RowDivider } from '@/components/beach-row';
+import { Card, CardTitle, Eyebrow } from '@/components/card';
 import { LoadError, Loading } from '@/components/load-state';
-import { colors, STATUS_FILL, STATUS_ON_FILL } from '@/theme/colors';
-import { longDate, monthDay, percent, STATUS_LABEL, weekdayShort } from '@/utils/format';
+import { colors, SCALE, SCALE_TICKS, TONE } from '@/theme/colors';
+import { font } from '@/theme/fonts';
+import { longDate, monthDay, percent, STATUS_SHORT, weekdayShort } from '@/utils/format';
 
 const ADVISORY_URL = 'http://publichealth.lacounty.gov/phcommon/public/eh/water_quality/beach_grades.cfm';
 // lib/data.ts ACCURACY_MIN_SAMPLES: below this, no percentage is claimed.
 const ACCURACY_MIN_SAMPLES = 5;
 
-/** One beach: today's reading, the days around it, why, and how often we've been right. */
+// components/sandbox/riskTone.ts riskSummary: the line under the heading.
+const RISK_SUMMARY: Record<Status, string> = {
+  Normal: 'Likely below the swimming limit',
+  'Slightly elevated': 'May be elevated, likely still below the limit',
+  'Not recommended': 'Likely above the swimming limit',
+};
+
+/** One beach: today's reading, the next days, why, and how often we've been right. */
 export function BeachDetailScreen({ slug }: { slug: string }) {
   const { data, error, loading, refreshing, refresh } = useApi<BeachDetailResponse>(
     `/beaches/${encodeURIComponent(slug)}`,
@@ -27,257 +34,323 @@ export function BeachDetailScreen({ slug }: { slug: string }) {
   const { beach, neighbors } = data;
 
   return (
-    <>
-      <Stack.Screen options={{ title: beach.name }} />
-      <ScrollView
+    <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 48 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
-        <Today beach={beach} />
-        <DayStrip beach={beach} />
+        contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.tint} />}>
+        <View style={{ gap: 4, paddingHorizontal: 2 }}>
+          <Text selectable style={{ fontFamily: font.headingHeavy, fontSize: 26, lineHeight: 31, color: colors.ink }}>
+            {beach.name}
+          </Text>
+          <Text style={{ fontFamily: font.body, fontSize: 14, color: colors.secondaryLabel }}>
+            California · {monthDay(beach.predictionDate)}
+          </Text>
+        </View>
+
+        {beach.spill ? <SpillNotice spill={beach.spill} /> : null}
+        <TodayHero beach={beach} />
+        <NextDays beach={beach} />
 
         {beach.summary.length > 0 ? (
-          <Section title="What we’re seeing">
-            <Card>
-              <View style={{ gap: 10 }}>
-                {beach.summary.map((paragraph, i) => (
-                  <Text key={i} selectable style={{ color: colors.label, fontSize: 16, lineHeight: 23 }}>
-                    {paragraph}
-                  </Text>
-                ))}
-              </View>
-            </Card>
-          </Section>
-        ) : null}
-
-        {beach.factors.length > 0 ? (
-          <Section title="Top contributing factors">
-            <Card>
-              <View style={{ gap: 8 }}>
-                {beach.factors.map((factor, i) => (
-                  <Text key={factor} style={{ color: colors.label, fontSize: 16 }}>
-                    {i + 1}. {factor}
-                  </Text>
-                ))}
-              </View>
-            </Card>
-          </Section>
-        ) : null}
-
-        <AccuracySection beach={beach} />
-
-        {beach.locked ? (
           <Card>
-            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              <SymbolView name="lock.fill" size={18} tintColor={colors.secondaryLabel as string} />
-              <Text style={{ flex: 1, color: colors.secondaryLabel, fontSize: 15, lineHeight: 21 }}>
-                The 3-day forecast, past days and the full breakdown are included with Neptune Pro.
-              </Text>
+            <CardTitle>What we’re seeing</CardTitle>
+            <View style={{ gap: 12 }}>
+              {beach.summary.map((paragraph, i) => (
+                <Text key={i} selectable style={{ fontFamily: font.body, fontSize: 15, lineHeight: 23, color: colors.ink }}>
+                  {paragraph}
+                </Text>
+              ))}
             </View>
           </Card>
         ) : null}
 
+        <Factors beach={beach} />
+
         {neighbors.north || neighbors.south ? (
-          <Section title="Nearby beaches">
-            <View style={{ borderRadius: 12, borderCurve: 'continuous', overflow: 'hidden' }}>
-              {neighbors.north ? <BeachRow beach={neighbors.north} /> : null}
-              {neighbors.north && neighbors.south ? (
-                <View style={{ height: 1, marginLeft: 16, backgroundColor: colors.separator }} />
-              ) : null}
-              {neighbors.south ? <BeachRow beach={neighbors.south} /> : null}
+          <Card padded={false}>
+            <View style={{ paddingHorizontal: 18, paddingTop: 18, paddingBottom: 6 }}>
+              <CardTitle>Nearby beaches</CardTitle>
             </View>
-          </Section>
+            {neighbors.north ? <BeachRow beach={neighbors.north} eyebrow="North" /> : null}
+            {neighbors.north && neighbors.south ? <RowDivider /> : null}
+            {neighbors.south ? <BeachRow beach={neighbors.south} eyebrow="South" /> : null}
+            <View style={{ height: 6 }} />
+          </Card>
         ) : null}
 
-        <View style={{ gap: 6 }}>
-          <Text style={{ color: colors.secondaryLabel, fontSize: 13, lineHeight: 18 }}>
-            Neptune is a forecast, not an official advisory. For closures and posted warnings, check the county
-            health department.
+        <Accuracy beach={beach} />
+
+        <View style={{ gap: 8, paddingHorizontal: 2, paddingTop: 4 }}>
+          <Text style={{ fontFamily: font.body, fontSize: 12, lineHeight: 18, color: colors.secondaryLabel }}>
+            Forecasts are estimates based on environmental data. For official beach advisories, check your local or
+            state public health agency.
           </Text>
           <Pressable onPress={() => openBrowserAsync(ADVISORY_URL)} accessibilityRole="link" hitSlop={8}>
-            <Text style={{ color: colors.tint, fontSize: 13 }}>LA County beach water quality</Text>
+            <Text style={{ fontFamily: font.semibold, fontSize: 12, color: colors.tint }}>
+              LA County beach water quality ↗
+            </Text>
           </Pressable>
         </View>
-      </ScrollView>
-    </>
-  );
-}
-
-function Today({ beach }: { beach: BeachDetail }) {
-  return (
-    <View style={{ gap: 12 }}>
-      {beach.spill ? (
-        <View
-          style={{
-            flexDirection: 'row',
-            gap: 10,
-            alignItems: 'center',
-            padding: 12,
-            borderRadius: 12,
-            borderCurve: 'continuous',
-            backgroundColor: STATUS_FILL['Not recommended'],
-          }}>
-          <SymbolView name="exclamationmark.triangle.fill" size={18} tintColor="#ffffff" />
-          <Text style={{ flex: 1, color: '#ffffff', fontSize: 15, fontWeight: '600' }}>
-            {beach.spill.tier === 'closure'
-              ? `Sewage spill reported at ${beach.spill.place}. Stay out of the water.`
-              : `Sewage spill reported nearby, at ${beach.spill.place}.`}
-          </Text>
-        </View>
-      ) : null}
-      <Card>
-        <View style={{ gap: 8 }}>
-          <Text style={{ color: colors.secondaryLabel, fontSize: 15, fontWeight: '600' }}>
-            Today · {longDate(beach.predictionDate)}
-          </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View
-              style={{
-                backgroundColor: STATUS_FILL[beach.status],
-                borderRadius: 14,
-                borderCurve: 'continuous',
-                paddingHorizontal: 14,
-                paddingVertical: 8,
-              }}>
-              <Text
-                style={{
-                  color: STATUS_ON_FILL[beach.status],
-                  fontSize: 34,
-                  fontWeight: '700',
-                  fontVariant: ['tabular-nums'],
-                }}>
-                {percent(beach.probability)}
-              </Text>
-            </View>
-            <Text style={{ flex: 1, color: colors.label, fontSize: 20, fontWeight: '600' }}>
-              {STATUS_LABEL[beach.status]}
-            </Text>
-          </View>
-          <Text style={{ color: colors.secondaryLabel, fontSize: 13, lineHeight: 18 }}>
-            Our estimated chance that bacteria exceed the EPA safe-swimming limit.
-            {beach.noRecentSample ? ' No recent lab sample here, so this rests on weather and ocean conditions.' : ''}
-          </Text>
-        </View>
-      </Card>
-    </View>
-  );
-}
-
-/** Past days, today and the forecast, side by side. Locked days show a lock. */
-function DayStrip({ beach }: { beach: BeachDetail }) {
-  const today: Day = { date: beach.predictionDate, probability: beach.probability, status: beach.status };
-  const days: { day: Day; isToday: boolean }[] = [
-    ...beach.pastDays.map((day) => ({ day, isToday: false })),
-    { day: today, isToday: true },
-    ...beach.forecast.map((day) => ({ day, isToday: false })),
-  ];
-  if (days.length <= 1) return null;
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-      {days.map(({ day, isToday }) => (
-        <View
-          key={day.date}
-          accessibilityLabel={
-            day.locked
-              ? `${longDate(day.date)}: included with Pro`
-              : `${longDate(day.date)}: ${percent(day.probability)}, ${STATUS_LABEL[day.status]}`
-          }
-          style={{
-            width: 64,
-            alignItems: 'center',
-            gap: 6,
-            paddingVertical: 10,
-            borderRadius: 12,
-            borderCurve: 'continuous',
-            backgroundColor: colors.card,
-            borderWidth: isToday ? 2 : 0,
-            borderColor: colors.tint,
-          }}>
-          <Text style={{ color: colors.secondaryLabel, fontSize: 12, fontWeight: '600' }}>
-            {isToday ? 'Today' : weekdayShort(day.date)}
-          </Text>
-          <Text style={{ color: colors.tertiaryLabel, fontSize: 11 }}>{monthDay(day.date)}</Text>
-          {day.locked ? (
-            <View style={{ height: 26, justifyContent: 'center' }}>
-              <SymbolView name="lock.fill" size={14} tintColor={colors.tertiaryLabel as string} />
-            </View>
-          ) : (
-            <View
-              style={{
-                height: 26,
-                minWidth: 44,
-                borderRadius: 7,
-                justifyContent: 'center',
-                alignItems: 'center',
-                backgroundColor: STATUS_FILL[day.status],
-              }}>
-              <Text
-                style={{
-                  color: STATUS_ON_FILL[day.status],
-                  fontSize: 13,
-                  fontWeight: '700',
-                  fontVariant: ['tabular-nums'],
-                }}>
-                {percent(day.probability)}
-              </Text>
-            </View>
-          )}
-        </View>
-      ))}
     </ScrollView>
   );
 }
 
-function AccuracySection({ beach }: { beach: BeachDetail }) {
+function SpillNotice({ spill }: { spill: NonNullable<BeachDetail['spill']> }) {
+  const tone = TONE['Not recommended'];
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        gap: 10,
+        alignItems: 'flex-start',
+        padding: 14,
+        borderRadius: 14,
+        borderCurve: 'continuous',
+        backgroundColor: tone.bg,
+        borderWidth: 1,
+        borderColor: '#f1c9c0',
+      }}>
+      <SymbolView name="exclamationmark.triangle.fill" size={18} tintColor={tone.fg} />
+      <Text style={{ flex: 1, fontFamily: font.semibold, fontSize: 14, lineHeight: 20, color: tone.fg }}>
+        {spill.tier === 'closure'
+          ? `Sewage spill reported at ${spill.place}. Stay out of the water until it reopens.`
+          : `Sewage spill reported nearby, at ${spill.place}.`}
+      </Text>
+    </View>
+  );
+}
+
+/** Today's reading on a card tinted by its band, with the scale underneath. */
+function TodayHero({ beach }: { beach: BeachDetail }) {
+  const tone = TONE[beach.status];
+  return (
+    <View style={{ backgroundColor: tone.bg, borderRadius: 16, borderCurve: 'continuous', padding: 20, gap: 14 }}>
+      <Eyebrow color={tone.fg}>Today</Eyebrow>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text
+          style={{ flex: 1, fontFamily: font.headingSemi, fontSize: 34, lineHeight: 39, letterSpacing: -1, color: tone.fg }}>
+          {STATUS_SHORT[beach.status]} risk
+        </Text>
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text style={{ fontFamily: font.bold, fontSize: 28, color: tone.fg, fontVariant: ['tabular-nums'] }}>
+            {percent(beach.probability)}
+          </Text>
+          <Text style={{ fontFamily: font.medium, fontSize: 11, lineHeight: 14, color: tone.fg, textAlign: 'right' }}>
+            chance of unsafe{'\n'}bacteria levels
+          </Text>
+        </View>
+      </View>
+      <Text style={{ fontFamily: font.body, fontSize: 16, lineHeight: 24, color: tone.fg }}>
+        {RISK_SUMMARY[beach.status]}
+        {beach.noRecentSample ? '. No recent lab sample here, so this rests on weather and ocean conditions.' : ''}
+      </Text>
+      <Scale probability={beach.probability} />
+      <Text style={{ fontFamily: font.body, fontSize: 12, lineHeight: 18, color: tone.fg }}>
+        Neptune model prediction. Always follow official beach advisories.
+      </Text>
+    </View>
+  );
+}
+
+// Where a probability sits on the bar: its tier's quarter, then how far
+// through the tier's range (components/sandbox/SandboxBeachDetail.tsx).
+function scalePosition(probability: number): number {
+  const pct = Math.max(0, Math.min(1, probability)) * 100;
+  const i = Math.max(0, [30, 50, 75, Infinity].findIndex((max) => pct < max));
+  const low = SCALE_TICKS[i];
+  const high = SCALE_TICKS[i + 1];
+  return (i + Math.min(1, (pct - low) / (high - low))) * 25;
+}
+
+function Scale({ probability }: { probability: number }) {
+  const left = scalePosition(probability);
+  return (
+    <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ gap: 6 }}>
+      <View style={{ height: 22, justifyContent: 'center' }}>
+        <View style={{ flexDirection: 'row', height: 8, borderRadius: 999, overflow: 'hidden', gap: 2 }}>
+          {SCALE.map((tier) => (
+            <View key={tier.label} style={{ flex: 1, backgroundColor: tier.color }} />
+          ))}
+        </View>
+        <View
+          style={{
+            position: 'absolute',
+            left: `${left}%`,
+            width: 22,
+            height: 22,
+            marginLeft: -11,
+            borderRadius: 11,
+            backgroundColor: '#ffffff',
+            borderWidth: 2.5,
+            borderColor: colors.marker,
+            boxShadow: '0 1px 3px rgba(0,0,0,0.25)',
+          }}
+        />
+      </View>
+      <View style={{ flexDirection: 'row' }}>
+        {SCALE.map((tier) => (
+          <Text
+            key={tier.label}
+            style={{ flex: 1, textAlign: 'center', fontFamily: font.semibold, fontSize: 11, color: tier.text }}>
+            {tier.label}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** The forecast days after today, as cards. Locked days show a blank reading. */
+function NextDays({ beach }: { beach: BeachDetail }) {
+  if (beach.forecast.length === 0) return null;
+  const anyLocked = beach.forecast.some((d) => d.locked);
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {beach.forecast.map((day) => (
+          <DayCard key={day.date} day={day} />
+        ))}
+      </View>
+      {anyLocked ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 2 }}>
+          <SymbolView name="lock.fill" size={12} tintColor={colors.secondaryLabel} />
+          <Text style={{ fontFamily: font.medium, fontSize: 13, color: colors.secondaryLabel }}>
+            The 3-day forecast is included with Neptune Pro.
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function DayCard({ day }: { day: Day }) {
+  const shared = {
+    flex: 1,
+    gap: 6,
+    padding: 12,
+    borderRadius: 12,
+    borderCurve: 'continuous' as const,
+  };
+  if (day.locked) {
+    return (
+      <View
+        accessibilityLabel={`${longDate(day.date)}: included with Neptune Pro`}
+        style={{ ...shared, backgroundColor: colors.card, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.separator }}>
+        <DayHeading date={day.date} color={colors.ink} />
+        <Text style={{ fontFamily: font.bold, fontSize: 20, color: colors.separator }}>––%</Text>
+        <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.locked }} />
+      </View>
+    );
+  }
+  const tone = TONE[day.status];
+  return (
+    <View
+      accessibilityLabel={`${longDate(day.date)}: ${percent(day.probability)}, ${STATUS_SHORT[day.status]} risk`}
+      style={{ ...shared, backgroundColor: tone.bg }}>
+      <DayHeading date={day.date} color={tone.fg} />
+      <Text style={{ fontFamily: font.bold, fontSize: 20, color: tone.fg, fontVariant: ['tabular-nums'] }}>
+        {percent(day.probability)}
+      </Text>
+      <Text style={{ fontFamily: font.semibold, fontSize: 12, color: tone.fg }}>{STATUS_SHORT[day.status]} risk</Text>
+    </View>
+  );
+}
+
+function DayHeading({ date, color }: { date: string; color: string }) {
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+      <Text style={{ fontFamily: font.bold, fontSize: 15, color }}>{weekdayShort(date)}</Text>
+      <Text style={{ fontFamily: font.body, fontSize: 11, color: colors.secondaryLabel }}>{monthDay(date)}</Text>
+    </View>
+  );
+}
+
+/** What is pushing today's reading up or down. */
+function Factors({ beach }: { beach: BeachDetail }) {
+  const drivers: Driver[] =
+    beach.drivers.length > 0
+      ? beach.drivers.slice(0, 5)
+      : beach.factors.map((factor) => ({ factor, direction: 'increasing risk' as const }));
+  if (drivers.length === 0) return null;
+  return (
+    <Card>
+      <CardTitle subtitle="These push today’s prediction up or down.">Top contributing factors</CardTitle>
+      <View style={{ gap: 14 }}>
+        {drivers.map((d) => {
+          const up = d.direction === 'increasing risk';
+          return (
+            <View key={d.factor} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+              <View
+                style={{
+                  width: 26,
+                  height: 26,
+                  borderRadius: 13,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: up ? TONE['Not recommended'].bg : TONE.Normal.bg,
+                }}>
+                <SymbolView
+                  name={up ? 'arrow.up' : 'arrow.down'}
+                  size={13}
+                  weight="bold"
+                  tintColor={up ? TONE['Not recommended'].fg : TONE.Normal.fg}
+                />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ fontFamily: font.semibold, fontSize: 15, color: colors.ink }}>{d.factor}</Text>
+                {d.note ? (
+                  <Text style={{ fontFamily: font.body, fontSize: 13, lineHeight: 19, color: colors.secondaryLabel }}>
+                    {d.note}
+                  </Text>
+                ) : (
+                  <Text style={{ fontFamily: font.body, fontSize: 13, color: colors.secondaryLabel }}>
+                    {up ? 'Raises the risk' : 'Lowers the risk'}
+                  </Text>
+                )}
+              </View>
+            </View>
+          );
+        })}
+      </View>
+    </Card>
+  );
+}
+
+function Accuracy({ beach }: { beach: BeachDetail }) {
   const { totalSamples, totalMatches, samples } = beach.accuracy;
   if (totalSamples < ACCURACY_MIN_SAMPLES) return null;
   const pct = Math.round((totalMatches / totalSamples) * 100);
   return (
-    <Section title="Past prediction accuracy">
-      <Card>
-        <View style={{ gap: 10 }}>
-          <Text style={{ color: colors.label, fontSize: 16, lineHeight: 22 }}>
-            Matched the lab result{' '}
-            <Text style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>{pct}%</Text> of the time, across{' '}
-            {totalSamples} lab samples.
+    <Card>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <SymbolView name="target" size={20} tintColor={colors.tint} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ fontFamily: font.semibold, fontSize: 15, color: colors.ink }}>
+            Past prediction accuracy: {pct}%
           </Text>
-          {samples.length > 0 ? (
-            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-              {samples.map((s) => (
-                <View
-                  key={s.date}
-                  accessibilityLabel={`${longDate(s.date)}: ${s.match ? 'matched' : 'missed'}`}
-                  style={{ alignItems: 'center', gap: 4 }}>
-                  <SymbolView
-                    name={s.match ? 'checkmark.circle.fill' : 'xmark.circle.fill'}
-                    size={22}
-                    tintColor={s.match ? '#3B8A1E' : (colors.danger as string)}
-                  />
-                  <Text style={{ color: colors.tertiaryLabel, fontSize: 11 }}>{monthDay(s.date)}</Text>
-                </View>
-              ))}
-            </View>
-          ) : null}
+          <Text style={{ fontFamily: font.body, fontSize: 13, color: colors.secondaryLabel }}>
+            Based on {totalSamples} lab samples
+          </Text>
         </View>
-      </Card>
-    </Section>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View style={{ gap: 8 }}>
-      <Text style={{ color: colors.label, fontSize: 20, fontWeight: '700' }}>{title}</Text>
-      {children}
-    </View>
-  );
-}
-
-function Card({ children }: { children: ReactNode }) {
-  return (
-    <View style={{ backgroundColor: colors.card, borderRadius: 12, borderCurve: 'continuous', padding: 16 }}>
-      {children}
-    </View>
+      </View>
+      {samples.length > 0 ? (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 }}>
+          {samples.map((s) => (
+            <View
+              key={s.date}
+              accessibilityLabel={`${longDate(s.date)}: ${s.match ? 'matched the lab' : 'missed'}`}
+              style={{ alignItems: 'center', gap: 4 }}>
+              <SymbolView
+                name={s.match ? 'checkmark.circle.fill' : 'xmark.circle.fill'}
+                size={22}
+                tintColor={s.match ? '#4f8a3c' : TONE['Not recommended'].fg}
+              />
+              <Text style={{ fontFamily: font.body, fontSize: 10, color: colors.secondaryLabel }}>{monthDay(s.date)}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </Card>
   );
 }

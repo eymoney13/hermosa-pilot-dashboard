@@ -1,8 +1,10 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
+import { colors } from '@/theme/colors';
+
 export default function TabsLayout() {
   return (
-    <NativeTabs>
+    <NativeTabs tintColor={colors.tint}>
       <NativeTabs.Trigger name="(index)">
         <NativeTabs.Trigger.Label>Beaches</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'list.bullet', selected: 'list.bullet' }} md="list" />

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput } from 'react-native';
 
 import { colors } from '@/theme/colors';
+import { font } from '@/theme/fonts';
 
 type Step =
   | { kind: 'email' }
@@ -125,7 +126,7 @@ export function SignInScreen() {
       contentContainerStyle={{ padding: 20, gap: 16 }}>
       {step.kind === 'email' ? (
         <>
-          <Text style={{ color: colors.secondaryLabel, fontSize: 15, lineHeight: 21 }}>
+          <Text style={{ fontFamily: font.body, color: colors.secondaryLabel, fontSize: 15, lineHeight: 21 }}>
             Use the same account as on projectneptune.co. Pro unlocks here when you sign in.
           </Text>
           {process.env.EXPO_OS === 'ios' ? (
@@ -137,7 +138,7 @@ export function SignInScreen() {
               onPress={busy ? () => {} : signInWithApple}
             />
           ) : null}
-          <Text style={{ color: colors.tertiaryLabel, fontSize: 13, textAlign: 'center' }}>or use your email</Text>
+          <Text style={{ fontFamily: font.body, color: colors.tertiaryLabel, fontSize: 13, textAlign: 'center' }}>or use your email</Text>
           <Field
             value={email}
             onChangeText={setEmail}
@@ -153,7 +154,7 @@ export function SignInScreen() {
 
       {step.kind === 'sign-up-password' ? (
         <>
-          <Text style={{ color: colors.label, fontSize: 17, lineHeight: 23 }}>
+          <Text style={{ fontFamily: font.body, color: colors.label, fontSize: 17, lineHeight: 23 }}>
             No account uses {email.trim()} yet. Choose a password to create one.
           </Text>
           <Field
@@ -172,7 +173,7 @@ export function SignInScreen() {
 
       {step.kind === 'sign-in-code' || step.kind === 'sign-up-code' ? (
         <>
-          <Text style={{ color: colors.label, fontSize: 17, lineHeight: 23 }}>
+          <Text style={{ fontFamily: font.body, color: colors.label, fontSize: 17, lineHeight: 23 }}>
             We emailed a 6-digit code to {email.trim()}.
           </Text>
           <Field
@@ -196,7 +197,7 @@ export function SignInScreen() {
       ) : null}
 
       {error ? (
-        <Text selectable style={{ color: colors.danger, fontSize: 15, lineHeight: 21 }}>
+        <Text selectable style={{ fontFamily: font.body, color: colors.danger, fontSize: 15, lineHeight: 21 }}>
           {error}
         </Text>
       ) : null}
@@ -214,11 +215,14 @@ function Field(props: React.ComponentProps<typeof TextInput>) {
       style={{
         backgroundColor: colors.card,
         color: colors.label,
+        fontFamily: font.body,
         fontSize: 17,
         paddingHorizontal: 14,
         paddingVertical: 14,
         borderRadius: 12,
         borderCurve: 'continuous',
+        borderWidth: 1,
+        borderColor: colors.separator,
       }}
     />
   );
@@ -241,7 +245,7 @@ function PrimaryButton({ title, onPress, busy, disabled }: { title: string; onPr
         backgroundColor: colors.tint,
         opacity: inactive ? 0.5 : pressed ? 0.8 : 1,
       })}>
-      {busy ? <ActivityIndicator color="#ffffff" /> : <Text style={{ color: '#ffffff', fontSize: 17, fontWeight: '600' }}>{title}</Text>}
+      {busy ? <ActivityIndicator color="#ffffff" /> : <Text style={{ fontFamily: font.bold, color: '#ffffff', fontSize: 17 }}>{title}</Text>}
     </Pressable>
   );
 }
@@ -249,7 +253,7 @@ function PrimaryButton({ title, onPress, busy, disabled }: { title: string; onPr
 function TextButton({ title, onPress }: { title: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center' }}>
-      <Text style={{ color: colors.tint, fontSize: 15 }}>{title}</Text>
+      <Text style={{ fontFamily: font.semibold, color: colors.tint, fontSize: 15 }}>{title}</Text>
     </Pressable>
   );
 }
