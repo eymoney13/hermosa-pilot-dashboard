@@ -43,7 +43,13 @@
       "@clerk/expo",
       "expo-secure-store",
       "expo-maps",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Neptune uses your location to show the beaches nearest you."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

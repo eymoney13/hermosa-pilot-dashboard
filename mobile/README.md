@@ -28,8 +28,10 @@ Run the web app (`npm run dev` in the repo root) alongside it. Leave
 
 ## Layout
 
-- `src/app/` routes only (Expo Router): tabs for Beaches, Map, Account; a
-  shared `beach/[slug]` screen; a `sign-in` modal.
+- `src/app/` routes only (Expo Router): tabs for Search, Map and My Beaches;
+  shared `beach/[slug]` and `account` screens; a `sign-in` modal.
+- `src/state/my-beaches.ts` starred beaches, kept on the phone (as the site
+  keeps them in the browser).
 - `src/screens/` the screens those routes render.
 - `src/api/` the API client and response types. The types are copied from the
   server: change `../lib/mobileApi.ts` and `src/api/types.ts` together.

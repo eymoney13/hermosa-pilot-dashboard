@@ -1,12 +1,15 @@
+import { useAuth } from '@clerk/expo';
+import { Stack, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { openBrowserAsync } from 'expo-web-browser';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import type { BeachDetail, BeachDetailResponse, Day, Driver, Status } from '@/api/types';
 import { useApi } from '@/api/use-api';
 import { BeachRow, RowDivider } from '@/components/beach-row';
 import { Card, CardTitle, Eyebrow } from '@/components/card';
 import { LoadError, Loading } from '@/components/load-state';
+import { FREE_STAR_LIMIT, useMyBeaches } from '@/state/my-beaches';
 import { colors, SCALE, SCALE_TICKS, TONE } from '@/theme/colors';
 import { font } from '@/theme/fonts';
 import { longDate, monthDay, percent, STATUS_SHORT, weekdayShort } from '@/utils/format';
@@ -34,7 +37,11 @@ export function BeachDetailScreen({ slug }: { slug: string }) {
   const { beach, neighbors } = data;
 
   return (
-    <ScrollView
+    <>
+      <Stack.Screen
+        options={{ headerRight: () => <StarButton code={beach.code} name={beach.name} pro={data.entitled} /> }}
+      />
+      <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }}
@@ -92,7 +99,38 @@ export function BeachDetailScreen({ slug }: { slug: string }) {
             </Text>
           </Pressable>
         </View>
-    </ScrollView>
+      </ScrollView>
+    </>
+  );
+}
+
+/**
+ * Adds the beach to My Beaches or takes it off. Saving needs an account, and
+ * a free account keeps one beach (as on the site); removing always works.
+ */
+function StarButton({ code, name, pro }: { code: string; name: string; pro: boolean }) {
+  const { has, toggle, starred } = useMyBeaches();
+  const { isSignedIn } = useAuth();
+  const router = useRouter();
+  const on = has(code);
+  const onPress = () => {
+    if (on) return toggle(code);
+    if (!isSignedIn) return router.push('/sign-in');
+    if (!pro && starred.length >= FREE_STAR_LIMIT) {
+      return Alert.alert('Free accounts can save one beach', 'Remove the beach in My Beaches to save this one instead.');
+    }
+    toggle(code);
+  };
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={10}
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      accessibilityLabel={on ? `Remove ${name} from My Beaches` : `Add ${name} to My Beaches`}
+      style={{ paddingHorizontal: 6 }}>
+      <SymbolView name={on ? 'star.fill' : 'star'} size={22} tintColor={on ? '#e0a526' : colors.tint} />
+    </Pressable>
   );
 }
 
