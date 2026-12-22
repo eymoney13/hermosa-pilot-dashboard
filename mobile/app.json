@@ -50,7 +50,11 @@
       "reactCompiler": true
     },
     "extra": {
-      "apiUrl": "https://dashboard.projectneptune.co"
-    }
+      "apiUrl": "https://dashboard.projectneptune.co",
+      "eas": {
+        "projectId": "03c0d1dd-d43b-4546-beb9-321dca5e7064"
+      }
+    },
+    "owner": "neptune-app"
   }
 }
