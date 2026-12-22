@@ -3,7 +3,7 @@ import SandboxDashboard from "@/components/sandbox/SandboxDashboard";
 import AccountControl from "@/components/AccountControl";
 import { accountRequired } from "@/lib/accessGate";
 import { promoEnabled } from "@/lib/promoAccess";
-import { loadDashboardData } from "@/lib/loadData";
+import { loadCaliforniaBoard } from "@/lib/californiaBoard";
 import { isAlertsConfigured } from "@/lib/alerts";
 import { accountStatus } from "@/lib/entitlement";
 import { isClerkConfigured } from "@/lib/clerkConfig";
@@ -13,9 +13,7 @@ import { redactForEntitlement } from "@/lib/paywall";
 import { getLocation } from "@/lib/data";
 import { featuresFor } from "@/lib/features";
 import { loadOutlookNetwork, outlooksEnabled } from "@/lib/outlooks/load";
-import { activeSpills, applySpillOverrides, spillImpacts } from "@/lib/spills";
-import { loadSpillReports } from "@/lib/spillStore";
-import { fetchAllNewsItems, latestNews, getNewsFeedUrls, isNewsEnabled, resolveNewsFilterTerms } from "@/lib/news";
+import { latestNews } from "@/lib/news";
 
 // The CA boards all defer to LA County; a location can name its own authority
 // via LocationConfig.advisory.
@@ -47,11 +45,12 @@ export default async function CaliforniaDashboard({ gated = false, pro, welcome,
   // A signup form we cannot record anything from is worse than no form, so the
   // card hides itself when the database isn't wired up (see lib/alerts.ts).
   const alertsEnabled = features.beachAlerts && isAlertsConfigured();
-  const newsEnabled = isNewsEnabled();
-  const newsFilterTerms = resolveNewsFilterTerms(config.slug, config.newsFilterTerms);
-  const [{ beaches: modelBeaches, predictionDate, generatedAt }, feedItems, access] = await Promise.all([
-    loadDashboardData(config),
-    newsEnabled ? fetchAllNewsItems(getNewsFeedUrls(), newsFilterTerms) : Promise.resolve([]),
+  // Sewage spills reported in the news override the model at the beaches they
+  // close (lib/spills.ts). Applied in loadCaliforniaBoard, before the paywall
+  // boundary below, so the free summary and the ticker are built from the
+  // overridden reading too.
+  const [{ beaches: allBeaches, predictionDate, generatedAt, newsEnabled, feedItems }, access] = await Promise.all([
+    loadCaliforniaBoard(),
     gated ? Promise.resolve(SIGNED_OUT) : accountStatus(),
   ]);
 
@@ -61,13 +60,6 @@ export default async function CaliforniaDashboard({ gated = false, pro, welcome,
   if (!gated && accountRequired() && !access.signedIn) redirect("/");
   // The panel shows the newest few; the spill check below reads every item.
   const news = latestNews(feedItems);
-
-  // Sewage spills reported in the news override the model at the beaches they
-  // close (lib/spills.ts). Done here, before the paywall boundary below, so the
-  // free summary and the ticker are built from the overridden reading too.
-  const allBeaches = newsEnabled
-    ? applySpillOverrides(modelBeaches, spillImpacts(activeSpills(await loadSpillReports(feedItems)), modelBeaches))
-    : modelBeaches;
 
   // THE SECURITY BOUNDARY. Everything below this line runs on data that has
   // already had the paid half removed, and `beaches` is handed whole to
