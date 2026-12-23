@@ -557,12 +557,15 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
             </div>
             {/* The name, then the county. */}
             <div className={s.beachTitleRow}>
-              <StarButton starKey={forecastStar(active.code)} name={active.name} pro={entitled} onGetPro={goPro} onLocked={gated ? () => setGate("saved") : undefined} />
               <h2 ref={heading} tabIndex={-1} className={s.beachHeading}>{active.name}</h2>
-              {/* Share sits with the name it shares. Alerts live under the
-                  latest lab result (SandboxBeachDetail's alert slot), and the
-                  full map opens from the Nearby beaches map. */}
-              {slugs.get(active.code) && <ShareBeachButton beach={active} path={`${BEACH_PATH}${slugs.get(active.code)}`} signedIn={signedIn} className={s.beachShare} iconOnly />}
+              {/* Save and share sit together, as a matched pair, at the end of
+                  the name. Alerts live under the latest lab result
+                  (SandboxBeachDetail's alert slot), and the full map opens
+                  from the Nearby beaches map. */}
+              <div className={s.beachActions}>
+                <StarButton starKey={forecastStar(active.code)} name={active.name} pro={entitled} onGetPro={goPro} onLocked={gated ? () => setGate("saved") : undefined} />
+                {slugs.get(active.code) && <ShareBeachButton beach={active} path={`${BEACH_PATH}${slugs.get(active.code)}`} signedIn={signedIn} className={s.beachShare} iconOnly />}
+              </div>
             </div>
             <p className={s.beachSub}>{countyOf.get(active.code) ? `${countyOf.get(active.code)}, California · ` : ""}{new Date(`${active.predictionDate}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })}</p>
             <SandboxBeachDetail key={active.code} beach={active} beaches={beaches} onSelect={openBeach} onOpenMap={() => openBeachOnMap(active)} alertSignup={alertSignup} onProMoment={() => setProMoment("beach_forecast_lock")} advisory={activeAdvisory} updatedAt={updatedAt} onLockedFactors={gated ? (action) => posthog.capture("account_gate_clicked", { board_location: "California", gate_trigger: "factors", gate_action: action }) : undefined} />

@@ -1021,3 +1021,32 @@
 /* The page behind the board is warm white too, so the strip above the header
    (a phone's status bar, overscroll at the top) matches it instead of white. */
 :global(html):has(.root), :global(body):has(.root) { background: #fbfaf7; }
+
+/* Beach title: the name sits flush left, in line with everything below it;
+   save and share are a matched pair of round buttons on the right, centred
+   on the name's first line. */
+.beachTitleRow { display: flex; align-items: flex-start; gap: 12px; margin-top: 22px; }
+.beachTitleRow .beachHeading { flex: 1; min-width: 0; margin: 0; font-size: clamp(28px, 4vw, 36px); font-weight: 700; line-height: 1.15; letter-spacing: -.03em; text-wrap: balance; }
+.beachActions { flex: none; display: flex; gap: 8px; margin-block: calc((1.15 * clamp(28px, 4vw, 36px) - 40px) / 2); }
+.beachActions > span { margin: 0; }
+.beachActions button[aria-pressed], .beachTitleRow .beachActions .beachShare {
+  display: grid; place-items: center; width: 40px; height: 40px; margin: 0; padding: 0;
+  border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 20px; color: var(--ink);
+}
+.beachActions button[aria-pressed] svg, .beachActions .beachShare svg { width: 19px; height: 19px; }
+.beachActions button[aria-pressed]:hover, .beachTitleRow .beachActions .beachShare:hover { background: #f3f7f6; }
+.beachActions button[aria-pressed="true"] { color: #e0a100; }
+/* The "one saved beach" note opens from the star; anchor it to the right so
+   it stays on screen. */
+.beachActions span[role="status"] { left: auto; right: 0; }
+.beachTitleRow + .beachSub { margin: 6px 0 22px; font-size: 14px; }
+@media (max-width: 640px) {
+  .beachTitleRow { margin-top: 18px; }
+  .beachTitleRow .beachHeading { font-size: 28px; }
+  .beachActions { margin-block: calc((1.15 * 28px - 40px) / 2); }
+  .beachTitleRow + .beachSub { margin: 4px 0 18px; font-size: 13px; }
+}
+@media (max-width: 360px) {
+  .beachTitleRow .beachHeading { font-size: 24px; }
+  .beachActions { gap: 6px; margin-block: calc((1.15 * 24px - 40px) / 2); }
+}
