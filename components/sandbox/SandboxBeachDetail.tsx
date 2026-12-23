@@ -143,12 +143,13 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
         them, then the percentage and the advisory link in one line. Colour
         sits only on the tile and the steps; the words stay in ink. */}
     <section className={`${s.predictionHero} ${s.indexHero}`} aria-label="Selected forecast">
+      <div className={s.futureHead}><h2>Neptune Index</h2></div>
       <div className={s.indexTop}>
         <div className={s.indexTile} style={{ background: PIN_COLOR[day.status], color: PIN_TEXT[day.status] }} aria-hidden="true">
           <strong>{index}</strong><span>of 10</span>
         </div>
         <div className={s.indexText}>
-          <p className={s.indexEyebrow}>{isToday ? "Today" : day.date === yesterdayDate ? "Yesterday" : `${dateLabel(day.date, true)}, ${dateLabel(day.date)}`} · Neptune Index</p>
+          <p className={s.indexEyebrow}>{isToday ? "Today" : day.date === yesterdayDate ? "Yesterday" : `${dateLabel(day.date, true)}, ${dateLabel(day.date)}`}</p>
           <h3><span className={s.srOnly}>Neptune Index {index} of 10: </span>{STATUS_LABEL[day.status]}</h3>
           <p className={s.indexSummary}>{explanation}</p>
         </div>

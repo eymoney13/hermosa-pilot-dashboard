@@ -974,7 +974,7 @@
 /* The Pro forecast row: a title right above the cards, and compact cards. A
    locked card shows a blurred stand-in reading and a small lock. */
 .futureHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.futureHead h3 { margin: 0; font-family: var(--font-montserrat), sans-serif; font-size: 16px; font-weight: 700; color: var(--ink); }
+.futureHead h2, .futureHead h3 { margin: 0; font-family: var(--font-montserrat), sans-serif; font-size: 16px; font-weight: 700; color: var(--ink); }
 .futureHead span { font-size: 12px; color: var(--muted); }
 .detail .futureDay, .detail .futureDay.futureLocked { position: relative; gap: 1px; padding: 10px 12px; border-radius: 10px; }
 .futureDay .futureDayName { font-size: 13px; font-weight: 600; }
@@ -991,3 +991,8 @@
 @media (max-width: 360px) {
   .futureDay .futureDayName { font-size: 10.5px; letter-spacing: -.01em; }
 }
+
+/* The "Neptune Index" title over today's reading sits as close to it as the
+   "Pro forecast" title does to its cards (8px), inside the reading's 18px grid. */
+.indexHero > .futureHead { margin-bottom: -10px; }
+@media (max-width: 640px) { .indexHero > .futureHead { margin-bottom: -8px; } }
