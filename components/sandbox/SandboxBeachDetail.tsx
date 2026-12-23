@@ -24,6 +24,13 @@ export function dateLabel(iso: string, weekday = false) {
   });
 }
 
+/** The ISO date `days` either side of `iso`. */
+function shiftDate(iso: string, days: number) {
+  const date = new Date(`${iso}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
 /** "Wed", for a locked day's card. */
 export function shortWeekday(iso: string) {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short" });
@@ -59,7 +66,12 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
 }) {
   const [selectedDate, setSelectedDate] = useState(beach.predictionDate);
   const today = buildWindowCells(beach).find((cell) => cell.type === "today")!.day;
-  const forecasts = beach.forecast.filter((day) => day.date > beach.predictionDate).slice(0, 3);
+  // The Pro forecast row: yesterday, then the next three days. Yesterday comes
+  // from pastDays, which the paywall locks for free readers exactly as it
+  // locks the forecast (lib/paywall.ts), so it is a placeholder for them too.
+  const yesterdayDate = shiftDate(beach.predictionDate, -1);
+  const yesterday = beach.pastDays.find((past) => past.date === yesterdayDate);
+  const forecasts = [...(yesterday ? [yesterday] : []), ...beach.forecast.filter((day) => day.date > beach.predictionDate).slice(0, 3)];
   const forecastRow = useRef<HTMLDivElement>(null);
   const lockedDates = forecasts.filter((day) => day.locked).map((day) => day.date).join(",");
   useEffect(() => {
@@ -132,7 +144,7 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
           <strong>{index}</strong><span>of 10</span>
         </div>
         <div className={s.indexText}>
-          <p className={s.indexEyebrow}>{isToday ? "Today" : `${dateLabel(day.date, true)}, ${dateLabel(day.date)}`} · Neptune Index</p>
+          <p className={s.indexEyebrow}>{isToday ? "Today" : day.date === yesterdayDate ? "Yesterday" : `${dateLabel(day.date, true)}, ${dateLabel(day.date)}`} · Neptune Index</p>
           <h3><span className={s.srOnly}>Neptune Index {index} of 10: </span>{STATUS_LABEL[day.status]}</h3>
           <p className={s.indexSummary}>{explanation}</p>
         </div>
@@ -150,15 +162,15 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
       {reliability}
     </section>
 
-    <section className={s.futureSection} aria-label="Next three days">
+    <section className={s.futureSection} aria-label="Yesterday and the next three days">
       {!isToday && <button type="button" className={s.todayButton} onClick={() => setSelectedDate(today.date)}><ArrowLeft size={18} aria-hidden="true" />Back to today</button>}
       {forecasts.length > 0 ? <>
-        <div ref={forecastRow} className={s.futureDays}>{forecasts.map((forecast) => forecast.locked ? (
+        <div ref={forecastRow} className={s.futureDays} style={{ gridTemplateColumns: `repeat(${forecasts.length}, minmax(0, 1fr))` }}>{forecasts.map((forecast) => forecast.locked ? (
           // A locked day: the card a reader would get, its percentage left
           // blank, so it is plain what unlocking fills in.
           <a href="#sandbox-pro" onClick={() => lockedClicked("three_day_forecast", forecast.date)} key={forecast.date} className={`${s.futureDay} ${s.futureLocked}`} aria-label={`${formatMonthDayYear(forecast.date)}: access forecast with Neptune Pro`}>
             <span className={s.futureLockedTop}>
-              <span className={s.futureLockedDay}>{shortWeekday(forecast.date)}</span>
+              <span className={s.futureLockedDay}>{forecast.date === yesterdayDate ? "Yesterday" : shortWeekday(forecast.date)}</span>
               <span className={s.futureDate}>{dateLabel(forecast.date)}</span>
             </span>
             <strong className={s.futureLockedPct} aria-hidden="true">–</strong>
@@ -166,12 +178,12 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
           </a>
         ) : (
           <button key={forecast.date} type="button" className={`${s.futureDay} ${bandClass(forecast.status)}`} onClick={() => setSelectedDate(forecast.date)} aria-pressed={day.date === forecast.date} aria-label={`${formatMonthDayYear(forecast.date)}: ${bandLabel(forecast.status)}`}>
-            <span className={s.futureDayName}>{dateLabel(forecast.date, true)}</span>
+            <span className={s.futureDayName}>{forecast.date === yesterdayDate ? "Yesterday" : dateLabel(forecast.date, true)}</span>
             <span className={s.futureDate}>{dateLabel(forecast.date)}</span>
             <strong className={s.futureIndex}><b>{neptuneIndex(forecast.probability)}</b><span>{STATUS_BAND[forecast.status].short}</span></strong>
           </button>
         ))}</div>
-        {forecasts.some((forecast) => forecast.locked) && <a className={s.futureUnlockButton} href="#sandbox-pro" onClick={() => lockedClicked("three_day_forecast", forecasts.find((forecast) => forecast.locked)!.date, "forecast_unlock")}>Access 3-day forecast <ArrowRight size={18} aria-hidden="true" /></a>}
+        {forecasts.some((forecast) => forecast.locked) && <a className={s.futureUnlockButton} href="#sandbox-pro" onClick={() => lockedClicked("three_day_forecast", forecasts.find((forecast) => forecast.locked)!.date, "forecast_unlock")}>Access the Pro forecast <ArrowRight size={18} aria-hidden="true" /></a>}
       </> : <p className={s.supporting}>The next three days’ forecasts are not available yet.</p>}
     </section>
 

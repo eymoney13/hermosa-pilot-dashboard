@@ -954,3 +954,18 @@
   .indexSummary { font-size: 14px; line-height: 1.35; }
   .indexBands { font-size: 10px; }
 }
+
+/* Four days in the Pro row now (yesterday, then three ahead), so on phones each
+   card is narrow: the day sits above its date rather than beside it, and the
+   type steps down far enough for "Yesterday" to fit a 320px screen. */
+@media (max-width: 640px) {
+  .futureLockedTop { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .futureDays { gap: 6px; }
+  .detail .futureDay.futureLocked, .futureDay { padding: 10px 7px; }
+  .futureLockedDay { font-size: 12px; }
+  .futureDayName { font-size: 11px; }
+  .futureLocked .futureDate { font-size: 11px; }
+}
+@media (max-width: 360px) {
+  .futureLockedDay, .futureDayName { font-size: 10.5px; letter-spacing: -.01em; }
+}
