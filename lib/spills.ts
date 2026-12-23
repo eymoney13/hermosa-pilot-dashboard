@@ -2,7 +2,7 @@
 //
 // The model forecasts bacteria from weather and ocean conditions; it cannot
 // know that a sewer line broke yesterday. When a spill closes the water at one
-// of our beaches, a green "Normal" next to it would be wrong, so the prediction
+// of our beaches, a green "Good" next to it would be wrong, so the prediction
 // is overridden to high, with the spill as the top factor, until a later
 // article reports the beach reopened.
 //
@@ -639,7 +639,7 @@ function raiseDay(day: ForecastDay, driver: Driver): ForecastDay {
   return {
     ...day,
     probability: Math.max(day.probability, SPILL_PROBABILITY),
-    status: "Not recommended",
+    status: "Unhealthy",
     verdict: "Poor",
     drivers: withSpillFirst(day.drivers, driver, (d) => d.factor === SPILL_FACTOR),
     ...(day.factors ? { factors: withSpillFirst(day.factors, SPILL_FACTOR, (f) => f === SPILL_FACTOR) } : {}),
@@ -662,7 +662,7 @@ export function applySpillOverrides(
       ...beach,
       spill,
       probability: Math.max(beach.probability, SPILL_PROBABILITY),
-      status: "Not recommended",
+      status: "Unhealthy",
       verdict: "Poor",
       drivers: withSpillFirst(beach.drivers, driver, (d) => d.factor === SPILL_FACTOR),
       factors: withSpillFirst(beach.factors, SPILL_FACTOR, (f) => f === SPILL_FACTOR),

@@ -327,16 +327,49 @@ export function getLocation(slug: string): LocationConfig | undefined {
 }
 
 /**
- * The internal 3-tier classification. These values are IDENTIFIERS, not display
- * text: they key the colour, tint and icon maps, decide which beaches an alert
- * goes out for, and are compared against in a dozen places. What a reader
- * actually sees is STATUS_LABEL[status].
+ * The internal band, one per Neptune Index band (see neptuneIndex). These
+ * values are IDENTIFIERS, not display text: they key the colour, tint and icon
+ * maps, decide which beaches an alert goes out for, and are compared against in
+ * a dozen places. What a reader actually sees is STATUS_LABEL[status].
  *
- * They were the display strings until the key was renamed to describe bacteria
- * levels. Renaming them too would have meant editing the alert filter and every
- * palette map to no purpose, so they stayed put and the labels moved out.
+ *   Good       index 1-3   (0-39%)
+ *   Moderate   index 4-5   (40-59%)
+ *   Sensitive  index 6-7   (60-79%)   "Unhealthy for sensitive groups"
+ *   Unhealthy  index 8-10  (80-100%)
+ *
+ * Until Dec 2026 this was a 3-way split at 30% and 50% ("Normal", "Slightly
+ * elevated", "Not recommended"). The keys were renamed with the cut-offs so
+ * that nothing still comparing against an old name could keep its old meaning.
  */
-export type Status = "Normal" | "Slightly elevated" | "Not recommended";
+export type Status = "Good" | "Moderate" | "Sensitive" | "Unhealthy";
+
+/**
+ * The Neptune Index: the number readers see in place of the percentage. The
+ * exceedance chance in tens, rounded down, on a 1-10 scale: 29% is 2, 60% is
+ * 6, and anything under 20% is 1. Read off the same whole percent the site
+ * prints (see statusFromProb), so the index and the small-print percentage on a
+ * beach page can never disagree.
+ */
+export function neptuneIndex(probability: number): number {
+  const pct = Math.round(Math.max(0, Math.min(1, probability)) * 100);
+  return Math.min(10, Math.max(1, Math.floor(pct / 10)));
+}
+
+/** The band an index falls in. */
+export function statusFromIndex(index: number): Status {
+  if (index >= 8) return "Unhealthy";
+  if (index >= 6) return "Sensitive";
+  if (index >= 4) return "Moderate";
+  return "Good";
+}
+
+/**
+ * Bands that send an alert email: index 6 and up. "Moderate" (4-5) never
+ * does, so an alert never has to call a beach Moderate.
+ */
+export function isAlertStatus(status: Status): boolean {
+  return status === "Sensitive" || status === "Unhealthy";
+}
 
 // The read used by boards whose model publishes a straight Safe/Unsafe call
 // against a per-beach probability cutoff (see verdictFor). Locations opt into
@@ -380,45 +413,37 @@ export const MODERATE_BAND_RATIO = 0.75;
 // A lab result above this is classified as an exceedance ("actually unsafe").
 export const EPA_MPN_THRESHOLD = 104;
 
-// What the dashboard calls each risk band, defined once and referenced by both
-// the legend and the per-status lookup below so the two can never drift.
+// What the dashboard calls each band, defined once and referenced by both the
+// legend and the per-status lookups below so the two can never drift. The
+// names follow the US Air Quality Index, which readers already know.
 //
-// These name the BACTERIA LEVEL, not a swimming recommendation. An earlier set
-// ("Normal", "Not recommended") mixed the two: the first three described a
-// reading and the fourth gave advice, so the key changed subject halfway down.
-// Describing the level throughout leaves the advice to the subtitle, which can
-// say it in a full sentence with the EPA threshold attached.
 // Three lengths of the same name, because the name has to fit three places: the
-// key and the card heading take the full phrase, a day cell takes the bare word,
-// and a day cell on a phone is about 44px wide, where "Moderate" would be
-// clipped mid-word and read as a rendering bug.
+// key and the card heading take the full phrase, a day cell takes the short
+// one, and a day cell on a phone is about 44px wide.
 export const TIER_LABEL = {
-  low: { full: "Low bacteria levels", short: "Low", abbr: "Low" },
-  moderate: { full: "Moderate bacteria levels", short: "Moderate", abbr: "Mod" },
-  high: { full: "High bacteria levels", short: "High", abbr: "High" },
-  veryHigh: {
-    full: "Very high bacteria levels",
-    short: "Very high",
-    abbr: "V.high",
-  },
+  good: { full: "Good", short: "Good", abbr: "Good" },
+  moderate: { full: "Moderate", short: "Moderate", abbr: "Mod" },
+  sensitive: { full: "Unhealthy for sensitive groups", short: "Sensitive groups", abbr: "Sens." },
+  unhealthy: { full: "Unhealthy", short: "Unhealthy", abbr: "Unhlth" },
 } as const;
 
-// Risk tiers keyed to exceedance percent — the single source of truth shared by
-// the exceedance-scale legend (BeachCard) and the forecast-accuracy detail
-// (ForecastAccuracy), so a sample's tier label always matches the legend.
+// Bands keyed to exceedance percent and Neptune Index - the single source of
+// truth shared by the legend, the scale bar and the forecast-accuracy detail.
 export interface RiskTier {
-  label: string; // legend / detail label, e.g. "Slightly elevated"
-  range: string; // percent range for the legend, WITHOUT the % sign (e.g. "0–29")
+  status: Status;
+  label: string; // legend / detail label, e.g. "Moderate"
+  range: string; // percent range, WITHOUT the % sign (e.g. "40–59")
+  indexRange: string; // Neptune Index range (e.g. "4–5")
   color: string; // swatch color, keyed to the gradient bar's discrete tiers
   textColor: string; // readable, saturated color for large tier-colored text
   maxExclusive: number; // upper bound (exclusive), in percent
 }
 
 export const RISK_TIERS: RiskTier[] = [
-  { label: TIER_LABEL.low.full, range: "0–29", color: "#97C459", textColor: "#2D5A0B", maxExclusive: 30 },
-  { label: TIER_LABEL.moderate.full, range: "30–49", color: "#D5C82E", textColor: "#6B5F0E", maxExclusive: 50 },
-  { label: TIER_LABEL.high.full, range: "50–74", color: "#E24B4A", textColor: "#7A1F1F", maxExclusive: 75 },
-  { label: TIER_LABEL.veryHigh.full, range: "75–100", color: "#A32D2D", textColor: "#5A1414", maxExclusive: Infinity },
+  { status: "Good", label: TIER_LABEL.good.full, range: "0–39", indexRange: "1–3", color: "#97C459", textColor: "#2D5A0B", maxExclusive: 40 },
+  { status: "Moderate", label: TIER_LABEL.moderate.full, range: "40–59", indexRange: "4–5", color: "#D5C82E", textColor: "#6B5F0E", maxExclusive: 60 },
+  { status: "Sensitive", label: TIER_LABEL.sensitive.full, range: "60–79", indexRange: "6–7", color: "#EF9F27", textColor: "#8A4B08", maxExclusive: 80 },
+  { status: "Unhealthy", label: TIER_LABEL.unhealthy.full, range: "80–100", indexRange: "8–10", color: "#E24B4A", textColor: "#7A1F1F", maxExclusive: Infinity },
 ];
 
 // The risk tier for an exceedance percentage (0–100).
@@ -429,48 +454,57 @@ export function riskTier(pct: number): RiskTier {
   );
 }
 
-// What a reader sees for an internal Status. Drawn from the same TIER_LABEL
-// constants the legend uses, so the hero and the key cannot disagree.
-//
-// Status has three values where the legend shows four: "Not recommended" covers
-// everything from 50% up, while the legend splits that at 75%. So a beach above
-// 75% reads "High bacteria levels" here and the key lists "Very high" as a
-// separate band. That gap predates this rename (Status has always been 3-way
-// and the legend 4-way); the new names only make it easier to notice.
+// What a reader sees for an internal Status, from the same TIER_LABEL the
+// legend uses, so the hero and the key cannot disagree.
 export const STATUS_LABEL: Record<Status, string> = {
-  Normal: TIER_LABEL.low.full,
-  "Slightly elevated": TIER_LABEL.moderate.full,
-  "Not recommended": TIER_LABEL.high.full,
+  Good: TIER_LABEL.good.full,
+  Moderate: TIER_LABEL.moderate.full,
+  Sensitive: TIER_LABEL.sensitive.full,
+  Unhealthy: TIER_LABEL.unhealthy.full,
 };
 
-// The same three bands at day-cell length. A cell is scored on the internal
-// 3-tier status rather than the key's four bands, so a 90% day reads "High"
-// here while the key still lists "Very high" as its own row.
+// The same bands at day-cell length.
 export const STATUS_BAND: Record<Status, { short: string; abbr: string }> = {
-  Normal: TIER_LABEL.low,
-  "Slightly elevated": TIER_LABEL.moderate,
-  "Not recommended": TIER_LABEL.high,
+  Good: TIER_LABEL.good,
+  Moderate: TIER_LABEL.moderate,
+  Sensitive: TIER_LABEL.sensitive,
+  Unhealthy: TIER_LABEL.unhealthy,
 };
 
-// The fill for a band, keyed by the internal status. Read off RISK_TIERS rather
-// than written out again: the legend, the day cells and this are the same three
-// colours, and there are already several hand-copied tables of them around the
-// components that should fold into this one.
+// The fill for a band, read off RISK_TIERS so the legend, the day cells and
+// this are the same four colours.
 export const STATUS_COLOR: Record<Status, string> = {
-  Normal: RISK_TIERS[0].color,
-  "Slightly elevated": RISK_TIERS[1].color,
-  "Not recommended": RISK_TIERS[2].color,
+  Good: RISK_TIERS[0].color,
+  Moderate: RISK_TIERS[1].color,
+  Sensitive: RISK_TIERS[2].color,
+  Unhealthy: RISK_TIERS[3].color,
 };
 
-// Text colour for a band word laid across its own tier fill, wherever that
-// happens: the card's day cells and the list's reading column. Near-black is
-// fine on the green and the yellow and close to unreadable on the red, so the
-// red takes white. Lives here rather than in either component because the two
-// draw the same word on the same fill and must not drift apart.
+// Map pins and list badges: deeper fills than the tier swatches so a white
+// number reads on them, and one table so every map agrees.
+export const PIN_COLOR: Record<Status, string> = {
+  Good: "#2d8a4e",
+  Moderate: "#D5C82E",
+  Sensitive: "#EF9F27",
+  Unhealthy: "#cc3333",
+};
+
+// The number on a pin: dark on the yellow and orange, white on the rest.
+export const PIN_TEXT: Record<Status, string> = {
+  Good: "#ffffff",
+  Moderate: "#3f3a05",
+  Sensitive: "#3d2402",
+  Unhealthy: "#ffffff",
+};
+
+// Text colour for a band word or index laid across its own tier fill. Dark on
+// the green, yellow and orange; white on the red. Lives here because the card
+// and the list draw the same thing on the same fill and must not drift apart.
 export const STATUS_BAND_TEXT: Record<Status, string> = {
-  Normal: "#173404",
-  "Slightly elevated": "#3f3a05",
-  "Not recommended": "#ffffff",
+  Good: "#173404",
+  Moderate: "#3f3a05",
+  Sensitive: "#3d2402",
+  Unhealthy: "#ffffff",
 };
 
 /**
@@ -721,14 +755,11 @@ export function statusFromProb(
   thresholdMap: Record<string, number>
 ): Status | null {
   if (prob == null || Number.isNaN(prob)) return null;
-  // Classify on the same rounded percent the dashboard displays, so the banner
-  // can never disagree with the number shown. Comparing the raw fraction here
-  // let a value like 0.497 round up to "50" on screen while still falling under
-  // the 0.5 cutoff and reading "Slightly elevated".
-  const pct = Math.round(prob * 100);
-  if (pct >= 50) return "Not recommended";
-  if (pct >= 30) return "Slightly elevated";
-  return "Normal";
+  // Classify on the Neptune Index, which is read off the same rounded percent
+  // the beach page prints, so the band can never disagree with the number
+  // shown. Comparing the raw fraction let 0.597 print as "60%" (index 6) while
+  // falling in the band below.
+  return statusFromIndex(neptuneIndex(prob));
 }
 
 // Status for locations whose backend publishes its own Safe/Unsafe call against
@@ -746,15 +777,15 @@ export function statusFromThreshold(
   if (prob == null || Number.isNaN(prob)) return null;
   const pct = Math.round(prob * 100);
   const unsafePct = Math.round(threshold * 100);
-  if (pct >= unsafePct) return "Not recommended";
+  if (pct >= unsafePct) return "Unhealthy";
   // Same band as the Moderate verdict, deliberately: this function and
   // verdictFor classify the same beach off the same threshold, and the only
   // board using it is the same one showing Moderate. Two different ratios would
   // let a beach read "Slightly elevated" internally while showing Good.
   if (pct >= Math.round(unsafePct * MODERATE_BAND_RATIO)) {
-    return "Slightly elevated";
+    return "Moderate";
   }
-  return "Normal";
+  return "Good";
 }
 
 // Fallback call, derived from a probability and its cutoff. Only used
@@ -818,9 +849,9 @@ export function verdictFromPrediction(raw: unknown): Verdict | null {
 // introducing a second green and a second red. Callers style a verdict by
 // mapping it through this.
 export const VERDICT_AS_STATUS: Record<Verdict, Status> = {
-  Good: "Normal",
-  Moderate: "Slightly elevated",
-  Poor: "Not recommended",
+  Good: "Good",
+  Moderate: "Moderate",
+  Poor: "Unhealthy",
 };
 
 // A raw (prediction, lab result) pair for one sampled day. `excProbability` is a

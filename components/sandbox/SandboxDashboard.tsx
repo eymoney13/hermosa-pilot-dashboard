@@ -7,7 +7,7 @@ import Link from "next/link";
 import ProLapsedNotice from "./ProLapsedNotice";
 import type { AccountState } from "@/lib/subscription";
 import { UserButton } from "@clerk/nextjs";
-import { ArrowRight, Bell, ChevronRight, List, Map, MapPin, Maximize2, Minimize2, Search, Star, Waves, X } from "lucide-react";
+import { ArrowRight, ChevronRight, List, Map, Maximize2, Minimize2, Search, Star, Waves, X } from "lucide-react";
 import { beachSlugs, BEACH_PATH } from "@/lib/beachSlug";
 import ShareBeachButton from "./ShareBeachButton";
 import { useSignedOutBeachLimit } from "./useSignedOutBeachLimit";
@@ -23,7 +23,7 @@ import SandboxProOffer from "./SandboxProOffer";
 import TrustWelcome from "./TrustWelcome";
 import AccountGate, { type GateTrigger } from "./AccountGate";
 import SandboxMenu from "./SandboxMenu";
-import CaliforniaAlertSignup, { type CaliforniaAlertSignupHandle } from "@/components/CaliforniaAlertSignup";
+import CaliforniaAlertSignup, { AlertCard, type CaliforniaAlertSignupHandle } from "@/components/CaliforniaAlertSignup";
 import alertStyles from "@/components/CaliforniaAlertSignup.module.css";
 import SandboxYourNeptune from "./SandboxYourNeptune";
 import NearbyBeaches from "./NearbyBeaches";
@@ -355,7 +355,7 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
   const userLocation = useMemo<[number, number] | null>(() => originSource === "device" ? [userLatitude, userLongitude] : null, [originSource, userLatitude, userLongitude]);
   // Without an account, the alert button asks for one (the gate promises alerts).
   const alertSignup = alertsEnabled && view !== "news" && gated ? (
-    <section className={alertStyles.signup}><button type="button" className={s.primary} onClick={() => setGate("alerts")}>{active ? "Email me when this beach has elevated bacteria levels" : "Email me when my beach has elevated bacteria levels"}</button></section>
+    <section className={alertStyles.signup}><AlertCard onClick={() => setGate("alerts")} beach={!!active} /></section>
   ) : alertsEnabled && view !== "news" ? <CaliforniaAlertSignup ref={alertSignupRef} key={active?.code ?? view} beaches={beaches.map(b => ({code:b.code,name:b.name}))} beach={active?.code} pro={entitled} onSaved={() => setAlertsRevision(value => value + 1)} source={active ? "california_beach" : `california_${view}`} /> : null;
 
   // The landing view: a sidebar of cards on the left, the map filling the
@@ -378,7 +378,7 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
       <div className={o.filter} role="group" aria-label="Show beaches">
         {(["all", "forecasts", "outlooks"] as const).map((value) => <button key={value} type="button" aria-pressed={layer === value} onClick={() => setLayer(value)}>{value === "all" ? "All beaches" : value === "forecasts" ? "Forecasts" : "Outlooks"}</button>)}
       </div>
-      <span><span className={o.legendPills} aria-hidden="true"><i style={{ background: "#2d8a4e" }} /><i style={{ background: "#D5C82E" }} /><i style={{ background: "#cc3333" }} /></span>Bacteria forecast: today&apos;s predicted risk</span>
+      <span><span className={o.legendPills} aria-hidden="true"><i style={{ background: "#2d8a4e" }} /><i style={{ background: "#D5C82E" }} /><i style={{ background: "#EF9F27" }} /><i style={{ background: "#cc3333" }} /></span>Bacteria forecast: today&apos;s predicted risk</span>
       <span><span className={o.ring} aria-hidden="true" />Water Quality Outlook: environmental conditions only, no bacteria prediction</span>
     </div>
   ) : null;
@@ -557,20 +557,18 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
             </div>
             {/* The name, then the county. */}
             <div className={s.beachTitleRow}>
-              <StarButton starKey={forecastStar(active.code)} name={active.name} pro={entitled} onGetPro={goPro} onLocked={gated ? () => setGate("saved") : undefined} />
               <h2 ref={heading} tabIndex={-1} className={s.beachHeading}>{active.name}</h2>
+              {/* Save and share sit together, as a matched pair, at the end of
+                  the name. Alerts live under the latest lab result
+                  (SandboxBeachDetail's alert slot), and the full map opens
+                  from the Nearby beaches map. */}
+              <div className={s.beachActions}>
+                <StarButton starKey={forecastStar(active.code)} name={active.name} pro={entitled} onGetPro={goPro} onLocked={gated ? () => setGate("saved") : undefined} />
+                {slugs.get(active.code) && <ShareBeachButton beach={active} path={`${BEACH_PATH}${slugs.get(active.code)}`} signedIn={signedIn} className={s.beachShare} iconOnly />}
+              </div>
             </div>
             <p className={s.beachSub}>{countyOf.get(active.code) ? `${countyOf.get(active.code)}, California · ` : ""}{new Date(`${active.predictionDate}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })}</p>
-            {/* The page's actions, as a row of chips under the name: alerts,
-                share, and the full map. */}
-            <div className={s.beachActions}>
-              {alertsEnabled && (gated
-                ? <button type="button" className={s.beachAction} onClick={() => setGate("alerts")} title="Email me when this beach has elevated bacteria levels"><Bell size={16} aria-hidden="true" /><span data-wide>Get alerts</span><span data-narrow>Alerts</span></button>
-                : <CaliforniaAlertSignup key={active.code} actionClassName={s.beachAction} beaches={beaches.map(b => ({code:b.code,name:b.name}))} beach={active.code} pro={entitled} onSaved={() => setAlertsRevision(value => value + 1)} source="california_beach" />)}
-              {slugs.get(active.code) && <ShareBeachButton beach={active} path={`${BEACH_PATH}${slugs.get(active.code)}`} signedIn={signedIn} className={s.beachAction} />}
-              {Number.isFinite(active.latitude) && Number.isFinite(active.longitude) && <button type="button" className={s.beachAction} onClick={() => openBeachOnMap(active)}><MapPin size={16} aria-hidden="true" /><span data-wide>View on map</span><span data-narrow>Map</span></button>}
-            </div>
-            <SandboxBeachDetail key={active.code} beach={active} beaches={beaches} onSelect={openBeach} onOpenMap={() => openBeachOnMap(active)} onProMoment={() => setProMoment("beach_forecast_lock")} advisory={activeAdvisory} updatedAt={updatedAt} onLockedFactors={gated ? (action) => posthog.capture("account_gate_clicked", { board_location: "California", gate_trigger: "factors", gate_action: action }) : undefined} />
+            <SandboxBeachDetail key={active.code} beach={active} beaches={beaches} onSelect={openBeach} onOpenMap={() => openBeachOnMap(active)} alertSignup={alertSignup} onProMoment={() => setProMoment("beach_forecast_lock")} advisory={activeAdvisory} updatedAt={updatedAt} onLockedFactors={gated ? (action) => posthog.capture("account_gate_clicked", { board_location: "California", gate_trigger: "factors", gate_action: action }) : undefined} />
           </>
         ) : savedLanding ? null : beaches.length === 0 ? (
           <div className={s.empty}><h2>No readings published yet.</h2><p>The daily forecast will appear here when it is available.</p></div>
@@ -581,7 +579,7 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
             <p className={s.supporting}>Click a beach for more information.{alertsEnabled && <> <button type="button" className={s.emailAlertLink} onClick={() => gated ? setGate("alerts") : alertSignupRef.current?.open()}>Get email alerts</button></>}</p>
             </>}
             {view === "map" ? <div id="beach-map" className={s.map}><OverviewMapClient locateNearby labelMinZoom={11} beaches={mapBeaches} fallbackCenter={fallbackCenter} binaryVerdict={false} markerStyle="ring" tapHint onSelect={onMapBeach} outlookPins={mapPins} onSelectOutlook={onMapOutlook} /></div> : (
-              <div className={s.countyGroups}>{listGroups.map((group) => <section key={group.county} aria-label={group.county}><h3 className={s.countyHeading}>{group.county}<span>{group.count} {group.count === 1 ? "beach" : "beaches"}</span></h3><ul className={s.beaches}>{group.outlookSites.map((site) => { const lead = site.stations.find((st) => st.kind === "outlook"); return <li key={site.id}><button onClick={() => openOutlook(site.id)}><span className={s.beachName}>{site.name}{lead?.outlook && <span className={o.listHeadline}>{lead.outlook.headline}</span>}</span><span className={o.listChip}><span className={o.ring} aria-hidden="true" />Outlook</span><ChevronRight size={18} aria-hidden="true" /></button></li>; })}{group.beaches.map((beach) => <li key={beach.code}><button onClick={() => openBeach(beach.code)}><span className={s.beachName}>{beach.name}</span><span className={`${s.band} ${s.listReading} ${bandClass(beach.status)}`}><span className={s.listBandLabel}><span className={s.dot} />{STATUS_BAND[beach.status].short} risk</span></span><ChevronRight size={18} aria-hidden="true" /></button></li>)}</ul></section>)}</div>
+              <div className={s.countyGroups}>{listGroups.map((group) => <section key={group.county} aria-label={group.county}><h3 className={s.countyHeading}>{group.county}<span>{group.count} {group.count === 1 ? "beach" : "beaches"}</span></h3><ul className={s.beaches}>{group.outlookSites.map((site) => { const lead = site.stations.find((st) => st.kind === "outlook"); return <li key={site.id}><button onClick={() => openOutlook(site.id)}><span className={s.beachName}>{site.name}{lead?.outlook && <span className={o.listHeadline}>{lead.outlook.headline}</span>}</span><span className={o.listChip}><span className={o.ring} aria-hidden="true" />Outlook</span><ChevronRight size={18} aria-hidden="true" /></button></li>; })}{group.beaches.map((beach) => <li key={beach.code}><button onClick={() => openBeach(beach.code)}><span className={s.beachName}>{beach.name}</span><span className={`${s.band} ${s.listReading} ${bandClass(beach.status)}`}><span className={s.listBandLabel}><span className={s.dot} />{STATUS_BAND[beach.status].short}</span></span><ChevronRight size={18} aria-hidden="true" /></button></li>)}</ul></section>)}</div>
             )}
             {view === "map" && <div className={s.mapRequest}><Link href="/california/request-beach">Request your beach <ArrowRight size={16} aria-hidden="true" /></Link></div>}
 

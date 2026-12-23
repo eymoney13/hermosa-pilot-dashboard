@@ -80,6 +80,7 @@ body {
      from the live zoom (see labelMetrics), so those three are overridden on
      every label; these values are what a label would render at if that ever
      failed to run. Keep them in step with LABEL_MIN_FONT. */
+  font-family: var(--font-inter), system-ui, sans-serif;
   font-size: 9px;
   font-weight: 600;
   line-height: 1.15;
@@ -101,3 +102,6 @@ body {
   background: rgba(31, 41, 55, 0.35);
   pointer-events: none;
 }
+
+/* Map zoom buttons: the site face, not Leaflet's Lucida Console default. */
+.leaflet-bar a.leaflet-control-zoom-in, .leaflet-bar a.leaflet-control-zoom-out { font-family: var(--font-inter), system-ui, sans-serif; font-weight: 600; }

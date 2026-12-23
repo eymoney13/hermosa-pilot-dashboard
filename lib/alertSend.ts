@@ -3,7 +3,7 @@ import { sendSandboxAlerts } from "./sandboxAlertSend";
 import nodemailer, { type Transporter } from "nodemailer";
 import { guardTransport } from "./mailGuard";
 import { neon } from "@neondatabase/serverless";
-import { LOCATIONS, type BeachData, type LocationConfig } from "./data";
+import { isAlertStatus, LOCATIONS, type BeachData, type LocationConfig } from "./data";
 import { featuresFor } from "./features";
 import { loadDashboardData } from "./loadData";
 import { composeAlertEmail, type AlertedBeach } from "./alertMail";
@@ -23,8 +23,9 @@ import {
 // Three rules shape this, and each exists to stop a specific way an alert list
 // turns into spam:
 //
-//  1. ONLY "Not recommended" (the 50%+ tier) counts as elevated. The yellow
-//     "Slightly elevated" tier fires far too often to stay meaningful.
+//  1. ONLY Neptune Index 6+ ("Unhealthy for sensitive groups" and
+//     "Unhealthy", 60%+) counts as elevated; see isAlertStatus. Moderate (4-5)
+//     fires far too often to stay meaningful.
 //  2. A beach elevated today is worth an email today, whether or not it was
 //     elevated yesterday. This is a daily "is my beach safe this morning"
 //     read, not a notification about a change of state: someone deciding
@@ -257,7 +258,7 @@ export async function sendAlertsForLocation(
     return sendSandboxAlerts(beaches, predictionDate, dryRun, send);
   }
 
-  const elevated = beaches.filter((b) => b.status === "Not recommended");
+  const elevated = beaches.filter((b) => isAlertStatus(b.status));
   base.elevated = elevated.map((b) => b.code);
 
   if (elevated.length === 0) return base;

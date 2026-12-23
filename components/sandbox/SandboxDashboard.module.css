@@ -1,4 +1,4 @@
-.root { --ink: #173a3c; --teal: #246f72; --muted: #607174; --line: #dce5e2; color: var(--ink); background: #fcfdfb; min-height: 100vh; }
+.root { --ink: #173a3c; --teal: #246f72; --muted: #607174; --line: #dce5e2; color: var(--ink); background: #fbfaf7; min-height: 100vh; }
 .root button, .root a, .root select, .root input { -webkit-tap-highlight-color: transparent; }
 .root button:not(:disabled), .root select { cursor: pointer; }
 .root :is(button,a,select,input):focus-visible { outline: 3px solid #368a8c; outline-offset: 4px; }
@@ -12,7 +12,7 @@
 .header > a svg { max-width: 100%; height: auto; }
 .content { max-width: 1000px; margin: auto; padding: 20px 32px 0; }
 .masthead { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding: 25px 0 35px; }
-.eyebrow { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .13em; }
+.eyebrow { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .13em; }
 .masthead h1 { font-size: clamp(38px,6vw,60px); line-height: 1.1; letter-spacing: -.055em; font-weight: 600; margin-top: 12px; }
 .intro { font-size: 17px; margin-top: 14px; color: var(--muted); }
 .dateline { font-size: 12px; display: grid; gap: 5px; padding-bottom: 3px; text-align: right; white-space: nowrap; }
@@ -22,7 +22,7 @@
 .toolbar { display: flex; justify-content: space-between; align-items: center; border-block: 1px solid var(--line); gap: 12px; }
 .tabs { display: flex; gap: 24px; }
 .tabs button { display: flex; align-items: center; gap: 8px; min-height: 58px; font-size: 14px; border-bottom: 2px solid transparent; color: var(--muted); }
-.tabs button[aria-current] { color: var(--ink); border-color: var(--teal); font-weight: 650; }
+.tabs button[aria-current] { color: var(--ink); border-color: var(--teal); font-weight: 600; }
 .proLink, .inlineLink { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--teal); min-height: 44px; }
 .overview { padding: 34px 0 36px; }
 .sectionHeading { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
@@ -39,12 +39,13 @@
 .band { display: inline-flex; align-items: center; gap: 8px; background: var(--tone-bg); color: var(--tone); padding: 7px 10px; border-radius: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .low { --tone: #3c6435; --tone-bg: #edf4e7; }
 .moderate { --tone: #786016; --tone-bg: #f8f0d7; }
+.sensitive { --tone: #8f4a0a; --tone-bg: #fcebd8; }
 .high { --tone: #a63d36; --tone-bg: #fbece7; }
 .legend { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 24px; font-size: 11px; }
 .legend > span { display: inline-flex; gap: 6px; align-items: center; color: var(--tone); }
 .caveat { color: var(--muted); font-size: 11px; line-height: 1.7; margin-top: 12px; }
 .map { margin-top: 24px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; isolation: isolate; }
-.beachNav { position: sticky; top: 0; z-index: 10; background: #fcfdfb; display: flex; justify-content: space-between; gap: 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.beachNav { position: sticky; top: 0; z-index: 10; background: #fbfaf7; display: flex; justify-content: space-between; gap: 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); }
 .beachNav button { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; color: var(--teal); font-size: 13px; flex-shrink: 0; }
 .beachNav label { min-width: 0; max-width: 350px; }
 .beachNav select { width: 100%; min-height: 44px; background: white; border: 1px solid var(--line); border-radius: 4px; padding: 8px; font-size: 13px; text-overflow: ellipsis; }
@@ -68,7 +69,7 @@
 .dayName { font-size: 11px; opacity: .8; }
 /* The reading takes the prominent slot the day-of-month number used to hold.
    It is the only thing in the cell anyone is actually reading. */
-.dayBand { display: flex; align-items: center; justify-content: center; min-height: 22px; font-size: 14px; font-weight: 650; letter-spacing: -.01em; }
+.dayBand { display: flex; align-items: center; justify-content: center; min-height: 22px; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
 .dayDate { font-size: 10px; opacity: .7; font-variant-numeric: tabular-nums; }
 /* "Moderate" is the widest word here and the mobile cells are 57px. The
    abbreviation swaps in below the breakpoint; nowrap stops either from
@@ -325,7 +326,7 @@
 .proBanner { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 20px; padding: 18px 20px; background: #EAF4F3; color: #173A3C; border: 1px solid #cce2df; border-radius: 10px; }
 .proBanner strong { font-size: 15px; font-weight: 600; }
 .proBanner p { margin-top: 4px; font-size: 13px; line-height: 1.5; color: var(--muted); }
-.proBanner a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 5px; background: #2C8487; color: #fff; font-size: 13px; font-weight: 650; white-space: nowrap; }
+.proBanner a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 5px; background: #2C8487; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .proBanner a:hover { background: #246f72; }
 @media (max-width: 600px) { .proBanner { align-items: flex-start; flex-direction: column; gap: 12px; padding: 14px 16px; } .account { gap: 8px; } .headerPro { padding: 0 10px; } }
 
@@ -388,6 +389,11 @@
 .futureDayName { font-size: 14px; font-weight: 500; }
 .futureDate { font-size: 12px; color: var(--muted); }
 .futureDay strong { font-size: 16px; font-weight: 600; margin-top: auto; }
+/* The day's index, then its band on its own line, so a long band name wraps
+   under the number rather than splitting "4 · Moderate" across lines. */
+.futureDay .futureIndex { display: flex; flex-direction: column; gap: 2px; }
+.futureDay .futureIndex b { font-family: var(--font-montserrat), sans-serif; font-size: 24px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.futureDay .futureIndex span { font-size: 13px; font-weight: 600; line-height: 1.25; }
 .futureDay svg { margin-top: 14px; }
 .futureLocked { color: var(--muted); }
 .nearbySection { margin-top: 28px; }
@@ -401,6 +407,8 @@
   .futureDay { padding: 12px 8px; }
   .futureDayName { font-size: 11px; }
   .futureDay strong { font-size: 13px; }
+  .futureDay .futureIndex b { font-size: 20px; }
+  .futureDay .futureIndex span { font-size: 11px; }
   .futureDate { font-size: 11px; }
 }
 
@@ -408,7 +416,7 @@
 .mapIntroduction { padding: 12px 0 14px; }
 .mapEyebrow { display: flex; align-items: center; gap: 7px; color: #2c8487; font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .mapEyebrow > span { width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: #6da78b; box-shadow: 0 0 0 3px #edf4e9; }
-.mapIntroduction h1 { margin-top: 16px; font-size: clamp(30px, 4.6vw, 52px); font-weight: 650; line-height: 1.03; letter-spacing: -.045em; }
+.mapIntroduction h1 { margin-top: 16px; font-size: clamp(30px, 4.6vw, 52px); font-weight: 700; line-height: 1.03; letter-spacing: -.045em; }
 .mapIntroduction h1 > span { color: #438d94; }
 .mapDescription { margin-top: 14px; color: #182c2e; font-size: 14px; line-height: 1.5; }
 .mapHeadingRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
@@ -469,9 +477,10 @@
 
 /* Beach detail preview */
 .heroReading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 22px 0 14px; }
-.heroReading h3 { margin: 0; }
+.heroReading h3 { margin: 0; min-width: 0; text-wrap: balance; overflow-wrap: break-word; }
 .heroProbability { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; }
-.heroProbability strong { font-size: 28px; line-height: 1.1; letter-spacing: -.03em; }
+.heroProbability strong { font-size: 40px; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.heroProbability strong small { font-size: 15px; font-weight: 600; letter-spacing: 0; opacity: .7; margin-left: 2px; }
 .heroProbability span { font-size: 11px; line-height: 1.4; }
 .predictionNote { gap: 10px; margin-top: 22px; }
 /* Right under the bar, one row: a tick and number at each quarter mark (the
@@ -522,7 +531,7 @@
 .forecastUnlock a { display: inline-flex; align-items: center; gap: 3px; color: var(--teal); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .neighborInfo { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
 .neighborMeta { font-size: 11px; color: var(--muted); font-weight: 400; line-height: 1.5; }
-@media (max-width: 600px) { .heroReading h3 { font-size: 29px; } .heroProbability strong { font-size: 25px; } }
+@media (max-width: 600px) { .heroReading h3 { font-size: 29px; } .heroProbability strong { font-size: 34px; } }
 
 /* Match the map-to-request gap on both sides of the request button. */
 .overview:has(.mapRequest):has(+ :global(#sandbox-pro)) { padding-bottom: 0; }
@@ -531,13 +540,13 @@
 
 /* Landing layout: a sidebar of white cards beside a map that fills the rest of
    the width, on a light grey page. Map view only, before a beach is opened. */
-.root:has(.split) { background: #f1f3f2; }
+.root:has(.split) { background: #fbfaf7; }
 .root:has(.split) .header { max-width: 1440px; }
 .split { max-width: 1440px; margin: 0 auto; padding: 24px 32px 0; display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); gap: 32px; align-items: stretch; }
 .sidebar { display: grid; align-content: start; gap: 16px; }
 .card { background: #fff; padding: 30px 30px 28px; box-shadow: 0 1px 2px rgba(23,58,60,.06), 0 1px 0 rgba(23,58,60,.04); }
 /* Same treatment as the live headline (.mapIntroduction h1), sized for the card. */
-.cardTitle { font-size: 34px; line-height: 1.03; font-weight: 650; letter-spacing: -.045em; }
+.cardTitle { font-size: 34px; line-height: 1.03; font-weight: 700; letter-spacing: -.045em; }
 .cardTitle > span { color: #438d94; }
 .cardSubtitle { font-size: 18px; font-weight: 600; letter-spacing: -.015em; }
 .cardText { margin-top: 16px; font-size: 15px; line-height: 1.7; color: #2c3d3f; }
@@ -591,7 +600,7 @@
    controls. */
 .header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
 .headerWide { max-width: 1440px; }
-.brand { display: inline-flex; align-items: center; gap: 9px; font-family: var(--font-poppins), sans-serif; font-weight: 700; font-size: 20px; letter-spacing: .06em; color: #2c8487; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-family: var(--font-montserrat), sans-serif; font-weight: 800; font-size: 20px; letter-spacing: .06em; color: #2c8487; }
 .brandMark { width: 30px; height: auto; color: #2c8487; flex-shrink: 0; }
 .headerSearch { display: flex; justify-content: flex-start; padding-left: 28px; min-width: 0; }
 @media (max-width: 640px) {
@@ -685,14 +694,11 @@
 /* The beach page's email-alert button: a small pill under the latest lab
    result, not a full-width banner. */
 .slotAlert > section { padding: 0; margin: 0; border: 0; }
-.slotAlert > section > button:first-child { display: inline-flex; align-items: center; justify-content: center; text-align: center; width: auto; min-height: 38px; padding: 8px 18px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #edf9bd 0%, #dfeead 52%, #cadf95 100%); color: #12332c; font-size: 13px; font-weight: 650; box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -1px 0 rgba(18,51,44,.10); filter: none; transition: filter .15s; }
-.slotAlert > section > button:first-child:hover { transform: none; filter: brightness(.97); background: linear-gradient(180deg, #edf9bd 0%, #dfeead 52%, #cadf95 100%); color: #12332c; box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -1px 0 rgba(18,51,44,.10); }
-.slotAlert > section > button:first-child:active { transform: none; box-shadow: none; }
 
 /* Beach page colour and depth: the homepage's grey ground, white cards for
    each panel, and today's risk colour (--tone, set on .detail) as the accent. */
-.root:has(.contentWide) { background: #f1f3f2; }
-.root:has(.contentWide) .beachNav { background: #f1f3f2; }
+.root:has(.contentWide) { background: #fbfaf7; }
+.root:has(.contentWide) .beachNav { background: #fbfaf7; }
 .beachTitleRow { display: flex; align-items: flex-start; gap: 6px 8px; }
 /* A long name wraps beside the star rather than pushing it onto its own line. */
 .beachTitleRow .beachHeading { min-width: 0; }
@@ -701,7 +707,7 @@
 .beachTitleRow > span { margin-top: 24px; }
 .beachSub { margin: 4px 0 18px; font-size: 14px; color: var(--muted); }
 .slotAccuracy, .slotNearby, .slotEnvironmental { background: #fff; border: 1px solid #e3e9e6; border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 2px rgba(23,58,60,.05); }
-.slotNearby h3 { font-size: 16px; font-weight: 650; }
+.slotNearby h3 { font-size: 16px; font-weight: 700; }
 .slotNearby .beaches { margin-top: 10px; border-top: 0; }
 .slotNearby .beaches li:last-child { border-bottom: 0; }
 .detail .futureLocked { background: #fff; }
@@ -775,9 +781,9 @@
   .predictionHero { padding: 16px 16px 14px; border-radius: 14px; }
   .predictionHero .predictionHeader { margin-bottom: 8px; }
   .heroReading { margin: 0 0 6px; gap: 12px; }
-  .heroReading h3 { font-size: 26px; line-height: 1.1; white-space: nowrap; }
+  .heroReading h3 { font-size: 26px; line-height: 1.1; }
   .heroProbability { gap: 1px; }
-  .heroProbability strong { font-size: 22px; }
+  .heroProbability strong { font-size: 30px; }
   .heroProbability span { font-size: 10px; line-height: 1.3; }
   .predictionExplanation { font-size: 13px; line-height: 1.5; }
   .predictionNote { margin-top: 12px; gap: 6px; font-size: 11px; line-height: 1.5; }
@@ -791,7 +797,7 @@
 /* Homepage: one search, front and centre, with the beaches near the reader
    underneath. The map opens from a search, zoomed to the place searched.
    The same light grey as the map and beach pages, so the tabs feel like one app. */
-.root:has(.home) { background: #f1f3f2; }
+.root:has(.home) { background: #fbfaf7; }
 /* Matches the editorial pages (How Neptune Works, Why It Matters): Montserrat,
    heavy uppercase headlines, ink text, orange and turquoise pills and blocks. */
 .home { --orange: #F28232; --turquoise: #38B0C9; --black: #0E0E0E; padding: 0 32px 8px; font-family: var(--font-montserrat), sans-serif; color: var(--black); }
@@ -805,26 +811,26 @@
 .homeHero > :not(:first-child) { position: relative; z-index: 1; }
 /* The search sits above its neighbours so its results list covers the button below. */
 .homeHero > .homeSearch { z-index: 2; }
-.homeTitle { color: #fff; text-shadow: 0 2px 18px rgba(5,53,99,.45); max-width: 20ch; font-size: clamp(26px, 6.5vw, 52px); line-height: 1.02; overflow-wrap: break-word; font-weight: 900; text-transform: uppercase; letter-spacing: -.01em; }
+.homeTitle { color: #fff; text-shadow: 0 2px 18px rgba(5,53,99,.45); max-width: 20ch; font-size: clamp(26px, 6.5vw, 52px); line-height: 1.02; overflow-wrap: break-word; font-weight: 800; text-transform: uppercase; letter-spacing: -.01em; }
 .homeTitle:focus { outline: none; }
 .homeSearch { width: 100%; max-width: 680px; margin-top: 36px; }
 .homeSearch > div { margin: 0 auto; }
-.homeSearch input[type="search"] { font-family: inherit; font-weight: 600; border: 0; box-shadow: 0 12px 32px -12px rgba(0,0,0,.45); }
+.homeSearch input[type="search"] { font-family: var(--font-inter), system-ui, sans-serif; font-weight: 500; border: 0; box-shadow: 0 12px 32px -12px rgba(0,0,0,.45); }
 .homeSearch input[type="search"]:focus { box-shadow: 0 0 0 4px rgba(56,176,201,.7), 0 12px 32px -12px rgba(0,0,0,.45); }
 .homeSearch svg { color: var(--black); }
 .homeChips { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 22px; }
 .homeChips button { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 14px 26px; border-radius: 999px; background: var(--orange); color: var(--black); font-family: inherit; font-size: 16px; font-weight: 800; text-transform: uppercase; }
 .homeChips button:hover { filter: brightness(.96); }
-.homeBody { max-width: 760px; margin: 0 auto; padding: 56px 24px 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+.homeBody { font-family: var(--font-inter), system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 56px 24px 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
 .homeNearby { scroll-margin-top: 24px; }
 .homeNearby > section { margin-top: 0; }
 /* "Beaches near me" takes the Map tab's heading style (NearbyBeaches.module.css). */
 /* The request block sits on the page, with a turquoise pill. */
 .homeRequest { --turquoise: #38B0C9; --black: #0E0E0E; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
 .homeRequest > div { flex: 1 1 320px; min-width: 0; }
-.homeRequest h2 { font-size: 24px; font-weight: 900; text-transform: uppercase; }
+.homeRequest h2 { font-size: 24px; font-weight: 800; text-transform: uppercase; }
 .homeRequest p { margin-top: 8px; font-size: 16px; line-height: 1.5; font-weight: 600; color: #3A3A3A; }
-.homeRequest a { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 14px 26px; border-radius: 999px; background: var(--turquoise); color: var(--black); font-size: 16px; font-weight: 800; text-transform: uppercase; max-width: 100%; box-sizing: border-box; }
+.homeRequest a { font-family: var(--font-montserrat), sans-serif; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 14px 26px; border-radius: 999px; background: var(--turquoise); color: var(--black); font-size: 16px; font-weight: 800; text-transform: uppercase; max-width: 100%; box-sizing: border-box; }
 .homeRequest a:hover { filter: brightness(.96); }
 /* In the map's sidebar: the Search tab's block, its text and button stacked to fit the narrower column. */
 .sidebarRequest { padding: 8px 2px 0; font-family: var(--font-montserrat), sans-serif; color: var(--black); }
@@ -851,7 +857,7 @@
 .viewOnMap svg { flex-shrink: 0; transform: translateY(1px); }
 .locationMap { position: relative; isolation: isolate; height: 220px; margin: 12px 0 14px; border: 1px solid #dce5e2; border-radius: 12px; overflow: hidden; background: #eef2f1; }
 .locationMap :global(.leaflet-container) { background: #eef2f1; cursor: default; }
-.locationMapOpen { position: absolute; z-index: 1000; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 1px solid #e5e7eb; border-radius: 999px; background: #fff; color: #173a3c; font-size: 13px; font-weight: 650; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.locationMapOpen { position: absolute; z-index: 1000; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 1px solid #e5e7eb; border-radius: 999px; background: #fff; color: #173a3c; font-size: 13px; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .locationMapOpen:hover { background: #f6f8f7; }
 .locationMapOpen:focus-visible, .viewOnMap:focus-visible { outline: 3px solid #2c8487; outline-offset: 2px; }
 @media (max-width: 600px) { .locationMap { height: 190px; } }
@@ -901,7 +907,7 @@
    on a phone; it scrolls sideways rather than wrapping on the narrowest. */
 .beachActions { display: flex; gap: 8px; margin: -6px 0 20px; overflow-x: auto; scrollbar-width: none; }
 .beachActions::-webkit-scrollbar { display: none; }
-.beachAction { display: inline-flex; flex: none; align-items: center; gap: 7px; min-height: 40px; padding: 0 16px; border: 1px solid #cfe3e0; border-radius: 999px; background: #eef6f5; color: #1d5557; font: inherit; font-size: 14px; font-weight: 650; white-space: nowrap; transition: background .15s, border-color .15s; }
+.beachAction { display: inline-flex; flex: none; align-items: center; gap: 7px; min-height: 40px; padding: 0 16px; border: 1px solid #cfe3e0; border-radius: 999px; background: #eef6f5; color: #1d5557; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background .15s, border-color .15s; }
 .beachAction svg { flex: none; color: #2c8487; }
 .beachAction:hover { background: #e1f0ee; border-color: #2c8487; }
 .beachAction:focus-visible { outline: 3px solid #2c8487; outline-offset: 2px; }
@@ -915,3 +921,153 @@
   .beachAction [data-wide] { display: none; }
   .beachAction [data-narrow] { display: inline; }
 }
+
+
+/* Beach page reading (the Neptune Index): no tinted card. The index sits in a
+   tile in its band colour, the words stay in ink, and a hairline closes it. */
+.predictionHero.indexHero { background: none; color: var(--ink); border-radius: 0; padding: 4px 0 20px; border-bottom: 1px solid var(--line); display: grid; gap: 18px; }
+.indexTop { display: flex; align-items: center; gap: 18px; }
+.indexTile { flex: none; width: 96px; height: 96px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--font-montserrat), sans-serif; }
+.indexTile strong { font-size: 52px; font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.indexTile span { font-size: 12px; font-weight: 700; margin-top: 2px; }
+.indexText { min-width: 0; display: grid; gap: 4px; }
+.indexEyebrow { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.indexHero h3 { margin: 0; font-family: var(--font-montserrat), sans-serif; font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
+.indexSummary { font-size: 15px; line-height: 1.4; }
+.indexScale { display: grid; gap: 6px; }
+.indexSteps { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; align-items: center; height: 14px; }
+.indexSteps span { display: block; height: 8px; border-radius: 3px; }
+.indexSteps .indexStepOn { height: 14px; }
+.indexBands { display: grid; grid-template-columns: 3fr 2fr 2fr 3fr; gap: 3px; font-size: 11px; font-weight: 600; color: var(--muted); }
+.indexFoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.indexFoot a { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 32px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 640px) {
+  .predictionHero.indexHero { padding: 0 0 16px; gap: 16px; }
+  .indexTop { gap: 14px; }
+  .indexTile { width: 76px; height: 76px; border-radius: 14px; }
+  .indexTile strong { font-size: 40px; }
+  .indexTile span { font-size: 11px; }
+  .indexHero h3 { font-size: 22px; }
+  .indexSummary { font-size: 14px; line-height: 1.35; }
+  .indexBands { font-size: 10px; }
+}
+
+/* Four days in the Pro row now (yesterday, then three ahead), so on phones each
+   card is narrow: the day sits above its date rather than beside it, and the
+   type steps down far enough for "Yesterday" to fit a 320px screen. */
+@media (max-width: 640px) {
+  .futureLockedTop { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .futureDays { gap: 6px; }
+  .detail .futureDay.futureLocked, .futureDay { padding: 10px 7px; }
+  .futureLockedDay { font-size: 12px; }
+  .futureDayName { font-size: 11px; }
+  .futureLocked .futureDate { font-size: 11px; }
+}
+@media (max-width: 360px) {
+  .futureLockedDay, .futureDayName { font-size: 10.5px; letter-spacing: -.01em; }
+}
+
+
+/* The Pro forecast row: a title right above the cards, and compact cards. A
+   locked card shows a blurred stand-in reading and a small lock. */
+.futureHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.futureHead h2, .futureHead h3 { margin: 0; font-family: var(--font-montserrat), sans-serif; font-size: 16px; font-weight: 700; color: var(--ink); }
+.futureHead span { font-size: 12px; color: var(--muted); }
+.detail .futureDay, .detail .futureDay.futureLocked { position: relative; gap: 1px; padding: 10px 12px; border-radius: 10px; }
+.futureDay .futureDayName { font-size: 13px; font-weight: 600; }
+.futureDay .futureDate { font-size: 11px; }
+.futureDay .futureIndex { margin-top: 6px; }
+.futureLockIcon { position: absolute; right: 9px; bottom: 12px; color: var(--muted); }
+.futureLocked .futureDayName { color: var(--ink); }
+@media (max-width: 640px) {
+  .detail .futureDay, .detail .futureDay.futureLocked { padding: 8px 8px; }
+  .futureDay .futureDayName { font-size: 12px; }
+  .futureLockIcon { right: 7px; bottom: 10px; width: 11px; height: 11px; }
+}
+@media (max-width: 360px) {
+  .futureDay .futureDayName { font-size: 10.5px; letter-spacing: -.01em; }
+}
+
+/* The "Neptune Index" title over today's reading sits as close to it as the
+   "Pro forecast" title does to its cards (8px), inside the reading's 18px grid. */
+.indexHero > .futureHead { margin-bottom: -10px; }
+@media (max-width: 640px) { .indexHero > .futureHead { margin-bottom: -8px; } }
+
+/* Share, as an icon at the end of the beach's name. */
+.beachShare { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 18px 0 0 auto; border: 0; border-radius: 999px; background: none; color: var(--teal); cursor: pointer; }
+.beachShare:hover { background: #eef6f5; }
+.beachShare:focus-visible { outline: 3px solid #2c8487; outline-offset: 2px; }
+@media (max-width: 640px) { .beachShare { margin-top: 0; width: 40px; height: 40px; } }
+
+/* The beach's name: the page's one big heading, set tight so a two-line name
+   reads as one block, then its county, then straight into the Neptune Index.
+   The star and share icons centre on the name's first line. */
+.beachTitleRow { align-items: flex-start; }
+.beachTitleRow .beachHeading { margin: 20px 0 0; font-size: clamp(27px, 4vw, 36px); font-weight: 700; line-height: 1.12; letter-spacing: -.03em; text-wrap: balance; }
+.beachTitleRow > span { margin-top: 24px; }
+.beachTitleRow .beachShare { margin-top: 18px; }
+.beachTitleRow + .beachSub { margin: 6px 0 22px; font-size: 14px; }
+@media (max-width: 640px) {
+  .beachTitleRow .beachHeading { margin-top: 4px; font-size: 27px; }
+  .beachTitleRow > span { margin-top: 7px; }
+  .beachTitleRow .beachShare { margin-top: 0; }
+  .beachTitleRow + .beachSub { margin: 4px 0 18px; font-size: 13px; }
+}
+
+/* The page behind the board is warm white too, so the strip above the header
+   (a phone's status bar, overscroll at the top) matches it instead of white. */
+:global(html):has(.root), :global(body):has(.root) { background: #fbfaf7; }
+
+/* Beach title: the name sits flush left, in line with everything below it;
+   save and share are a matched pair of round buttons on the right, centred
+   on the name's first line. */
+.beachTitleRow { display: flex; align-items: flex-start; gap: 12px; margin-top: 22px; }
+.beachTitleRow .beachHeading { flex: 1; min-width: 0; margin: 0; font-size: clamp(28px, 4vw, 36px); font-weight: 700; line-height: 1.15; letter-spacing: -.03em; text-wrap: balance; }
+.beachActions { flex: none; display: flex; gap: 8px; margin-block: calc((1.15 * clamp(28px, 4vw, 36px) - 40px) / 2); }
+.beachActions > span { margin: 0; }
+.beachActions button[aria-pressed], .beachTitleRow .beachActions .beachShare {
+  display: grid; place-items: center; width: 40px; height: 40px; margin: 0; padding: 0;
+  border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 20px; color: var(--ink);
+}
+.beachActions button[aria-pressed] svg, .beachActions .beachShare svg { width: 19px; height: 19px; }
+.beachActions button[aria-pressed]:hover, .beachTitleRow .beachActions .beachShare:hover { background: #f3f7f6; }
+.beachActions button[aria-pressed="true"] { color: #e0a100; }
+/* The "one saved beach" note opens from the star; anchor it to the right so
+   it stays on screen. */
+.beachActions span[role="status"] { left: auto; right: 0; }
+.beachTitleRow + .beachSub { margin: 6px 0 22px; font-size: 14px; }
+@media (max-width: 640px) {
+  .beachTitleRow { margin-top: 18px; }
+  .beachTitleRow .beachHeading { font-size: 28px; }
+  .beachActions { margin-block: calc((1.15 * 28px - 40px) / 2); }
+  .beachTitleRow + .beachSub { margin: 4px 0 18px; font-size: 13px; }
+}
+@media (max-width: 360px) {
+  .beachTitleRow .beachHeading { font-size: 24px; }
+  .beachActions { gap: 6px; margin-block: calc((1.15 * 24px - 40px) / 2); }
+}
+
+/* Alerts call to action: a card in the page's own language (white, hairline
+   border, teal) rather than a lime pill. */
+.alertCard { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border: 1px solid #e3e9e6; border-radius: 16px; background: #fff; color: var(--ink, #173a3c); text-align: left; font: inherit; cursor: pointer; box-shadow: 0 1px 2px rgba(23,58,60,.05); transition: border-color .15s, box-shadow .15s; }
+.alertCard:hover { border-color: #c9dcd8; box-shadow: 0 2px 8px rgba(23,58,60,.08); }
+.alertCard:focus-visible { outline: 3px solid #2c8487; outline-offset: 2px; }
+.alertCardIcon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: #e3f1f0; color: #246f72; }
+.alertCardText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.alertCardText strong { font-size: 15px; font-weight: 600; color: #173a3c; }
+.alertCardText span { font-size: 13px; color: #607174; line-height: 1.35; }
+.alertCardCta { flex: none; padding: 7px 14px; border-radius: 999px; background: #2c8487; color: #fff; font-size: 13px; font-weight: 600; }
+.alertCard:hover .alertCardCta { background: #246f72; }
+@media (prefers-reduced-motion: reduce) { .alertCard { transition: none; } }
+@media (max-width: 360px) {
+  .alertCard { gap: 10px; padding: 12px; }
+  .alertCardIcon { width: 34px; height: 34px; border-radius: 10px; }
+  .alertCardCta { padding: 6px 12px; }
+}
+
+/* A locked forecast day's reading: two blurred bars standing in for the
+   index and band, identical on every card so they give nothing away. */
+.futureGhost { display: flex; flex-direction: column; gap: 6px; align-self: stretch; margin-top: 8px; padding-right: 18px; filter: blur(3px); }
+.futureGhost i { display: block; height: 14px; border-radius: 4px; background: #c9d3d1; }
+.futureGhost i:first-child { width: 22px; height: 20px; }
+.futureGhost i:last-child { width: 100%; }

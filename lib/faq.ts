@@ -36,6 +36,14 @@ export const FAQ: FaqItem[] = [
     ],
   },
   {
+    id: "what-is-the-neptune-index",
+    question: "What is the Neptune Index?",
+    answer: [
+      "The Neptune Index is a score from 1 to 10 for how likely a beach is to exceed the EPA safe-swimming limit for bacteria. It is the model's predicted chance in tens, rounded down: a 29% chance is a 2, a 64% chance is a 6. Anything under 20% reads as 1.",
+      "1–3 is Good, 4–5 is Moderate, 6–7 is Unhealthy for sensitive groups (children, older adults, and anyone with a weakened immune system or open cuts), and 8–10 is Unhealthy. The exact percentage is shown in small print on each beach's page.",
+    ],
+  },
+  {
     id: "what-we-test-for",
     question: "What do you test for?",
     answer: [

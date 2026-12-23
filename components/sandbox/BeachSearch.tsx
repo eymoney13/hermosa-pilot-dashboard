@@ -6,7 +6,7 @@ import { MapPin, Search } from "lucide-react";
 import { matchCities, type CoastalCity } from "@/lib/coastalCities";
 import type { BeachData } from "@/lib/data";
 import type { BeachSite } from "@/lib/outlooks/types";
-import { riskPercent, riskTone } from "./riskTone";
+import { riskIndex, riskTone } from "./riskTone";
 import s from "./BeachSearch.module.css";
 
 type Result =
@@ -128,7 +128,7 @@ export default function BeachSearch({ beaches, counties, outlookSites, onSelectB
               {result.kind === "city"
                 ? <span className={s.cityTag}>Map</span>
                 : result.kind === "forecast"
-                ? <span className={`${s.chip} ${s[riskTone(result.beach.status)]}`}>{riskPercent(result.beach.probability)}%</span>
+                ? <span className={`${s.chip} ${s[riskTone(result.beach.status)]}`}>{riskIndex(result.beach.probability)}</span>
                 : <span className={s.outlook}>Outlook</span>}
             </li>
           ))}

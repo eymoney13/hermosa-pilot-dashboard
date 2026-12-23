@@ -40,7 +40,7 @@ function lockDay(day: ForecastDay): ForecastDay {
     // over the reading itself — the tier is most of what the forecast is worth.
     // Nothing renders them: every consumer branches on `locked` first. If you
     // are reading these two fields on a locked day, that is the bug.
-    status: "Normal",
+    status: "Good",
     probability: 0,
   };
 }
