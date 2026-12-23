@@ -12,7 +12,7 @@ import s from "./SandboxDashboard.module.css";
  * share sheet where there is one; otherwise the link is copied. The link
  * opens that beach for anyone, signed in or not (app/california/beach).
  */
-export default function ShareBeachButton({ beach, path, signedIn, className = s.viewOnMap }: { beach: BeachData; path: string; signedIn: boolean; className?: string }) {
+export default function ShareBeachButton({ beach, path, signedIn, className = s.viewOnMap, iconOnly = false }: { beach: BeachData; path: string; signedIn: boolean; className?: string; iconOnly?: boolean }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -46,9 +46,9 @@ export default function ShareBeachButton({ beach, path, signedIn, className = s.
   };
 
   return (
-    <button type="button" className={className} onClick={share} aria-live="polite">
-      {copied ? <Check size={16} aria-hidden="true" /> : <Share2 size={16} aria-hidden="true" />}
-      {copied ? "Link copied" : "Share"}
+    <button type="button" className={className} onClick={share} aria-live="polite" aria-label={iconOnly ? (copied ? "Link copied" : `Share ${beach.name}`) : undefined} title={iconOnly ? (copied ? "Link copied" : "Share this beach") : undefined}>
+      {copied ? <Check size={iconOnly ? 20 : 16} aria-hidden="true" /> : <Share2 size={iconOnly ? 20 : 16} aria-hidden="true" />}
+      {!iconOnly && (copied ? "Link copied" : "Share")}
     </button>
   );
 }

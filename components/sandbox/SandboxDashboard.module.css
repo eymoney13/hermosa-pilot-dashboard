@@ -996,3 +996,9 @@
    "Pro forecast" title does to its cards (8px), inside the reading's 18px grid. */
 .indexHero > .futureHead { margin-bottom: -10px; }
 @media (max-width: 640px) { .indexHero > .futureHead { margin-bottom: -8px; } }
+
+/* Share, as an icon at the end of the beach's name. */
+.beachShare { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 18px 0 0 auto; border: 0; border-radius: 999px; background: none; color: var(--teal); cursor: pointer; }
+.beachShare:hover { background: #eef6f5; }
+.beachShare:focus-visible { outline: 3px solid #2c8487; outline-offset: 2px; }
+@media (max-width: 640px) { .beachShare { margin-top: 0; width: 40px; height: 40px; } }

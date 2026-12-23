@@ -7,7 +7,7 @@ import Link from "next/link";
 import ProLapsedNotice from "./ProLapsedNotice";
 import type { AccountState } from "@/lib/subscription";
 import { UserButton } from "@clerk/nextjs";
-import { ArrowRight, Bell, ChevronRight, List, Map, MapPin, Maximize2, Minimize2, Search, Star, Waves, X } from "lucide-react";
+import { ArrowRight, ChevronRight, List, Map, Maximize2, Minimize2, Search, Star, Waves, X } from "lucide-react";
 import { beachSlugs, BEACH_PATH } from "@/lib/beachSlug";
 import ShareBeachButton from "./ShareBeachButton";
 import { useSignedOutBeachLimit } from "./useSignedOutBeachLimit";
@@ -559,18 +559,13 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
             <div className={s.beachTitleRow}>
               <StarButton starKey={forecastStar(active.code)} name={active.name} pro={entitled} onGetPro={goPro} onLocked={gated ? () => setGate("saved") : undefined} />
               <h2 ref={heading} tabIndex={-1} className={s.beachHeading}>{active.name}</h2>
+              {/* Share sits with the name it shares. Alerts live under the
+                  latest lab result (SandboxBeachDetail's alert slot), and the
+                  full map opens from the Nearby beaches map. */}
+              {slugs.get(active.code) && <ShareBeachButton beach={active} path={`${BEACH_PATH}${slugs.get(active.code)}`} signedIn={signedIn} className={s.beachShare} iconOnly />}
             </div>
             <p className={s.beachSub}>{countyOf.get(active.code) ? `${countyOf.get(active.code)}, California · ` : ""}{new Date(`${active.predictionDate}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })}</p>
-            {/* The page's actions, as a row of chips under the name: alerts,
-                share, and the full map. */}
-            <div className={s.beachActions}>
-              {alertsEnabled && (gated
-                ? <button type="button" className={s.beachAction} onClick={() => setGate("alerts")} title="Email me when this beach has elevated bacteria levels"><Bell size={16} aria-hidden="true" /><span data-wide>Get alerts</span><span data-narrow>Alerts</span></button>
-                : <CaliforniaAlertSignup key={active.code} actionClassName={s.beachAction} beaches={beaches.map(b => ({code:b.code,name:b.name}))} beach={active.code} pro={entitled} onSaved={() => setAlertsRevision(value => value + 1)} source="california_beach" />)}
-              {slugs.get(active.code) && <ShareBeachButton beach={active} path={`${BEACH_PATH}${slugs.get(active.code)}`} signedIn={signedIn} className={s.beachAction} />}
-              {Number.isFinite(active.latitude) && Number.isFinite(active.longitude) && <button type="button" className={s.beachAction} onClick={() => openBeachOnMap(active)}><MapPin size={16} aria-hidden="true" /><span data-wide>View on map</span><span data-narrow>Map</span></button>}
-            </div>
-            <SandboxBeachDetail key={active.code} beach={active} beaches={beaches} onSelect={openBeach} onOpenMap={() => openBeachOnMap(active)} onProMoment={() => setProMoment("beach_forecast_lock")} advisory={activeAdvisory} updatedAt={updatedAt} onLockedFactors={gated ? (action) => posthog.capture("account_gate_clicked", { board_location: "California", gate_trigger: "factors", gate_action: action }) : undefined} />
+            <SandboxBeachDetail key={active.code} beach={active} beaches={beaches} onSelect={openBeach} onOpenMap={() => openBeachOnMap(active)} alertSignup={alertSignup} onProMoment={() => setProMoment("beach_forecast_lock")} advisory={activeAdvisory} updatedAt={updatedAt} onLockedFactors={gated ? (action) => posthog.capture("account_gate_clicked", { board_location: "California", gate_trigger: "factors", gate_action: action }) : undefined} />
           </>
         ) : savedLanding ? null : beaches.length === 0 ? (
           <div className={s.empty}><h2>No readings published yet.</h2><p>The daily forecast will appear here when it is available.</p></div>
