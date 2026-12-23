@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import posthog from "posthog-js";
-import { Check, Share2 } from "lucide-react";
+import { Check, Share } from "lucide-react";
 import type { BeachData } from "@/lib/data";
 import { beachProperties } from "@/lib/analytics";
 import s from "./SandboxDashboard.module.css";
@@ -47,7 +47,7 @@ export default function ShareBeachButton({ beach, path, signedIn, className = s.
 
   return (
     <button type="button" className={className} onClick={share} aria-live="polite" aria-label={iconOnly ? (copied ? "Link copied" : `Share ${beach.name}`) : undefined} title={iconOnly ? (copied ? "Link copied" : "Share this beach") : undefined}>
-      {copied ? <Check size={iconOnly ? 20 : 16} aria-hidden="true" /> : <Share2 size={iconOnly ? 20 : 16} aria-hidden="true" />}
+      {copied ? <Check size={iconOnly ? 20 : 16} aria-hidden="true" /> : <Share size={iconOnly ? 20 : 16} aria-hidden="true" />}
       {!iconOnly && (copied ? "Link copied" : "Share")}
     </button>
   );
