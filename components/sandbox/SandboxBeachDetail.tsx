@@ -41,10 +41,6 @@ const distanceScore = haversineScore;
 // The ten steps of the Neptune Index, drawn under the reading.
 const INDEX_STEPS = Array.from({ length: 10 }, (_, i) => i + 1);
 
-// What a locked forecast card shows under its blur: placeholder readings, the
-// same for every beach, so the shape of a card is there without any real value.
-const LOCKED_DECOYS: [number, string][] = [[3, "Good"], [5, "Moderate"], [2, "Good"], [4, "Moderate"]];
-
 export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap, onProMoment, advisory, alertSignup, reliability, environmental, updatedAt = null, onLockedFactors }: {
   beach: BeachData;
   beaches: BeachData[];
@@ -174,15 +170,16 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
           <h3>Pro forecast</h3>
           <span>{yesterday ? "Yesterday + next 3 days" : "Next 3 days"}</span>
         </div>
-        <div ref={forecastRow} className={s.futureDays} style={{ gridTemplateColumns: `repeat(${forecasts.length}, minmax(0, 1fr))` }}>{forecasts.map((forecast, i) => forecast.locked ? (
-          // A locked day: the card a Pro reader gets, its reading blurred. The
-          // blurred figures are fixed stand-ins (LOCKED_DECOYS), never this
-          // day's values, which the paywall has already withheld.
+        <div ref={forecastRow} className={s.futureDays} style={{ gridTemplateColumns: `repeat(${forecasts.length}, minmax(0, 1fr))` }}>{forecasts.map((forecast) => forecast.locked ? (
+          // A locked day: the card a Pro reader gets, with its reading as two
+          // soft blurred bars, the same on every card. No word or number sits
+          // under them, so nothing (not even a word's length) can be read
+          // through; the paywall has already withheld the real values.
           <a href="#sandbox-pro" onClick={() => lockedClicked("three_day_forecast", forecast.date)} key={forecast.date} className={`${s.futureDay} ${s.futureLocked}`} aria-label={`${formatMonthDayYear(forecast.date)}: access forecast with Neptune Pro`}>
             <Lock className={s.futureLockIcon} size={12} aria-hidden="true" />
             <span className={s.futureDayName}>{forecast.date === yesterdayDate ? "Yesterday" : shortWeekday(forecast.date)}</span>
             <span className={s.futureDate}>{dateLabel(forecast.date)}</span>
-            <strong className={`${s.futureIndex} ${s.futureBlur}`} aria-hidden="true"><b>{LOCKED_DECOYS[i % LOCKED_DECOYS.length][0]}</b><span>{LOCKED_DECOYS[i % LOCKED_DECOYS.length][1]}</span></strong>
+            <span className={s.futureGhost} aria-hidden="true"><i /><i /></span>
           </a>
         ) : (
           <button key={forecast.date} type="button" className={`${s.futureDay} ${bandClass(forecast.status)}`} onClick={() => setSelectedDate(forecast.date)} aria-pressed={day.date === forecast.date} aria-label={`${formatMonthDayYear(forecast.date)}: ${bandLabel(forecast.status)}`}>

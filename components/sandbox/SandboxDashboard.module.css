@@ -977,7 +977,6 @@
 .futureDay .futureDayName { font-size: 13px; font-weight: 600; }
 .futureDay .futureDate { font-size: 11px; }
 .futureDay .futureIndex { margin-top: 6px; }
-.futureBlur { filter: blur(4px); user-select: none; color: var(--ink); opacity: .7; }
 .futureLockIcon { position: absolute; right: 9px; bottom: 12px; color: var(--muted); }
 .futureLocked .futureDayName { color: var(--ink); }
 @media (max-width: 640px) {
@@ -1065,3 +1064,10 @@
   .alertCardIcon { width: 34px; height: 34px; border-radius: 10px; }
   .alertCardCta { padding: 6px 12px; }
 }
+
+/* A locked forecast day's reading: two blurred bars standing in for the
+   index and band, identical on every card so they give nothing away. */
+.futureGhost { display: flex; flex-direction: column; gap: 6px; align-self: stretch; margin-top: 8px; padding-right: 18px; filter: blur(3px); }
+.futureGhost i { display: block; height: 14px; border-radius: 4px; background: #c9d3d1; }
+.futureGhost i:first-child { width: 22px; height: 20px; }
+.futureGhost i:last-child { width: 100%; }
