@@ -1,4 +1,4 @@
-.root { --ink: #173a3c; --teal: #246f72; --muted: #607174; --line: #dce5e2; color: var(--ink); background: #fcfdfb; min-height: 100vh; }
+.root { --ink: #173a3c; --teal: #246f72; --muted: #607174; --line: #dce5e2; color: var(--ink); background: #fbfaf7; min-height: 100vh; }
 .root button, .root a, .root select, .root input { -webkit-tap-highlight-color: transparent; }
 .root button:not(:disabled), .root select { cursor: pointer; }
 .root :is(button,a,select,input):focus-visible { outline: 3px solid #368a8c; outline-offset: 4px; }
@@ -45,7 +45,7 @@
 .legend > span { display: inline-flex; gap: 6px; align-items: center; color: var(--tone); }
 .caveat { color: var(--muted); font-size: 11px; line-height: 1.7; margin-top: 12px; }
 .map { margin-top: 24px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; isolation: isolate; }
-.beachNav { position: sticky; top: 0; z-index: 10; background: #fcfdfb; display: flex; justify-content: space-between; gap: 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.beachNav { position: sticky; top: 0; z-index: 10; background: #fbfaf7; display: flex; justify-content: space-between; gap: 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); }
 .beachNav button { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; color: var(--teal); font-size: 13px; flex-shrink: 0; }
 .beachNav label { min-width: 0; max-width: 350px; }
 .beachNav select { width: 100%; min-height: 44px; background: white; border: 1px solid var(--line); border-radius: 4px; padding: 8px; font-size: 13px; text-overflow: ellipsis; }
@@ -540,7 +540,7 @@
 
 /* Landing layout: a sidebar of white cards beside a map that fills the rest of
    the width, on a light grey page. Map view only, before a beach is opened. */
-.root:has(.split) { background: #f1f3f2; }
+.root:has(.split) { background: #fbfaf7; }
 .root:has(.split) .header { max-width: 1440px; }
 .split { max-width: 1440px; margin: 0 auto; padding: 24px 32px 0; display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); gap: 32px; align-items: stretch; }
 .sidebar { display: grid; align-content: start; gap: 16px; }
@@ -700,8 +700,8 @@
 
 /* Beach page colour and depth: the homepage's grey ground, white cards for
    each panel, and today's risk colour (--tone, set on .detail) as the accent. */
-.root:has(.contentWide) { background: #f1f3f2; }
-.root:has(.contentWide) .beachNav { background: #f1f3f2; }
+.root:has(.contentWide) { background: #fbfaf7; }
+.root:has(.contentWide) .beachNav { background: #fbfaf7; }
 .beachTitleRow { display: flex; align-items: flex-start; gap: 6px 8px; }
 /* A long name wraps beside the star rather than pushing it onto its own line. */
 .beachTitleRow .beachHeading { min-width: 0; }
@@ -800,7 +800,7 @@
 /* Homepage: one search, front and centre, with the beaches near the reader
    underneath. The map opens from a search, zoomed to the place searched.
    The same light grey as the map and beach pages, so the tabs feel like one app. */
-.root:has(.home) { background: #f1f3f2; }
+.root:has(.home) { background: #fbfaf7; }
 /* Matches the editorial pages (How Neptune Works, Why It Matters): Montserrat,
    heavy uppercase headlines, ink text, orange and turquoise pills and blocks. */
 .home { --orange: #F28232; --turquoise: #38B0C9; --black: #0E0E0E; padding: 0 32px 8px; font-family: var(--font-montserrat), sans-serif; color: var(--black); }
