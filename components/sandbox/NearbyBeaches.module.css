@@ -50,7 +50,7 @@
 /* A searched city's first beach, opened up so its forecast shows without a tap. */
 .featured { margin-bottom: 12px; padding: 16px; border: 1px solid #dce5e2; border-left: 5px solid var(--fill); border-radius: 12px; background: #fff; box-shadow: 0 6px 18px -12px rgba(23,58,60,.35); }
 .featuredTop { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
-.featuredBadge { font-family: var(--font-montserrat), sans-serif; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 10px; background: var(--fill); color: var(--on-fill); font-size: 17px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.featuredBadge { font-family: var(--font-montserrat), sans-serif; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 10px; background: var(--fill); color: var(--on-fill); font-size: 28px; font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .featuredName { font-size: 16px; font-weight: 800; line-height: 1.25; color: #173a3c; }
 .featuredText { margin-top: 12px; font-size: 14px; line-height: 1.45; color: #2b3f41; }
 .featuredDays { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
@@ -70,7 +70,7 @@
 /* Phones: the risk word moves under the name so the name has the width. */
 @media (max-width: 600px) {
   .featuredTop { grid-template-columns: 48px minmax(0, 1fr); row-gap: 4px; }
-  .featuredTop .featuredBadge { grid-row: span 2; width: 48px; height: 48px; font-size: 16px; }
+  .featuredTop .featuredBadge { grid-row: span 2; width: 48px; height: 48px; font-size: 26px; }
   .featuredTop .risk { grid-column: 2; }
 }
 
