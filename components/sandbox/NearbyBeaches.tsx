@@ -159,6 +159,13 @@ const TEASE: Record<ReturnType<typeof riskTone>, string> = {
   high: "See what’s behind today’s high risk",
 };
 
+/** The ISO date `days` either side of `iso`. */
+function shiftDate(iso: string, days: number) {
+  const date = new Date(`${iso}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
 function weekday(iso: string) {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short" });
 }
@@ -171,7 +178,11 @@ function FeaturedBeach({ item: { beach, miles }, county, onSelect }: { item: Ran
   const tone = riskTone(beach.status);
   const drivers = beach.drivers ?? [];
   const spillClosure = beach.spill?.tier === "closure" && drivers[0]?.factor === "Sewage spill";
-  const next = beach.forecast.filter((day) => day.date > beach.predictionDate).slice(0, 3);
+  // The Pro days, as on the beach page: yesterday, then the next three.
+  // Yesterday comes from pastDays, which the paywall locks like the forecast.
+  const yesterdayDate = shiftDate(beach.predictionDate, -1);
+  const yesterday = beach.pastDays.find((day) => day.date === yesterdayDate);
+  const next = [...(yesterday ? [yesterday] : []), ...beach.forecast.filter((day) => day.date > beach.predictionDate).slice(0, 3)];
   return (
     <article className={`${s.featured} ${s[tone]}`} aria-label={`${beach.name}: today’s forecast`}>
       <div className={s.featuredTop}>
@@ -192,10 +203,10 @@ function FeaturedBeach({ item: { beach, miles }, county, onSelect }: { item: Ran
         </button>
       )}
       {next.length > 0 && (
-        <ul className={s.featuredDays} aria-label="Next days">
+        <ul className={s.featuredDays} aria-label={yesterday ? "Yesterday and the next days" : "Next days"} style={{ gridTemplateColumns: `repeat(${next.length}, minmax(0, 1fr))` }}>
           {next.map((day) => (
             <li key={day.date} className={day.locked ? s.dayLocked : s[riskTone(day.status)]}>
-              <span>{weekday(day.date)}</span>
+              <span>{day.date === yesterdayDate ? <><span className={s.dayFull}>Yesterday</span><span className={s.dayShort} aria-hidden="true">Yest.</span></> : weekday(day.date)}</span>
               {day.locked ? <strong><Lock size={12} aria-hidden="true" /> Pro</strong> : <strong>{STATUS_BAND[day.status].short}</strong>}
             </li>
           ))}

@@ -88,3 +88,14 @@
 @media (max-width: 380px) {
   .risk { white-space: normal; max-width: 72px; text-align: right; line-height: 1.2; }
 }
+
+/* Four days now (yesterday + three ahead): a little less padding so
+   "Yesterday" fits each cell on a phone. */
+.featuredDays { gap: 6px; }
+.featuredDays li { padding: 8px; min-width: 0; }
+.dayShort { display: none; }
+@media (max-width: 360px) {
+  .featuredDays li { font-size: 11px; padding: 7px 6px; }
+  .dayFull { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .dayShort { display: inline; }
+}
