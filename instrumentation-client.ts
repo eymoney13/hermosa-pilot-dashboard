@@ -1,6 +1,11 @@
 import posthog from "posthog-js";
 import { acquisitionCampaign, acquisitionSource } from "@/lib/analytics";
 import { startActiveSessionTracking } from "@/lib/activeSession";
+import { rememberSignupSource } from "@/lib/signupSource";
+
+// First-touch utm_source for the account's signup_source. Before PostHog, so
+// it is saved even when analytics is not configured.
+rememberSignupSource();
 
 const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 const posthogHost = process.env.NEXT_PUBLIC_POSTHOG_HOST;

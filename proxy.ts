@@ -2,6 +2,7 @@ import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server";
 import { isClerkConfigured } from "@/lib/clerkConfig";
 import { accountRequired, isGatedPath } from "@/lib/accessGate";
+import { SIGNUP_SOURCE_COOKIE, SIGNUP_SOURCE_MAX_AGE, cleanSignupSource, signupSourceCookieDomain } from "@/lib/signupSource";
 
 // proxy.ts, not middleware.ts: Next 16 renamed the convention and deprecates
 // the old name. A single function, default-exported, is what the file must
@@ -28,12 +29,29 @@ const clerkProxy = isClerkConfigured()
     })
   : null;
 
-export default function proxy(request: NextRequest, event: NextFetchEvent) {
+export default async function proxy(request: NextRequest, event: NextFetchEvent) {
   // The local account preview contains sample data and no billing actions.
   if (process.env.NODE_ENV === "development" && request.nextUrl.pathname === "/pro/manage" && request.nextUrl.searchParams.get("preview") === "ended") {
     return NextResponse.next();
   }
-  return clerkProxy ? clerkProxy(request, event) : NextResponse.next();
+  const response = clerkProxy ? await clerkProxy(request, event) : undefined;
+  return rememberSignupSource(request, response ?? NextResponse.next());
+}
+
+// First touch for signup_source (lib/signupSource.ts), set here as well as in
+// the browser so a redirect that drops the query string cannot lose it. Never
+// overwrites a saved one.
+function rememberSignupSource(request: NextRequest, response: Response): Response {
+  const source = cleanSignupSource(request.nextUrl.searchParams.get("utm_source"));
+  if (!source || cleanSignupSource(request.cookies.get(SIGNUP_SOURCE_COOKIE)?.value)) return response;
+  const domain = signupSourceCookieDomain(request.nextUrl.hostname);
+  try {
+    response.headers.append("Set-Cookie", `${SIGNUP_SOURCE_COOKIE}=${source}; Max-Age=${SIGNUP_SOURCE_MAX_AGE}; Path=/; SameSite=Lax`
+      + (domain ? `; Domain=${domain}` : "") + (request.nextUrl.protocol === "https:" ? "; Secure" : ""));
+  } catch {
+    // A response with immutable headers; the browser-side copy still saves it.
+  }
+  return response;
 }
 
 export const config = {

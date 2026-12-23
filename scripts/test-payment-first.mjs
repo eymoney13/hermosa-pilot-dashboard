@@ -79,8 +79,12 @@ const mocks = {
   './proMailer': {sendProMail: async mail => { if (smtpFails) throw Error("Pro mail failed"); mails.push(mail); },
                   proMailConfigured: () => Boolean(process.env.ALERT_FROM_ADDRESS)},
   '@neondatabase/serverless': {neon: () => sql},
+  'next/headers': {cookies: async () => ({get: name => name === 'neptune_signup_source' && signupCookie ? {value: signupCookie} : undefined})},
+  './signupSourceRecord': {saveSignupSource: async (...args) => { savedSources.push(args); return args[1]; }},
   stripe: class { constructor() { return stripe; } }
 };
+let signupCookie = null;
+const savedSources = [];
 const loaded = new Map();
 function load(file) {
   file = resolve(file);
@@ -694,5 +698,23 @@ user={id:'user_trial',emailAddresses:[{emailAddress:'trial@example.com',verifica
 assert.equal(await purchase.activatePurchase('cs_test_trial'),true);
 assert.equal((await billing.getAccountState('user_trial')).kind,'pro');
 check('a 14-day trial purchase activates and grants Pro straight away',()=>{});
+// signup_source: the first-touch cookie rides on the checkout, and activation
+// saves it to the new account (lib/signupSourceRecord.ts) for a browser that had none.
+user=null;signupCookie='e01';
+const sourcedUrl=await purchase.startPurchase('monthly','','',crypto.randomUUID());
+const sourced=[...sessions.values()].find(x=>x.url===sourcedUrl);
+assert.equal(sourced.metadata.signup_source,'e01');
+assert.equal(sourced.subscription_data.metadata.signup_source,'e01');
+signupCookie='Bad Value!';
+const unsourcedUrl=await purchase.startPurchase('monthly','','',crypto.randomUUID());
+assert.equal([...sessions.values()].find(x=>x.url===unsourcedUrl).metadata.signup_source,undefined);
+signupCookie=null;
+paid('cs_test_sourced','sourced@example.com','sub_sourced');
+sessions.get('cs_test_sourced').metadata.signup_source='f01';
+user={id:'user_sourced',createdAt:Date.now(),publicMetadata:{},emailAddresses:[{emailAddress:'sourced@example.com',verification:{status:'verified'}}]};
+assert.equal(await purchase.activatePurchase('cs_test_sourced'),true);
+assert.equal(JSON.stringify(savedSources.at(-1).slice(1)),JSON.stringify(['f01',{replaceNone:true}]));
+assert.equal(savedSources.at(-1)[0].id,'user_sourced');
+check('the first-touch signup_source survives Stripe checkout and is saved on activation',()=>{});
 await pg.close();
 console.log(`Passed ${checks} payment-flow checks.`);
