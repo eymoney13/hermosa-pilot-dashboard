@@ -924,3 +924,33 @@
   .beachAction [data-wide] { display: none; }
   .beachAction [data-narrow] { display: inline; }
 }
+
+
+/* Beach page reading (the Neptune Index): no tinted card. The index sits in a
+   tile in its band colour, the words stay in ink, and a hairline closes it. */
+.predictionHero.indexHero { background: none; color: var(--ink); border-radius: 0; padding: 4px 0 20px; border-bottom: 1px solid var(--line); display: grid; gap: 18px; }
+.indexTop { display: flex; align-items: center; gap: 18px; }
+.indexTile { flex: none; width: 96px; height: 96px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--font-montserrat), sans-serif; }
+.indexTile strong { font-size: 52px; font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.indexTile span { font-size: 12px; font-weight: 700; margin-top: 2px; }
+.indexText { min-width: 0; display: grid; gap: 4px; }
+.indexEyebrow { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.indexHero h3 { margin: 0; font-family: var(--font-montserrat), sans-serif; font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
+.indexSummary { font-size: 15px; line-height: 1.4; }
+.indexScale { display: grid; gap: 6px; }
+.indexSteps { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; align-items: center; height: 14px; }
+.indexSteps span { display: block; height: 8px; border-radius: 3px; }
+.indexSteps .indexStepOn { height: 14px; }
+.indexBands { display: grid; grid-template-columns: 3fr 2fr 2fr 3fr; gap: 3px; font-size: 11px; font-weight: 600; color: var(--muted); }
+.indexFoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.indexFoot a { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 32px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 640px) {
+  .predictionHero.indexHero { padding: 0 0 16px; gap: 16px; }
+  .indexTop { gap: 14px; }
+  .indexTile { width: 76px; height: 76px; border-radius: 14px; }
+  .indexTile strong { font-size: 40px; }
+  .indexTile span { font-size: 11px; }
+  .indexHero h3 { font-size: 22px; }
+  .indexSummary { font-size: 14px; line-height: 1.35; }
+  .indexBands { font-size: 10px; }
+}
