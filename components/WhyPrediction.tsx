@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, Lock } from "lucide-react";
+import { Activity, ArrowDown, ArrowUp, CalendarDays, ChevronDown, CloudRain, Droplets, Factory, FlaskConical, Lock, MapPin, Moon, Sun, Thermometer, Waves, Wind, type LucideIcon } from "lucide-react";
 import {
   formatRunTime,
   subtractDays,
@@ -151,26 +151,64 @@ function LatestSample({ rows }: { rows: { date: string | null; mpn: number }[] }
 // factor whose direction the backend did not publish, since the same factor
 // reads both ways on different days and a guessed arrow would be a coin flip
 // drawn as a fact.
-function DirectionArrow({
-  direction,
-}: {
-  direction: FactorDirection | undefined;
-}) {
-  if (!direction) return null;
-  const { arrow, color } = DIRECTION_STYLE[direction];
-  const Icon = arrow === "up" ? ArrowUp : ArrowDown;
+// Factor icons for the contributing-factors list: a small tinted tile per
+// factor, picked by what the factor is about. Unknown labels get a neutral one.
+const FACTOR_ICONS: { test: RegExp; Icon: LucideIcon; color: string; bg: string }[] = [
+  { test: /rain|wet weather/i, Icon: CloudRain, color: "#3b6fb6", bg: "#e7effa" },
+  { test: /river|discharge/i, Icon: Droplets, color: "#3b6fb6", bg: "#e7effa" },
+  { test: /sewer|outfall/i, Icon: Factory, color: "#7a5a3a", bg: "#f3ece4" },
+  { test: /lunar/i, Icon: Moon, color: "#5b6bb0", bg: "#eceffa" },
+  { test: /tide|tidal|wave/i, Icon: Waves, color: "#246f72", bg: "#e3f1f0" },
+  { test: /wind/i, Icon: Wind, color: "#4d6a6c", bg: "#e8eeee" },
+  { test: /solar|sun/i, Icon: Sun, color: "#9a6a12", bg: "#fbf0dc" },
+  { test: /temperature/i, Icon: Thermometer, color: "#b4532f", bg: "#fbebe4" },
+  { test: /bacteria|sample|exceedance/i, Icon: FlaskConical, color: "#6b4fa0", bg: "#f0ebf8" },
+  { test: /season|time of year|weekend/i, Icon: CalendarDays, color: "#4d6a6c", bg: "#e8eeee" },
+  { test: /beach|location|orientation/i, Icon: MapPin, color: "#4d6a6c", bg: "#e8eeee" },
+];
+function factorIcon(factor: string) {
+  return FACTOR_ICONS.find((f) => f.test.test(factor)) ?? { Icon: Activity, color: "#4d6a6c", bg: "#e8eeee" };
+}
+
+// How far a factor's bar reaches from the centre line. The model publishes a
+// ranked list with a direction for each factor, not a size, so the length
+// follows the rank: the top factor reaches the end, each one after a little
+// less. It shows order and direction, never a measured strength.
+const RANK_REACH = [100, 78, 60, 46, 36, 28];
+
+function ImpactBar({ direction, rank }: { direction: FactorDirection; rank: number }) {
+  const reach = RANK_REACH[Math.min(rank, RANK_REACH.length - 1)] / 2;
+  const up = direction === "increasing risk";
+  const { color } = DIRECTION_STYLE[direction];
   return (
-    <span className="inline-flex items-center">
-      <Icon
-        className="h-3.5 w-3.5 shrink-0"
-        style={{ color }}
-        strokeWidth={2.5}
-        aria-hidden="true"
+    <span className="relative block h-2 rounded-full bg-[#eceeec]" aria-hidden="true">
+      <span
+        className="absolute inset-y-0"
+        style={{
+          background: color,
+          width: `${reach}%`,
+          ...(up ? { left: "50%", borderRadius: "0 999px 999px 0" } : { right: "50%", borderRadius: "999px 0 0 999px" }),
+        }}
       />
-      {/* Colour and arrow direction are the whole of the visual signal, which
-          leaves out screen-reader users and anyone who cannot tell the red from
-          the green. The words carry the same meaning for them. */}
-      <span className="ml-1 text-[11px] font-medium" style={{ color }}>{direction === "increasing risk" ? "Raises risk" : "Lowers risk"}</span>
+      <span className="absolute -inset-y-[3px] left-1/2 -ml-px w-0.5 bg-[#173a3c]" />
+    </span>
+  );
+}
+
+// "↑ Raises" / "↓ Lowers" as a small tinted pill. The words carry the meaning
+// for screen readers and anyone who can't tell the red from the green.
+function DirectionTag({ direction }: { direction: FactorDirection | undefined }) {
+  if (!direction) return null;
+  const up = direction === "increasing risk";
+  const { color } = DIRECTION_STYLE[direction];
+  const Icon = up ? ArrowUp : ArrowDown;
+  return (
+    <span
+      className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold"
+      style={{ color, background: up ? "#fbe9e5" : "#e5f3ea" }}
+    >
+      <Icon className="h-3 w-3" strokeWidth={2.6} aria-hidden="true" />
+      {up ? "Raises risk" : "Lowers risk"}
     </span>
   );
 }
@@ -355,29 +393,31 @@ export default function WhyPrediction({
                   {updatedTime && <> Updated at {updatedTime}.</>}
                 </p>
                 <div className={factorsLock ? "relative" : undefined}>
-                <ol className={`space-y-3 text-sm text-gray-700${factorsLock ? " blur-[6px] select-none pointer-events-none" : ""}`} inert={factorsLock ? true : undefined} aria-hidden={factorsLock ? true : undefined}>
+                {factors.some((f) => directions.has(f)) && (
+                  <div className="mb-1 flex justify-between text-[11px] font-semibold" aria-hidden="true">
+                    <span style={{ color: DIRECTION_STYLE["decreasing risk"].color }}>← Lowers risk</span>
+                    <span style={{ color: DIRECTION_STYLE["increasing risk"].color }}>Raises risk →</span>
+                  </div>
+                )}
+                <ol className={`text-sm text-gray-700${factorsLock ? " blur-[6px] select-none pointer-events-none" : ""}`} inert={factorsLock ? true : undefined} aria-hidden={factorsLock ? true : undefined}>
                   {factors.map((factor, i) => {
                     // Explanation sits under its own factor rather than in one
                     // list further down, so a reader never has to count rows to
                     // work out which line belongs to which name.
                     const direction = directions.get(factor);
                     const effect = notes.get(factor) ?? factorEffect(factor, direction, conditions);
+                    const { Icon, color, bg } = factorIcon(factor);
                     return (
-                      <li key={`${factor}-${i}`} className="flex gap-3">
-                        <span className="text-gray-400 tabular-nums">
-                          {i + 1}.
-                        </span>
-                        <span>
-                          <span className="inline-flex items-center gap-1.5">
-                            <span>{factor}</span>
-                            <DirectionArrow direction={direction} />
+                      <li key={`${factor}-${i}`} className="flex flex-col gap-2 border-b border-[#e9ece9] py-3 last:border-b-0">
+                        <span className="flex items-center gap-2.5">
+                          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px]" style={{ background: bg, color }}>
+                            <Icon className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                           </span>
-                          {effect && (
-                            <span className="mt-1 flex gap-2 text-gray-600">
-                              <span>{effect}</span>
-                            </span>
-                          )}
+                          <span className="min-w-0 flex-1 text-[15px] font-semibold text-[#173a3c]">{factor}</span>
+                          <DirectionTag direction={direction} />
                         </span>
+                        {direction && <ImpactBar direction={direction} rank={i} />}
+                        {effect && <span className="text-[13px] leading-snug text-gray-600">{effect}</span>}
                       </li>
                     );
                   })}
