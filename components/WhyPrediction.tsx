@@ -153,12 +153,29 @@ function LatestSample({ rows }: { rows: { date: string | null; mpn: number }[] }
 // drawn as a fact.
 // Factor icons for the contributing-factors list: a small tinted tile per
 // factor, picked by what the factor is about. Unknown labels get a neutral one.
-const FACTOR_ICONS: { test: RegExp; Icon: LucideIcon; color: string; bg: string }[] = [
+// Lucide has no tide icon: one wave line with the water level rising above
+// it, drawn on Lucide's 24px grid and stroke so it sits with the others.
+function TideIcon({ className, strokeWidth = 2 }: { className?: string; strokeWidth?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M2 17c1.5 0 2.5-2 5-2s3.5 2 5 2 2.5-2 5-2 3.5 2 5 2" />
+      <path d="M12 12V3" />
+      <path d="m8 7 4-4 4 4" />
+    </svg>
+  );
+}
+
+type FactorIconComponent = LucideIcon | typeof TideIcon;
+
+const FACTOR_ICONS: { test: RegExp; Icon: FactorIconComponent; color: string; bg: string }[] = [
   { test: /rain|wet weather/i, Icon: CloudRain, color: "#3b6fb6", bg: "#e7effa" },
   { test: /river|discharge/i, Icon: Droplets, color: "#3b6fb6", bg: "#e7effa" },
   { test: /sewer|outfall/i, Icon: Factory, color: "#7a5a3a", bg: "#f3ece4" },
   { test: /lunar/i, Icon: Moon, color: "#5b6bb0", bg: "#eceffa" },
-  { test: /tide|tidal|wave/i, Icon: Waves, color: "#246f72", bg: "#e3f1f0" },
+  // Tides get their own drawn icon, so a tide factor and a wave factor
+  // don't share one.
+  { test: /tide|tidal/i, Icon: TideIcon, color: "#1f6f8b", bg: "#e2f0f5" },
+  { test: /wave/i, Icon: Waves, color: "#246f72", bg: "#e3f1f0" },
   { test: /wind/i, Icon: Wind, color: "#4d6a6c", bg: "#e8eeee" },
   { test: /solar|sun/i, Icon: Sun, color: "#9a6a12", bg: "#fbf0dc" },
   { test: /temperature/i, Icon: Thermometer, color: "#b4532f", bg: "#fbebe4" },
