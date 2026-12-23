@@ -265,7 +265,9 @@ await check('the beach page renders a no-label forecast: name, risk, prediction 
     const t = text(html);
     assert.ok(t.includes(beach(code).name), code);
     assert.match(t, /risk/i);
-    assert.match(t, /Neptune model prediction/);
+    // The prediction note: the header's footer line (was "Neptune model prediction.").
+    assert.match(t, /% chance of unsafe bacteria/);
+    assert.match(t, /Advisories/);
     assert.doesNotMatch(t, /grandfather|reliab|strong forecast|fair forecast|Forecast coming soon/i, code);
   }
 });
