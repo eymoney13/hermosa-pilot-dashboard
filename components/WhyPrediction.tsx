@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Activity, ArrowDown, ArrowUp, CalendarDays, ChevronDown, CloudRain, Droplets, Factory, FlaskConical, Lock, MapPin, Moon, Sun, Thermometer, Waves, Wind, type LucideIcon } from "lucide-react";
+import { Activity, ArrowDown, ArrowUp, CalendarDays, ChevronDown, CloudRain, Droplets, Factory, FlaskConical, Lock, MapPin, Moon, Sun, Thermometer, Wind, type LucideIcon } from "lucide-react";
 import {
   formatRunTime,
   subtractDays,
@@ -165,6 +165,16 @@ function TideIcon({ className, strokeWidth = 2 }: { className?: string; strokeWi
   );
 }
 
+// A single breaking wave (Lucide only has stacked squiggles).
+function WaveIcon({ className, strokeWidth = 2 }: { className?: string; strokeWidth?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M2 17c2.5 0 4-1.5 5-4.5C8.3 8.6 10.9 5 15 5c3 0 5 2 5 4.6 0 2-1.5 3.4-3.4 3.4-1.6 0-2.6-1-2.6-2.3 0-1 .7-1.7 1.6-1.7" />
+      <path d="M2 21c1.5 0 2.5-1 4-1s2.5 1 4 1 2.5-1 4-1 2.5 1 4 1 2.5-1 4-1" />
+    </svg>
+  );
+}
+
 type FactorIconComponent = LucideIcon | typeof TideIcon;
 
 const FACTOR_ICONS: { test: RegExp; Icon: FactorIconComponent; color: string; bg: string }[] = [
@@ -175,7 +185,7 @@ const FACTOR_ICONS: { test: RegExp; Icon: FactorIconComponent; color: string; bg
   // Tides get their own drawn icon, so a tide factor and a wave factor
   // don't share one.
   { test: /tide|tidal/i, Icon: TideIcon, color: "#1f6f8b", bg: "#e2f0f5" },
-  { test: /wave/i, Icon: Waves, color: "#246f72", bg: "#e3f1f0" },
+  { test: /wave/i, Icon: WaveIcon, color: "#246f72", bg: "#e3f1f0" },
   { test: /wind/i, Icon: Wind, color: "#4d6a6c", bg: "#e8eeee" },
   { test: /solar|sun/i, Icon: Sun, color: "#9a6a12", bg: "#fbf0dc" },
   { test: /temperature/i, Icon: Thermometer, color: "#b4532f", bg: "#fbebe4" },
