@@ -12,12 +12,15 @@ export async function sendPostHogEvent({
   dedupeKey,
   timestamp,
   properties = {},
+  set,
 }: {
   event: string;
   distinctId: string | null;
   dedupeKey: string;
   timestamp: Date;
   properties?: Record<string, string | number | boolean | null>;
+  /** Person properties to set ($set); only with a real distinctId. */
+  set?: Record<string, string>;
 }): Promise<void> {
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   const host = process.env.NEXT_PUBLIC_POSTHOG_HOST;
@@ -37,7 +40,7 @@ export async function sendPostHogEvent({
         // No browser id means no funnel to join; still count the payment,
         // but don't mint a person profile for it.
         distinct_id: distinctId ?? `server:${dedupeKey}`,
-        properties: distinctId ? properties : { ...properties, $process_person_profile: false },
+        properties: distinctId ? { ...properties, ...(set ? { $set: set } : {}) } : { ...properties, $process_person_profile: false },
       }),
       signal: AbortSignal.timeout(3000),
     });
