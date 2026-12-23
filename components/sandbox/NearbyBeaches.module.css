@@ -79,3 +79,12 @@
 .outlookBadge { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 8px; background: #f4f0fa; }
 .outlookBadge i { box-sizing: border-box; width: 16px; height: 16px; border-radius: 999px; background: #fff; border: 3px solid #7b3fbf; }
 .outlookTag { font-size: 12px; font-weight: 600; color: #6b3aa8; border: 1px dashed #b9a3d9; border-radius: 6px; padding: 3px 7px; white-space: nowrap; }
+
+/* The badge holds a 1–10 Neptune Index now, not a percentage, so the number
+   can be read at the size of a heading. On the narrowest phones the band word
+   ("Sensitive groups") wraps onto two short lines rather than squeezing the
+   beach name. */
+.badge { font-size: 18px; }
+@media (max-width: 380px) {
+  .risk { white-space: normal; max-width: 72px; text-align: right; line-height: 1.2; }
+}

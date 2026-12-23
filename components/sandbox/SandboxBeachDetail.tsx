@@ -195,7 +195,7 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
           <button key={forecast.date} type="button" className={`${s.futureDay} ${bandClass(forecast.status)}`} onClick={() => setSelectedDate(forecast.date)} aria-pressed={day.date === forecast.date} aria-label={`${formatMonthDayYear(forecast.date)}: ${bandLabel(forecast.status)}`}>
             <span className={s.futureDayName}>{dateLabel(forecast.date, true)}</span>
             <span className={s.futureDate}>{dateLabel(forecast.date)}</span>
-            <strong>{neptuneIndex(forecast.probability)} · {STATUS_BAND[forecast.status].short}</strong>
+            <strong className={s.futureIndex}><b>{neptuneIndex(forecast.probability)}</b><span>{STATUS_BAND[forecast.status].short}</span></strong>
           </button>
         ))}</div>
         {forecasts.some((forecast) => forecast.locked) && <a className={s.futureUnlockButton} href="#sandbox-pro" onClick={() => lockedClicked("three_day_forecast", forecasts.find((forecast) => forecast.locked)!.date, "forecast_unlock")}>Access 3-day forecast <ArrowRight size={18} aria-hidden="true" /></a>}

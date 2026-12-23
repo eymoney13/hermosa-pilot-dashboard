@@ -389,6 +389,11 @@
 .futureDayName { font-size: 14px; font-weight: 500; }
 .futureDate { font-size: 12px; color: var(--muted); }
 .futureDay strong { font-size: 16px; font-weight: 600; margin-top: auto; }
+/* The day's index, then its band on its own line, so a long band name wraps
+   under the number rather than splitting "4 · Moderate" across lines. */
+.futureDay .futureIndex { display: flex; flex-direction: column; gap: 2px; }
+.futureDay .futureIndex b { font-size: 24px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.futureDay .futureIndex span { font-size: 13px; font-weight: 600; line-height: 1.25; }
 .futureDay svg { margin-top: 14px; }
 .futureLocked { color: var(--muted); }
 .nearbySection { margin-top: 28px; }
@@ -402,6 +407,8 @@
   .futureDay { padding: 12px 8px; }
   .futureDayName { font-size: 11px; }
   .futureDay strong { font-size: 13px; }
+  .futureDay .futureIndex b { font-size: 20px; }
+  .futureDay .futureIndex span { font-size: 11px; }
   .futureDate { font-size: 11px; }
 }
 
@@ -470,7 +477,7 @@
 
 /* Beach detail preview */
 .heroReading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 22px 0 14px; }
-.heroReading h3 { margin: 0; }
+.heroReading h3 { margin: 0; min-width: 0; text-wrap: balance; overflow-wrap: break-word; }
 .heroProbability { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; }
 .heroProbability strong { font-size: 40px; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .heroProbability strong small { font-size: 15px; font-weight: 600; letter-spacing: 0; opacity: .7; margin-left: 2px; }
@@ -777,7 +784,7 @@
   .predictionHero { padding: 16px 16px 14px; border-radius: 14px; }
   .predictionHero .predictionHeader { margin-bottom: 8px; }
   .heroReading { margin: 0 0 6px; gap: 12px; }
-  .heroReading h3 { font-size: 26px; line-height: 1.1; white-space: nowrap; }
+  .heroReading h3 { font-size: 26px; line-height: 1.1; }
   .heroProbability { gap: 1px; }
   .heroProbability strong { font-size: 30px; }
   .heroProbability span { font-size: 10px; line-height: 1.3; }
