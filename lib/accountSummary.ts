@@ -36,6 +36,8 @@ export interface AccountUser {
   name: string | null;
   createdAt: number;
   lastActiveAt: number | null;
+  /** First-touch utm_source saved at sign-up ("none" if there was none); null for accounts from before it was tracked. */
+  signupSource?: string | null;
 }
 
 export interface AccountSubscriptionRow {
@@ -88,6 +90,19 @@ export interface PromoCodeStats {
   left: number;
 }
 
+/** Accounts made from one signup_source, and how many of them have Pro now. */
+export interface SignupSourceStats {
+  source: string;
+  accounts: number;
+  /** Pro right now: trial, promo, monthly or yearly. */
+  pro: number;
+  /** Paying right now: monthly or yearly. */
+  paying: number;
+}
+
+/** The row label for accounts made before signup_source was tracked. */
+export const UNTRACKED_SOURCE = "(before tracking)";
+
 export interface Account extends AccountUser {
   tier: AccountTier;
   status: string | null;
@@ -116,6 +131,7 @@ export interface AccountSummary {
   mrrCents: number;
   daily: { day: string; free: number; pro: number }[];
   codes: PromoCodeStats[];
+  sources: SignupSourceStats[];
   generatedAt: number;
 }
 
@@ -243,5 +259,18 @@ export function summarizeAccounts(
   }
   const codes = [...byCode.values()].sort((a, b) => b.accounts - a.accounts || a.code.localeCompare(b.code));
 
-  return { accounts, totals, mrrCents, daily, codes, generatedAt: now };
+  const bySource = new Map<string, SignupSourceStats>();
+  for (const a of accounts) {
+    const source = a.signupSource ?? UNTRACKED_SOURCE;
+    const st = bySource.get(source) ?? { source, accounts: 0, pro: 0, paying: 0 };
+    st.accounts += 1;
+    if (a.tier !== "free" && a.tier !== "ended") st.pro += 1;
+    if (a.tier === "monthly" || a.tier === "yearly") st.paying += 1;
+    bySource.set(source, st);
+  }
+  // Tracked sources by size; "none" and the untracked accounts last.
+  const rank = (s: string) => (s === UNTRACKED_SOURCE ? 2 : s === "none" ? 1 : 0);
+  const sources = [...bySource.values()].sort((a, b) => rank(a.source) - rank(b.source) || b.accounts - a.accounts || a.source.localeCompare(b.source));
+
+  return { accounts, totals, mrrCents, daily, codes, sources, generatedAt: now };
 }

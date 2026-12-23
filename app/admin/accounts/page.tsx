@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { currentUser } from "@clerk/nextjs/server";
 import { isClerkConfigured } from "@/lib/clerkConfig";
 import { loadAccountSummary } from "@/lib/adminAccounts";
-import { ACCOUNT_TIERS, isAdmin, summarizeAccounts, type Account, type AccountSummary, type AccountTier } from "@/lib/accountSummary";
+import { ACCOUNT_TIERS, UNTRACKED_SOURCE, isAdmin, summarizeAccounts, type Account, type AccountSummary, type AccountTier } from "@/lib/accountSummary";
 import { formatDollars } from "@/lib/proPlans";
 import { mrrHistory, type MrrMonth } from "@/lib/mrrHistory";
 import { montserrat } from "@/lib/fonts/montserrat";
@@ -240,6 +240,33 @@ export default async function AdminAccountsPage({ searchParams }: {
             </table>
           </div>
         </section>
+        <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4">
+          <h2 className="text-sm font-bold">Sign-ups by source</h2>
+          <p className="mt-0.5 text-xs text-gray-500">The utm_source on the first link each account&rsquo;s browser arrived from (?utm_source=e01). &ldquo;none&rdquo; means it had none.</p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[420px] text-left text-sm">
+              <thead className="text-xs uppercase tracking-wide text-gray-500">
+                <tr>
+                  <th className="py-1.5 pr-4 font-semibold">Source</th>
+                  <th className="py-1.5 pr-4 font-semibold">Sign-ups</th>
+                  <th className="py-1.5 pr-4 font-semibold">Pro now</th>
+                  <th className="py-1.5 pr-4 font-semibold">Paying</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {summary.sources.map((src) => (
+                  <tr key={src.source} className={src.source === UNTRACKED_SOURCE ? "text-gray-500" : ""}>
+                    <td className="py-2 pr-4"><span className="rounded bg-teal-50 px-1.5 py-0.5 text-xs font-semibold text-[#1f6366]">{src.source}</span></td>
+                    <td className="py-2 pr-4 font-semibold">{src.accounts}</td>
+                    <td className="py-2 pr-4 text-[#1f6366]">{src.pro}{src.accounts ? <span className="text-gray-500"> ({Math.round((src.pro / src.accounts) * 100)}%)</span> : null}</td>
+                    <td className="py-2 pr-4">{src.paying}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         {summary.codes.length > 0 && (
           <section className="mt-6 rounded-xl border border-gray-200 bg-white p-4">
             <h2 className="text-sm font-bold">Promo codes</h2>
@@ -483,6 +510,7 @@ function sampleSummary(): AccountSummary {
     name: i % 3 ? null : `Sample Reader ${i}`,
     createdAt: now - Math.floor((i * 0.6 + (i % 4)) * day),
     lastActiveAt: now - (i % 5) * day,
+    signupSource: i > 30 ? null : (["e01", "f01", "e01", "none", "instagram"] as const)[i % 5],
   }));
   const iso = (ms: number) => new Date(ms).toISOString();
   const rows = users.filter((_, i) => i % 4 === 0 || i % 7 === 0).map((u, i) => ({

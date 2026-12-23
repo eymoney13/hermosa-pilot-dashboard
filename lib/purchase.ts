@@ -2,6 +2,9 @@ import { recordPromoSignup } from "./promoSignupAnalytics";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { currentUser, clerkClient } from "@clerk/nextjs/server";
+import { cookies } from "next/headers";
+import { SIGNUP_SOURCE_COOKIE, cleanSignupSource } from "./signupSource";
+import { saveSignupSource } from "./signupSourceRecord";
 import { proMailConfigured, sendProMail } from "./proMailer";
 import { checkoutPrices, monthlyUpsellPrice } from "./checkoutPrices";
 import { checkoutPromotion } from "./promoCheckout";
@@ -37,6 +40,7 @@ export async function startPurchase(plan: ProPlan, rawEmail: string, rawPosthogI
   // Independent lookups, all at once: each is a network round trip, and in
   // sequence they were most of the wait between the click and Stripe's page.
   // They only read; nothing is written until every check below has passed.
+  const signupSource = cleanSignupSource((await cookies()).get(SIGNUP_SOURCE_COOKIE)?.value);
   const [prices, user, paid, previous] = await Promise.all([
     checkoutPrices(),
     currentUser(),
@@ -149,7 +153,10 @@ export async function startPurchase(plan: ProPlan, rawEmail: string, rawPosthogI
     metadata: { flow: "payment_first_v1", plan: attempt.plan, attempt_id: attempt.attempt_id, trial_days: String(trialDays),
       ...(noCardPromo ? { promo_no_card: "1" } : {}),
       ...(promotion ? { redeem_promotion_id: promotion } : {}),
-      ...(/^[\w$.:-]{1,200}$/.test(rawPosthogId) ? { posthog_distinct_id: rawPosthogId } : {}) },
+      ...(/^[\w$.:-]{1,200}$/.test(rawPosthogId) ? { posthog_distinct_id: rawPosthogId } : {}),
+      // First-touch utm_source, so activation can save it to the account even
+      // when the activation link is opened in another browser.
+      ...(signupSource ? { signup_source: signupSource } : {}) },
     custom_text: { submit: { message: (trialDays ? `Your ${trialDays}-day free trial starts today. You won't be charged until it ends; cancel anytime before then in Manage Pro. After checkout, activate your account using the same email.` : (promotion ? "Free month of Neptune Pro. No card required. Access ends automatically after one month." : noCardPromo ? "Eligible free monthly promos end automatically unless you choose Keep Pro. Paid subscriptions renew until canceled." : "Renews automatically until canceled.") + " After checkout, activate your account using the same email. Full refund within 7 days of your first purchase; contact ethan@projectneptune.co.")
       // Yearly checkout opens first; Stripe can't offer a shorter plan on its
       // own page, so a link reopens checkout on monthly (startPurchase closes
@@ -157,7 +164,7 @@ export async function startPurchase(plan: ProPlan, rawEmail: string, rawPosthogI
       + (attempt.plan === "yearly" && !promotion ? ` [Switch to monthly for ${PRO_PLANS.monthly.label}](${siteUrl()}/pro/start?plan=monthly&switched=1&from=${encodeURIComponent(cancelPath.startsWith("/california") ? "/california" : "/")})` : "")
       // For anyone who already bought: no need to pay again, just sign in.
       + ` Already have Neptune Pro? [Sign in](${siteUrl()}/sign-in)` } },
-    subscription_data: { ...(trialDays ? { trial_period_days: trialDays } : {}), metadata: { flow: "payment_first_v1", plan: attempt.plan, trial_days: String(trialDays) } },
+    subscription_data: { ...(trialDays ? { trial_period_days: trialDays } : {}), metadata: { flow: "payment_first_v1", plan: attempt.plan, trial_days: String(trialDays), ...(signupSource ? { signup_source: signupSource } : {}) } },
     // The no-card promo path keeps the original monthly price: its coupons
     // apply to that product only.
     line_items: [{ quantity: 1, price: upsell && !noCardPromo ? upsell : prices[attempt.plan] }],
@@ -202,6 +209,7 @@ export async function syncPurchase(sessionId: string) {
       stripe_observed_at = EXCLUDED.stripe_observed_at, updated_at = now()
     WHERE pro_subscriptions.stripe_observed_at <= EXCLUDED.stripe_observed_at`;
   return { sessionId: session.id, email: normalizedEmail(email), subscriptionId: subId, plan,
+    signupSource: cleanSignupSource(session.metadata?.signup_source),
     freeUntil: sub.metadata.promo_no_card === "1" && sub.cancel_at ? new Date(sub.cancel_at * 1000).toISOString() : undefined,
     // A free trial is Pro from the first day; this is when it ends.
     trialEnds: sub.status === "trialing" && sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : undefined,
@@ -237,6 +245,9 @@ export async function activatePurchase(sessionId: string): Promise<boolean> {
           AND other.checkout_session_id IS DISTINCT FROM ${sessionId})
     RETURNING id`;
   if (rows.length === 1) await recordPromoSignup(sessionId, user.createdAt);
+  // The checkout's first-touch source, for an account made in a browser that
+  // had none (an activation link opened from email, say).
+  if (rows.length === 1 && purchase.signupSource) await saveSignupSource(user, purchase.signupSource, { replaceNone: true });
   return rows.length === 1;
 }
 // Uniform public response; links go only to the checkout mailbox. Database

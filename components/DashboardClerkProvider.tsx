@@ -4,6 +4,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import PostHogIdentify from "./PostHogIdentify";
+import SignupSourceSync from "./SignupSourceSync";
 
 export default function DashboardClerkProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -17,6 +18,7 @@ export default function DashboardClerkProvider({ children }: { children: ReactNo
     // our own "Account" (plan and billing), and the two must not read alike.
     <ClerkProvider afterSignOutUrl={inSandbox ? "/" : undefined} localization={{ userButton: { action__manageAccount: "Manage profile" } }}>
       <PostHogIdentify />
+      <SignupSourceSync />
       {children}
     </ClerkProvider>
   );

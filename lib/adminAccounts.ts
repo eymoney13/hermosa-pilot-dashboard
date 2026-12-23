@@ -1,5 +1,6 @@
 import "server-only";
 import { clerkClient } from "@clerk/nextjs/server";
+import { cleanSignupSource } from "./signupSource";
 import type Stripe from "stripe";
 import { stripe, subscriptionDb } from "./subscription";
 import { listCancellationFeedback } from "./cancellationFeedback";
@@ -24,6 +25,7 @@ async function allUsers(): Promise<AccountUser[]> {
         name: [u.firstName, u.lastName].filter(Boolean).join(" ") || null,
         createdAt: u.createdAt,
         lastActiveAt: u.lastActiveAt ?? u.lastSignInAt ?? null,
+        signupSource: cleanSignupSource(u.publicMetadata?.signup_source as string | undefined),
       });
     }
     if (data.length < PAGE || users.length >= totalCount) return users;
