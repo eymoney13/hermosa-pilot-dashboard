@@ -141,7 +141,7 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
         <div className={s.indexSteps}>
           {INDEX_STEPS.map((n) => <span key={n} className={n === index ? s.indexStepOn : undefined} style={{ background: PIN_COLOR[statusFromIndex(n)], opacity: n <= index ? 1 : 0.28 }} />)}
         </div>
-        <div className={s.indexBands}><span>Good</span><span>Moderate</span><span>Sensitive</span><span>Unhealthy</span></div>
+        <div className={s.indexBands}><span>Good</span><span>Moderate</span><span>Caution</span><span>Unhealthy</span></div>
       </div>
       <div className={s.indexFoot}>
         <span>{pct}% chance of unsafe bacteria{spillClosure ? " · raised by a reported sewage spill" : ""}</span>
