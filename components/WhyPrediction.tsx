@@ -109,9 +109,9 @@ function LatestSample({ rows }: { rows: { date: string | null; mpn: number }[] }
       <table className="mt-2 w-full border-collapse text-[13px]">
         <thead>
           <tr>
-            <th scope="col" className="border-b-2 border-[#d9dee3] pb-1.5 pr-2 text-left font-bold text-gray-900">Date</th>
-            <th scope="col" className="border-b-2 border-[#d9dee3] pb-1.5 pr-2 text-center font-bold text-gray-900">Enterococcus</th>
-            <th scope="col" className="border-b-2 border-[#d9dee3] pb-1.5 text-right font-bold text-gray-900">Result</th>
+            <th scope="col" className="border-b-2 border-[#d9dee3] pb-1.5 pr-2 text-left font-semibold text-gray-900">Date</th>
+            <th scope="col" className="border-b-2 border-[#d9dee3] pb-1.5 pr-2 text-center font-semibold text-gray-900">Enterococcus</th>
+            <th scope="col" className="border-b-2 border-[#d9dee3] pb-1.5 text-right font-semibold text-gray-900">Result</th>
           </tr>
         </thead>
         <tbody>

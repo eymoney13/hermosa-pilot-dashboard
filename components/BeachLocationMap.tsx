@@ -18,7 +18,7 @@ function mainIcon(beach: BeachData) {
   const size = 40;
   const fg = PIN_TEXT[beach.status];
   return L.divIcon({
-    html: `<div style="box-sizing:border-box;width:${size}px;height:${size}px;border-radius:9999px;border:3px solid #fff;background:${colorFor(beach.status)};color:${fg};display:flex;align-items:center;justify-content:center;font:700 12px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 0 0 3px #2c8487,0 2px 6px rgba(0,0,0,.35)">${index(beach)}</div>`,
+    html: `<div style="box-sizing:border-box;width:${size}px;height:${size}px;border-radius:9999px;border:3px solid #fff;background:${colorFor(beach.status)};color:${fg};display:flex;align-items:center;justify-content:center;font:800 13px/1 var(--font-montserrat),system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 0 0 3px #2c8487,0 2px 6px rgba(0,0,0,.35)">${index(beach)}</div>`,
     className: "nb-overview-icon",
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],

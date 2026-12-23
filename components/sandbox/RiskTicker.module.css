@@ -1,5 +1,5 @@
 .root { display: flex; align-items: stretch; height: 42px; background: #173a3c; color: #e8f0ee; font-size: 13px; overflow: hidden; }
-.label { display: flex; align-items: center; flex-shrink: 0; padding: 0 18px; border-right: 1px solid rgba(232,240,238,.18); font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #a9c4bf; white-space: nowrap; }
+.label { display: flex; align-items: center; flex-shrink: 0; padding: 0 18px; border-right: 1px solid rgba(232,240,238,.18); font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #a9c4bf; white-space: nowrap; }
 .viewport { position: relative; flex: 1; min-width: 0; overflow: hidden; }
 .track { display: flex; width: max-content; height: 100%; animation: scroll var(--duration, 60s) linear infinite; }
 .viewport[data-paused] .track, .viewport:hover .track, .viewport:focus-within .track { animation-play-state: paused; }
@@ -8,8 +8,8 @@
 .track button { display: inline-flex; align-items: center; gap: 7px; padding: 0 18px; white-space: nowrap; color: inherit; }
 .track button:hover .name { text-decoration: underline; text-underline-offset: 3px; }
 .track button:focus-visible { outline: 2px solid #dfeead; outline-offset: -4px; }
-.name { font-weight: 650; color: #fff; }
-.today { font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.name { font-weight: 600; color: #fff; }
+.today { font-family: var(--font-montserrat), sans-serif; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
 /* Today's band, in tints light enough to read on the dark strip (the arrows
    below already use the green and red). */
 .today.low { color: #6fcf8e; }

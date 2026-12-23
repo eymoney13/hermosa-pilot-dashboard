@@ -69,7 +69,7 @@ function dotIcon(beach: BeachData, binaryVerdict: boolean, markerStyle: MarkerSt
         `<div class="nb-overview-ring ${styles.dot}" style="box-sizing:border-box;width:${w}px;height:${h}px;` +
         `border-radius:9999px;border:2px solid #ffffff;background:${bg};color:${fg};` +
         `display:flex;align-items:center;justify-content:center;` +
-        `font-size:${index >= 10 ? 11 : 13}px;font-weight:700;line-height:1;letter-spacing:-0.03em;` +
+        `font-family:var(--font-montserrat),system-ui,sans-serif;font-size:${index >= 10 ? 11 : 13}px;font-weight:800;line-height:1;letter-spacing:-0.03em;` +
         `font-variant-numeric:tabular-nums;` +
         `box-shadow:0 1px 3px rgba(0,0,0,0.3);cursor:pointer">${index}</div></div>`,
       className: "nb-overview-icon",
@@ -184,6 +184,16 @@ interface LabelMetrics {
 // Padding and line height are derived from the font rather than fixed, so a
 // label keeps its proportions at every size instead of getting airier as the
 // text shrinks.
+// The site's body face (Inter, from next/font). The canvas that measures
+// labels can't read a CSS variable, so resolve it to the real family list once.
+let bodyFontCache: string | null = null;
+function bodyFont(): string {
+  if (bodyFontCache) return bodyFontCache;
+  const inter = typeof document === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue("--font-inter").trim();
+  bodyFontCache = inter ? `${inter}, system-ui, sans-serif` : "ui-sans-serif, system-ui, -apple-system, sans-serif";
+  return bodyFontCache;
+}
+
 function labelMetrics(zoom: number): LabelMetrics {
   const raw = LABEL_MIN_FONT + (zoom - LABEL_BASE_ZOOM) * LABEL_FONT_PER_ZOOM;
   const fontSize = Math.round(
@@ -198,7 +208,7 @@ function labelMetrics(zoom: number): LabelMetrics {
     padY,
     lineHeight,
     h: lineHeight + padY * 2 + LABEL_BORDER,
-    font: `600 ${fontSize}px ui-sans-serif, system-ui, -apple-system, sans-serif`,
+    font: `600 ${fontSize}px ${bodyFont()}`,
   };
 }
 // Keep labels this far off the map edge. Flush against it is technically inside
