@@ -1017,3 +1017,7 @@
   .beachTitleRow .beachShare { margin-top: 0; }
   .beachTitleRow + .beachSub { margin: 4px 0 18px; font-size: 13px; }
 }
+
+/* The page behind the board is warm white too, so the strip above the header
+   (a phone's status bar, overscroll at the top) matches it instead of white. */
+:global(html):has(.root), :global(body):has(.root) { background: #fbfaf7; }
