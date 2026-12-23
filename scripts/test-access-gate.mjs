@@ -41,24 +41,30 @@ const gateFor = (env) => load('lib/accessGate.ts', { './clerkConfig': clerkConfi
 }
 
 // --- proxy.ts ---
-const runProxy = async (env, { userId, path }) => {
+const runProxy = async (env, { userId, path, cookies = {} }) => {
   let handler = null;
   const next = () => 'next';
   const proxy = load('proxy.ts', {
     '@clerk/nextjs/server': { clerkMiddleware: (h) => { handler = h; return async (request) => (await h(async () => ({ userId }), request)) ?? 'next'; } },
-    'next/server': { NextResponse: { next, redirect: (url) => ({ redirect: url.toString() }) } },
+    'next/server': { NextResponse: { next, redirect: (url) => ({ redirect: url.toString(), headers: new Headers() }) } },
     '@/lib/clerkConfig': clerkConfig(env),
     '@/lib/accessGate': gateFor(env),
+    '@/lib/signupSource': load('lib/signupSource.ts', {}, env),
   }, env).default;
   const url = new URL(`https://dashboard.example${path}`);
-  const request = { url: url.toString(), headers: new Headers(), nextUrl: Object.assign(url, { clone: () => new URL(url) }) };
+  const request = { url: url.toString(), headers: new Headers(), cookies: { get: (name) => (name in cookies ? { value: cookies[name] } : undefined) },
+    nextUrl: Object.assign(url, { clone: () => new URL(url) }) };
   const result = await proxy(request, {});
   return { result: result ?? 'next', handler };
 };
 {
   const on = { ...CLERK, NEPTUNE_ACCOUNT_REQUIRED: 'true' };
   let r = await runProxy(on, { userId: null, path: '/california?utm_source=qr&x=1' });
-  assert.deepEqual(r.result, { redirect: 'https://dashboard.example/?utm_source=qr&x=1' });
+  assert.equal(r.result.redirect, 'https://dashboard.example/?utm_source=qr&x=1');
+  // First touch for signup_source: set on the redirect itself, never over a saved one.
+  assert.match(r.result.headers.get('set-cookie'), /^neptune_signup_source=qr; Max-Age=31536000; Path=\/; SameSite=Lax; Secure$/);
+  r = await runProxy(on, { userId: null, path: '/california?utm_source=f01', cookies: { neptune_signup_source: 'e01' } });
+  assert.equal(r.result.headers.get('set-cookie'), null, 'a saved first touch is not overwritten');
   r = await runProxy(on, { userId: 'user_1', path: '/california' });
   assert.equal(r.result, 'next');
   r = await runProxy(on, { userId: null, path: '/california/how-it-works' });
@@ -68,6 +74,7 @@ const runProxy = async (env, { userId, path }) => {
   r = await runProxy(on, { userId: null, path: '/?utm_source=qr' });
   assert.equal(r.result, 'next', 'signed-out readers of / are let through, to the gated dashboard');
   console.log('ok - proxy sends signed-out readers of the app to / with their query string, and nothing else');
+  console.log('ok - proxy saves the first utm_source as a cookie, even on a redirect, and never overwrites it');
 }
 
 // --- app/page.tsx ---

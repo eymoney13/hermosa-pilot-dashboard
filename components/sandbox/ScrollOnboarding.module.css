@@ -5,8 +5,8 @@
 .introduction a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 16px; font-size: 13px; color: #246f72; text-decoration: underline; text-underline-offset: 5px; }
 .explorer { padding: 24px; border: 1px solid #dce5e2; border-radius: 18px; background: white; }
 .try { font-size: 13px; color: #607174; margin: 8px 0 18px; }
-.choices { display: flex; gap: 5px; }
-.choices button { display: flex; align-items: center; justify-content: center; gap: 5px; flex: 1; min-height: 44px; padding: 6px; border: 1px solid #dce5e2; border-radius: 7px; font-size: 11px; }
+.choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.choices button { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; text-align: center; padding: 6px; border: 1px solid #dce5e2; border-radius: 7px; font-size: 11px; }
 .choices button[aria-pressed=true] { border-color: currentColor; box-shadow: 0 0 0 1px currentColor; }
 .choices i { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
 .reading { margin-top: 16px; padding: 22px; border-radius: 12px; }

@@ -226,7 +226,7 @@ process.env.RESEND_API_KEY='re_test';
 // ---------------------------------------------------------------------------
 // Delivery run: eligibility, durability, duplicates.
 // ---------------------------------------------------------------------------
-const BEACH = c => ({code:c,name:`Beach ${c}`,status:'Not recommended',probability:0.7});
+const BEACH = c => ({code:c,name:`Beach ${c}`,status:'Sensitive',probability:0.7});
 const CONFIG = {slug:'southbay',displayName:'South Bay'};
 
 function sender(script){
@@ -245,7 +245,7 @@ function loadSend(beaches, predictionDate){
     'nodemailer':{createTransport:()=>({sendMail:async()=>{throw new Error('gmail must not be used');}})},
     '@neondatabase/serverless':{neon:()=>sql},
     './sandboxAlertSend':{sendSandboxAlerts:async()=>({location:'california',predictionDate,elevated:[],recipients:0,sent:0,failed:0})},
-    './data':{LOCATIONS:{southbay:CONFIG}},
+    './data':{LOCATIONS:{southbay:CONFIG},isAlertStatus:(status)=>status==='Sensitive'||status==='Unhealthy'},
     './features':{featuresFor:()=>({beachAlerts:true})},
     './loadData':{loadDashboardData:async()=>({beaches,predictionDate})},
     './alertMail':{composeAlertEmail:()=>({subject:'Elevated bacteria',html:'<p>x</p>',text:'x'})},
@@ -536,7 +536,7 @@ await reset(); await seed(['db@example.com'],['A']);
     'server-only':{}, 'nodemailer':{createTransport:()=>({})},
     '@neondatabase/serverless':{neon:()=>broken},
     './sandboxAlertSend':{sendSandboxAlerts:async()=>({})},
-    './data':{LOCATIONS:{southbay:CONFIG}}, './features':{featuresFor:()=>({beachAlerts:true})},
+    './data':{LOCATIONS:{southbay:CONFIG},isAlertStatus:(status)=>status==='Sensitive'||status==='Unhealthy'}, './features':{featuresFor:()=>({beachAlerts:true})},
     './loadData':{loadDashboardData:async()=>({beaches:[BEACH('A')],predictionDate:'2026-10-12'})},
     './alertMail':{composeAlertEmail:()=>({subject:'s',html:'h',text:'t'})},
     './alertProvider':{configuredProvider:()=>'resend',createResendSender:()=>{throw Error('x');}},

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, Lock } from "lucide-react";
+import { Activity, ArrowDown, ArrowUp, CalendarDays, ChevronDown, CloudRain, Droplets, Factory, FlaskConical, Lock, MapPin, Moon, Sun, Thermometer, Wind, type LucideIcon } from "lucide-react";
 import {
   formatRunTime,
   subtractDays,
@@ -109,9 +109,9 @@ function LatestSample({ rows }: { rows: { date: string | null; mpn: number }[] }
       <table className="mt-2 w-full border-collapse text-[13px]">
         <thead>
           <tr>
-            <th scope="col" className="border-b-2 border-[#d9dee3] pb-1.5 pr-2 text-left font-bold text-gray-900">Date</th>
-            <th scope="col" className="border-b-2 border-[#d9dee3] pb-1.5 pr-2 text-center font-bold text-gray-900">Enterococcus</th>
-            <th scope="col" className="border-b-2 border-[#d9dee3] pb-1.5 text-right font-bold text-gray-900">Result</th>
+            <th scope="col" className="border-b-2 border-[#d9dee3] pb-1.5 pr-2 text-left font-semibold text-gray-900">Date</th>
+            <th scope="col" className="border-b-2 border-[#d9dee3] pb-1.5 pr-2 text-center font-semibold text-gray-900">Enterococcus</th>
+            <th scope="col" className="border-b-2 border-[#d9dee3] pb-1.5 text-right font-semibold text-gray-900">Result</th>
           </tr>
         </thead>
         <tbody>
@@ -151,26 +151,66 @@ function LatestSample({ rows }: { rows: { date: string | null; mpn: number }[] }
 // factor whose direction the backend did not publish, since the same factor
 // reads both ways on different days and a guessed arrow would be a coin flip
 // drawn as a fact.
-function DirectionArrow({
-  direction,
-}: {
-  direction: FactorDirection | undefined;
-}) {
-  if (!direction) return null;
-  const { arrow, color } = DIRECTION_STYLE[direction];
-  const Icon = arrow === "up" ? ArrowUp : ArrowDown;
+// Factor icons for the contributing-factors list: a small tinted tile per
+// factor, picked by what the factor is about. Unknown labels get a neutral one.
+// Lucide has no tide icon: one wave line with the water level rising above
+// it, drawn on Lucide's 24px grid and stroke so it sits with the others.
+function TideIcon({ className, strokeWidth = 2 }: { className?: string; strokeWidth?: number }) {
   return (
-    <span className="inline-flex items-center">
-      <Icon
-        className="h-3.5 w-3.5 shrink-0"
-        style={{ color }}
-        strokeWidth={2.5}
-        aria-hidden="true"
-      />
-      {/* Colour and arrow direction are the whole of the visual signal, which
-          leaves out screen-reader users and anyone who cannot tell the red from
-          the green. The words carry the same meaning for them. */}
-      <span className="ml-1 text-[11px] font-medium" style={{ color }}>{direction === "increasing risk" ? "Raises risk" : "Lowers risk"}</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M2 17c1.5 0 2.5-2 5-2s3.5 2 5 2 2.5-2 5-2 3.5 2 5 2" />
+      <path d="M12 12V3" />
+      <path d="m8 7 4-4 4 4" />
+    </svg>
+  );
+}
+
+// A single breaking wave (Lucide only has stacked squiggles).
+function WaveIcon({ className, strokeWidth = 2 }: { className?: string; strokeWidth?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M2 17c2.5 0 4-1.5 5-4.5C8.3 8.6 10.9 5 15 5c3 0 5 2 5 4.6 0 2-1.5 3.4-3.4 3.4-1.6 0-2.6-1-2.6-2.3 0-1 .7-1.7 1.6-1.7" />
+      <path d="M2 21c1.5 0 2.5-1 4-1s2.5 1 4 1 2.5-1 4-1 2.5 1 4 1 2.5-1 4-1" />
+    </svg>
+  );
+}
+
+type FactorIconComponent = LucideIcon | typeof TideIcon;
+
+const FACTOR_ICONS: { test: RegExp; Icon: FactorIconComponent; color: string; bg: string }[] = [
+  { test: /rain|wet weather/i, Icon: CloudRain, color: "#3b6fb6", bg: "#e7effa" },
+  { test: /river|discharge/i, Icon: Droplets, color: "#3b6fb6", bg: "#e7effa" },
+  { test: /sewer|outfall/i, Icon: Factory, color: "#7a5a3a", bg: "#f3ece4" },
+  { test: /lunar/i, Icon: Moon, color: "#5b6bb0", bg: "#eceffa" },
+  // Tides get their own drawn icon, so a tide factor and a wave factor
+  // don't share one.
+  { test: /tide|tidal/i, Icon: TideIcon, color: "#1f6f8b", bg: "#e2f0f5" },
+  { test: /wave/i, Icon: WaveIcon, color: "#246f72", bg: "#e3f1f0" },
+  { test: /wind/i, Icon: Wind, color: "#4d6a6c", bg: "#e8eeee" },
+  { test: /solar|sun/i, Icon: Sun, color: "#9a6a12", bg: "#fbf0dc" },
+  { test: /temperature/i, Icon: Thermometer, color: "#b4532f", bg: "#fbebe4" },
+  { test: /bacteria|sample|exceedance/i, Icon: FlaskConical, color: "#6b4fa0", bg: "#f0ebf8" },
+  { test: /season|time of year|weekend/i, Icon: CalendarDays, color: "#4d6a6c", bg: "#e8eeee" },
+  { test: /beach|location|orientation/i, Icon: MapPin, color: "#4d6a6c", bg: "#e8eeee" },
+];
+function factorIcon(factor: string) {
+  return FACTOR_ICONS.find((f) => f.test.test(factor)) ?? { Icon: Activity, color: "#4d6a6c", bg: "#e8eeee" };
+}
+
+// "↑ Raises" / "↓ Lowers" as a small tinted pill. The words carry the meaning
+// for screen readers and anyone who can't tell the red from the green.
+function DirectionTag({ direction }: { direction: FactorDirection | undefined }) {
+  if (!direction) return null;
+  const up = direction === "increasing risk";
+  const { color } = DIRECTION_STYLE[direction];
+  const Icon = up ? ArrowUp : ArrowDown;
+  return (
+    <span
+      className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold"
+      style={{ color, background: up ? "#fbe9e5" : "#e5f3ea" }}
+    >
+      <Icon className="h-3 w-3" strokeWidth={2.6} aria-hidden="true" />
+      {up ? "Raises risk" : "Lowers risk"}
     </span>
   );
 }
@@ -355,29 +395,24 @@ export default function WhyPrediction({
                   {updatedTime && <> Updated at {updatedTime}.</>}
                 </p>
                 <div className={factorsLock ? "relative" : undefined}>
-                <ol className={`space-y-3 text-sm text-gray-700${factorsLock ? " blur-[6px] select-none pointer-events-none" : ""}`} inert={factorsLock ? true : undefined} aria-hidden={factorsLock ? true : undefined}>
+                <ol className={`text-sm text-gray-700${factorsLock ? " blur-[6px] select-none pointer-events-none" : ""}`} inert={factorsLock ? true : undefined} aria-hidden={factorsLock ? true : undefined}>
                   {factors.map((factor, i) => {
                     // Explanation sits under its own factor rather than in one
                     // list further down, so a reader never has to count rows to
                     // work out which line belongs to which name.
                     const direction = directions.get(factor);
                     const effect = notes.get(factor) ?? factorEffect(factor, direction, conditions);
+                    const { Icon, color, bg } = factorIcon(factor);
                     return (
-                      <li key={`${factor}-${i}`} className="flex gap-3">
-                        <span className="text-gray-400 tabular-nums">
-                          {i + 1}.
-                        </span>
-                        <span>
-                          <span className="inline-flex items-center gap-1.5">
-                            <span>{factor}</span>
-                            <DirectionArrow direction={direction} />
+                      <li key={`${factor}-${i}`} className="flex flex-col gap-1.5 border-b border-[#e9ece9] py-3 last:border-b-0">
+                        <span className="flex items-center gap-2.5">
+                          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px]" style={{ background: bg, color }}>
+                            <Icon className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                           </span>
-                          {effect && (
-                            <span className="mt-1 flex gap-2 text-gray-600">
-                              <span>{effect}</span>
-                            </span>
-                          )}
+                          <span className="min-w-0 flex-1 text-[15px] font-semibold text-[#173a3c]">{factor}</span>
+                          <DirectionTag direction={direction} />
                         </span>
+                        {effect && <span className="text-[13px] leading-snug text-gray-600">{effect}</span>}
                       </li>
                     );
                   })}

@@ -1,4 +1,4 @@
-import type { Status } from "./data";
+import { isAlertStatus, type Status } from "./data";
 export type AlertState = Record<string, { kind: "high" | "low"; date: string }>;
 export type AlertBeach = { code: string; name: string; status: Status };
 export function selectSandboxAlerts(beaches: AlertBeach[], state: AlertState, date: string) {
@@ -7,9 +7,11 @@ export function selectSandboxAlerts(beaches: AlertBeach[], state: AlertState, da
     const previous = state[beach.code];
     // Never replay or overwrite a newer forecast, including same-date corrections.
     if (previous && previous.date >= date) continue;
-    if (beach.status === "Not recommended") high.push(beach);
-    else if (beach.status === "Normal" && previous?.kind === "high") cleared.push(beach);
-    // Moderate is not a clear-up. Keep the high state until a low forecast arrives.
+    // Index 6+ alerts (isAlertStatus). Only a return to Good (index 1-3)
+    // clears it: Moderate is not a clear-up, so the high state holds until a
+    // low forecast arrives.
+    if (isAlertStatus(beach.status)) high.push(beach);
+    else if (beach.status === "Good" && previous?.kind === "high") cleared.push(beach);
   }
   return { high, cleared };
 }

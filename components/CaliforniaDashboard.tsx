@@ -10,7 +10,7 @@ import { isClerkConfigured } from "@/lib/clerkConfig";
 import { isStripeConfigured } from "@/lib/subscription";
 import { isPaymentFirstEnabled } from "@/lib/purchase";
 import { redactForEntitlement } from "@/lib/paywall";
-import { getLocation } from "@/lib/data";
+import { getLocation, neptuneIndex } from "@/lib/data";
 import { featuresFor } from "@/lib/features";
 import { loadOutlookNetwork, outlooksEnabled } from "@/lib/outlooks/load";
 import { latestNews } from "@/lib/news";
@@ -80,7 +80,7 @@ export default async function CaliforniaDashboard({ gated = false, pro, welcome,
     : null;
   // The today-vs-yesterday ticker. A DELIBERATE, NARROW EXCEPTION to the
   // paywall boundary above: it reads `allBeaches` (unredacted) so that
-  // yesterday's headline percentage is public. Only that one number per
+  // yesterday's headline Neptune Index is public. Only that one number per
   // beach crosses, as a plain integer; every past day on `beaches` stays
   // locked, and earlier days and the forecast stay Pro-only.
   const tickerItems = allBeaches.flatMap((beach) => {
@@ -89,8 +89,7 @@ export default async function CaliforniaDashboard({ gated = false, pro, welcome,
     const yesterdayDate = before.toISOString().slice(0, 10);
     const yesterday = beach.pastDays.find((day) => day.date === yesterdayDate);
     if (!yesterday || !Number.isFinite(beach.probability) || !Number.isFinite(yesterday.probability)) return [];
-    const pct = (p: number) => Math.round(Math.max(0, Math.min(1, p)) * 100);
-    return [{ code: beach.code, name: beach.name, today: pct(beach.probability), yesterday: pct(yesterday.probability), status: beach.status }];
+    return [{ code: beach.code, name: beach.name, today: neptuneIndex(beach.probability), yesterday: neptuneIndex(yesterday.probability), status: beach.status }];
   });
   return (
     <SandboxDashboard

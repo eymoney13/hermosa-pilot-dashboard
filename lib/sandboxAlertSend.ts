@@ -1,6 +1,6 @@
 import "server-only";
 import { neon } from "@neondatabase/serverless";
-import type { BeachData } from "./data";
+import { isAlertStatus, type BeachData } from "./data";
 import type { SendSummary } from "./alertSend";
 import { selectSandboxAlerts, type AlertState } from "./sandboxAlertPolicy";
 import { composeAlertEmail, type AlertedBeach } from "./alertMail";
@@ -10,7 +10,7 @@ type Send = (to: string, subject: string, html: string, text: string, unsubscrib
 // Pro followers qualify. The historical storage key remains stable across public routes.
 export async function sendSandboxAlerts(beaches: BeachData[], date: string, dryRun: boolean, send: Send): Promise<SendSummary> {
   const sql = neon(process.env.DATABASE_URL!);
-  const summary: SendSummary = {location:"california", predictionDate:date, elevated:beaches.filter(b => b.status === "Not recommended").map(b => b.code), recipients:0,sent:0,failed:0,...(dryRun ? {dryRun:true,wouldNotify:[]} : {})};
+  const summary: SendSummary = {location:"california", predictionDate:date, elevated:beaches.filter(b => isAlertStatus(b.status)).map(b => b.code), recipients:0,sent:0,failed:0,...(dryRun ? {dryRun:true,wouldNotify:[]} : {})};
   const rows = await sql`
     SELECT s.id, s.email, s.unsubscribe_token, d.states, d.clerk_user_id, array_agg(x.station_code) AS stations
     FROM alert_subscribers s

@@ -5,7 +5,7 @@ import { ArrowRight, Search, Star, X } from "lucide-react";
 import posthog from "posthog-js";
 import { STATUS_BAND, type BeachData } from "@/lib/data";
 import type { BeachSite } from "@/lib/outlooks/types";
-import { riskPercent, riskTone } from "./riskTone";
+import { riskIndex, riskTone } from "./riskTone";
 import { parseStar, useStarredBeaches } from "./useStarredBeaches";
 import n from "./NearbyBeaches.module.css";
 import s from "./MyBeaches.module.css";
@@ -136,12 +136,12 @@ export default function MyBeaches({ beaches, counties, sites, onSelect, onSelect
             return (
               <li key={row.key} className={s.item}>
                 <button type="button" className={n[riskTone(beach.status)]} onClick={() => onSelect(beach.code)}>
-                  <span className={n.badge} aria-hidden="true">{riskPercent(beach.probability)}%</span>
+                  <span className={n.badge} aria-hidden="true">{riskIndex(beach.probability)}</span>
                   <span className={n.info}>
                     <span className={n.name}>{beach.name}</span>
                     <span className={n.meta}>{county ?? "California"}{beach.spill && <> · <span className={n.spill}>{beach.spill.tier === "closure" ? "Sewage spill" : "Spill nearby"}</span></>}</span>
                   </span>
-                  <span className={n.risk}>{STATUS_BAND[beach.status].short} risk</span>
+                  <span className={n.risk}>{STATUS_BAND[beach.status].short}</span>
                 </button>
                 {remove}
               </li>

@@ -11,7 +11,7 @@
 .body { position: relative; display: flex; flex-direction: column; padding: 44px 32px 28px; }
 .close { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #f1f7f6; color: var(--ink); }
 .close:hover { background: #d8f5f3; }
-.title { padding: 0 20px; text-align: center; font-size: clamp(24px, 4vw, 30px); line-height: 1.15; letter-spacing: -.02em; font-weight: 900; }
+.title { padding: 0 20px; text-align: center; font-size: clamp(24px, 4vw, 30px); line-height: 1.15; letter-spacing: -.02em; font-weight: 800; }
 .list { display: grid; gap: 12px; margin: 26px 0 28px; font-size: 15px; font-weight: 600; line-height: 1.35; }
 .list li { display: flex; align-items: flex-start; gap: 10px; }
 .list svg { flex: none; margin-top: 1px; color: var(--teal); }

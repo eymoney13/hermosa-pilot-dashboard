@@ -10,7 +10,7 @@ import {
   Popup,
   useMap,
 } from "react-leaflet";
-import { STATUS_LABEL, VERDICT_AS_STATUS, type BeachData } from "@/lib/data";
+import { neptuneIndex, PIN_COLOR, STATUS_LABEL, VERDICT_AS_STATUS, type BeachData } from "@/lib/data";
 import {
   BASEMAP_ATTRIBUTION,
   BASEMAP_MAX_ZOOM,
@@ -21,9 +21,7 @@ import {
 delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: () => string })._getIconUrl;
 
 function colorFor(status: BeachData["status"]) {
-  if (status === "Not recommended") return "#cc3333";
-  if (status === "Slightly elevated") return "#D5C82E";
-  return "#2d8a4e";
+  return PIN_COLOR[status];
 }
 
 // What a pin says and how it is coloured. Binary boards read Good/Poor off the
@@ -37,7 +35,7 @@ function readingFor(beach: BeachData, binaryVerdict: boolean) {
     };
   }
   // STATUS_LABEL, not beach.status. Status values are internal identifiers, and
-  // printing them here put the retired names ("Normal", "Not recommended") in
+  // printing them here put internal names ("Sensitive") in
   // every pin's tooltip and popup while the card beside it said "Low bacteria
   // levels". The full phrase rather than the pin-sized word: a tooltip has room
   // for it, and it matches the heading the reader lands on after clicking.
@@ -56,13 +54,13 @@ export default function MapView({
   beaches,
   selectedCode,
   fallbackCenter,
-  hidePercent,
   binaryVerdict,
 }: {
   beaches: BeachData[];
   selectedCode?: string;
   fallbackCenter: [number, number];
-  hidePercent: boolean;
+  /** Unused since the Neptune Index replaced the percentage; kept so callers needn't change. */
+  hidePercent?: boolean;
   binaryVerdict: boolean;
 }) {
   const selected = beaches.find((b) => b.code === selectedCode) ?? beaches[0];
@@ -92,7 +90,7 @@ export default function MapView({
       {selected && <PanTo lat={selected.latitude} lon={selected.longitude} />}
       {beaches.map((b) => {
         const { label, color } = readingFor(b, binaryVerdict);
-        const pct = Math.round(b.probability * 100);
+        const index = neptuneIndex(b.probability);
         const isSelected = b.code === selected?.code;
         return (
           <CircleMarker
@@ -122,9 +120,7 @@ export default function MapView({
                     included — the card's summary is where the number speaks. */}
                 {!binaryVerdict && (
                   <div style={{ fontSize: 12, color: "#555" }}>
-                    {pct}
-                    {hidePercent ? "" : "%"} probability of unsafe bacteria
-                    levels
+                    Neptune Index {index} of 10
                   </div>
                 )}
               </div>

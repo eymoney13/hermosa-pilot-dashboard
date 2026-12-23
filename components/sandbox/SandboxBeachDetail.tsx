@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import posthog from "posthog-js";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Lock, Maximize2 } from "lucide-react";
 import Link from "next/link";
-import { formatMonthDayYear, RISK_TIERS, STATUS_BAND, TIER_LABEL, type BeachData, type Status } from "@/lib/data";
+import { formatMonthDayYear, neptuneIndex, PIN_COLOR, PIN_TEXT, STATUS_BAND, STATUS_LABEL, statusFromIndex, type BeachData, type Status } from "@/lib/data";
 import { buildWindowCells } from "@/lib/window";
 import { haversineScore } from "@/lib/geo";
 import SpillNotice from "./SpillNotice";
@@ -14,15 +14,21 @@ import WhyPrediction from "../WhyPrediction";
 import ForecastAccuracy from "../ForecastAccuracy";
 import BeachLocationMap from "../BeachLocationMapClient";
 import s from "./SandboxDashboard.module.css";
-import NeptuneMark from "./NeptuneMark";
 
-export const bandLabel = (status: Status) => `${STATUS_BAND[status].short} bacteria`;
-export const bandClass = (status: Status) => status === "Normal" ? s.low : status === "Slightly elevated" ? s.moderate : s.high;
+export const bandLabel = (status: Status) => STATUS_LABEL[status];
+export const bandClass = (status: Status) => status === "Good" ? s.low : status === "Moderate" ? s.moderate : status === "Sensitive" ? s.sensitive : s.high;
 
 export function dateLabel(iso: string, weekday = false) {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
     timeZone: "UTC", ...(weekday ? { weekday: "long" as const } : { month: "short" as const, day: "numeric" as const }),
   });
+}
+
+/** The ISO date `days` either side of `iso`. */
+function shiftDate(iso: string, days: number) {
+  const date = new Date(`${iso}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
 }
 
 /** "Wed", for a locked day's card. */
@@ -32,30 +38,8 @@ export function shortWeekday(iso: string) {
 
 const distanceScore = haversineScore;
 
-// Short names for RISK_TIERS, in the same order.
-export const TIER_SHORT = [TIER_LABEL.low.short, TIER_LABEL.moderate.short, TIER_LABEL.high.short, TIER_LABEL.veryHigh.short];
-export const TIER_ABBR = [TIER_LABEL.low.abbr, TIER_LABEL.moderate.abbr, TIER_LABEL.high.abbr, TIER_LABEL.veryHigh.abbr];
-
-// The ruler under the bar: where each tier starts, then 100.
-export const SCALE_TICKS = [0, ...RISK_TIERS.slice(0, -1).map((tier) => tier.maxExclusive), 100];
-
-// The scale bar gives each tier an equal quarter, in the tier's colour, with a
-// short blend between neighbours, so the labels can sit evenly beneath it.
-export const SCALE_GRADIENT = `linear-gradient(to right, ${RISK_TIERS.map((tier, i) => {
-  const start = i * 25 + (i === 0 ? 0 : 3);
-  const end = (i + 1) * 25 - (i === RISK_TIERS.length - 1 ? 0 : 3);
-  return `${tier.color} ${start}% ${end}%`;
-}).join(", ")})`;
-
-// Where a probability sits on that bar: its tier's quarter, then how far
-// through the tier's range it is (71% is just under halfway through High).
-export function scalePosition(probability: number) {
-  const pct = Math.max(0, Math.min(1, probability)) * 100;
-  const i = Math.max(0, RISK_TIERS.findIndex((tier) => pct < tier.maxExclusive));
-  const low = i === 0 ? 0 : RISK_TIERS[i - 1].maxExclusive;
-  const high = Number.isFinite(RISK_TIERS[i].maxExclusive) ? RISK_TIERS[i].maxExclusive : 100;
-  return (i + Math.min(1, (pct - low) / (high - low))) * 25;
-}
+// The ten steps of the Neptune Index, drawn under the reading.
+const INDEX_STEPS = Array.from({ length: 10 }, (_, i) => i + 1);
 
 export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap, onProMoment, advisory, alertSignup, reliability, environmental, updatedAt = null, onLockedFactors }: {
   beach: BeachData;
@@ -82,7 +66,12 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
 }) {
   const [selectedDate, setSelectedDate] = useState(beach.predictionDate);
   const today = buildWindowCells(beach).find((cell) => cell.type === "today")!.day;
-  const forecasts = beach.forecast.filter((day) => day.date > beach.predictionDate).slice(0, 3);
+  // The Pro forecast row: yesterday, then the next three days. Yesterday comes
+  // from pastDays, which the paywall locks for free readers exactly as it
+  // locks the forecast (lib/paywall.ts), so it is a placeholder for them too.
+  const yesterdayDate = shiftDate(beach.predictionDate, -1);
+  const yesterday = beach.pastDays.find((past) => past.date === yesterdayDate);
+  const forecasts = [...(yesterday ? [yesterday] : []), ...beach.forecast.filter((day) => day.date > beach.predictionDate).slice(0, 3)];
   const forecastRow = useRef<HTMLDivElement>(null);
   const lockedDates = forecasts.filter((day) => day.locked).map((day) => day.date).join(",");
   useEffect(() => {
@@ -127,6 +116,7 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
   const day = forecasts.find((candidate) => candidate.date === selectedDate && !candidate.locked) ?? today;
   const isToday = day.date === today.date;
   const pct = Math.round(Math.max(0, Math.min(1, day.probability)) * 100);
+  const index = neptuneIndex(day.probability);
   // A spill closure has already raised this day's reading (lib/spills.ts), so
   // the line under it names the spill rather than predicted bacteria.
   const spillClosure = beach.spill?.tier === "closure" && day.drivers?.[0]?.factor === "Sewage spill";
@@ -144,61 +134,61 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
   return <div className={`${s.detail} ${bandClass(beach.status)}`}>
     <div className={s.detailMain}>
     {beach.spill && <SpillNotice spill={beach.spill} advisory={advisory} />}
-    <section className={`${s.predictionHero} ${bandClass(day.status)}`} aria-label="Selected forecast">
-      {/* Say which day the reading is for: "Today" for today (its date
-          sits beside the county above the card), or the chosen forecast day. */}
-      {isToday ? <div className={s.predictionHeader}>
-        <p className={s.eyebrow}>Today</p>
-      </div> : <div className={s.predictionHeader}>
-        <p className={s.eyebrow}>Forecast</p>
-        <span>{`${dateLabel(day.date, true)}, ${dateLabel(day.date)}`}</span>
-      </div>}
-      <div className={s.heroReading}>
-        <h3>{STATUS_BAND[day.status].short} risk</h3>
-        <div className={s.heroProbability}><strong>{pct}%</strong><span>chance of unsafe<br />bacteria levels</span></div>
-      </div>
-      <p className={s.predictionExplanation}>{explanation}</p>
-      <div className={s.predictionNote}>
-        <div className={s.scaleBar} aria-hidden="true">
-          <div className={s.scaleTrack} style={{ background: SCALE_GRADIENT }} />
-          <div className={s.scaleMarker} style={{ left: `${scalePosition(day.probability)}%` }}>
-            <NeptuneMark className={s.scaleMarkerLogo} />
-          </div>
+    {/* The reading: a tile holding the Neptune Index in its band colour, the
+        band and what it means beside it, the ten steps of the index under
+        them, then the percentage and the advisory link in one line. Colour
+        sits only on the tile and the steps; the words stay in ink. */}
+    <section className={`${s.predictionHero} ${s.indexHero}`} aria-label="Selected forecast">
+      <div className={s.futureHead}><h2>Neptune Index</h2></div>
+      <div className={s.indexTop}>
+        <div className={s.indexTile} style={{ background: PIN_COLOR[day.status], color: PIN_TEXT[day.status] }} aria-hidden="true">
+          <strong>{index}</strong><span>of 10</span>
         </div>
-        {/* A ruler right under the bar: the tier boundaries (0, 30, 50, 75, 100)
-            on tick marks at the quarter marks, and each tier's name halfway
-            between its two numbers, in the darker shade of its colour. */}
-        <div className={s.scaleRuler}>
-          {SCALE_TICKS.map((tick, i) => <span key={tick} className={s.scaleTick} style={{ left: `${i * 25}%` }} aria-hidden="true">{tick}</span>)}
-          {RISK_TIERS.map((tier, i) => <span key={tier.range} className={s.scaleName} style={{ left: `${i * 25 + 12.5}%`, color: tier.textColor }}><span className={s.srOnly}>{tier.range}%: </span><span className={s.scaleNameFull}>{TIER_SHORT[i]}</span><span className={s.scaleNameAbbr} aria-hidden="true">{TIER_ABBR[i]}</span></span>)}
+        <div className={s.indexText}>
+          <p className={s.indexEyebrow}>{isToday ? "Today" : day.date === yesterdayDate ? "Yesterday" : `${dateLabel(day.date, true)}, ${dateLabel(day.date)}`}</p>
+          <h3><span className={s.srOnly}>Neptune Index {index} of 10: </span>{STATUS_LABEL[day.status]}</h3>
+          <p className={s.indexSummary}>{explanation}</p>
         </div>
-        <p>{spillClosure ? "Raised to high because of a reported sewage spill." : "Neptune model prediction."} <a href={advisory.href} target="_blank" rel="noopener noreferrer" title={advisory.label}>Always follow official beach advisories. <ArrowUpRight size={16} aria-hidden="true" /></a></p>
-        {reliability}
       </div>
+      <div className={s.indexScale} aria-hidden="true">
+        <div className={s.indexSteps}>
+          {INDEX_STEPS.map((n) => <span key={n} className={n === index ? s.indexStepOn : undefined} style={{ background: PIN_COLOR[statusFromIndex(n)], opacity: n <= index ? 1 : 0.28 }} />)}
+        </div>
+        <div className={s.indexBands}><span>Good</span><span>Moderate</span><span>Caution</span><span>Unhealthy</span></div>
+      </div>
+      <div className={s.indexFoot}>
+        <span>{pct}% chance of unsafe bacteria{spillClosure ? " · raised by a reported sewage spill" : ""}</span>
+        <a href={advisory.href} target="_blank" rel="noopener noreferrer" title={advisory.label}>Advisories <ArrowUpRight size={14} aria-hidden="true" /></a>
+      </div>
+      {reliability}
     </section>
 
-    <section className={s.futureSection} aria-label="Next three days">
+    <section className={s.futureSection} aria-label="Yesterday and the next three days">
       {!isToday && <button type="button" className={s.todayButton} onClick={() => setSelectedDate(today.date)}><ArrowLeft size={18} aria-hidden="true" />Back to today</button>}
       {forecasts.length > 0 ? <>
-        <div ref={forecastRow} className={s.futureDays}>{forecasts.map((forecast) => forecast.locked ? (
-          // A locked day: the card a reader would get, its percentage left
-          // blank, so it is plain what unlocking fills in.
+        <div className={s.futureHead}>
+          <h3>Pro forecast</h3>
+          <span>{yesterday ? "Yesterday + next 3 days" : "Next 3 days"}</span>
+        </div>
+        <div ref={forecastRow} className={s.futureDays} style={{ gridTemplateColumns: `repeat(${forecasts.length}, minmax(0, 1fr))` }}>{forecasts.map((forecast) => forecast.locked ? (
+          // A locked day: the card a Pro reader gets, with its reading as two
+          // soft blurred bars, the same on every card. No word or number sits
+          // under them, so nothing (not even a word's length) can be read
+          // through; the paywall has already withheld the real values.
           <a href="#sandbox-pro" onClick={() => lockedClicked("three_day_forecast", forecast.date)} key={forecast.date} className={`${s.futureDay} ${s.futureLocked}`} aria-label={`${formatMonthDayYear(forecast.date)}: access forecast with Neptune Pro`}>
-            <span className={s.futureLockedTop}>
-              <span className={s.futureLockedDay}>{shortWeekday(forecast.date)}</span>
-              <span className={s.futureDate}>{dateLabel(forecast.date)}</span>
-            </span>
-            <strong className={s.futureLockedPct} aria-hidden="true">––%</strong>
-            <i className={s.futureLockedBar} aria-hidden="true" />
+            <Lock className={s.futureLockIcon} size={12} aria-hidden="true" />
+            <span className={s.futureDayName}>{forecast.date === yesterdayDate ? "Yesterday" : shortWeekday(forecast.date)}</span>
+            <span className={s.futureDate}>{dateLabel(forecast.date)}</span>
+            <span className={s.futureGhost} aria-hidden="true"><i /><i /></span>
           </a>
         ) : (
           <button key={forecast.date} type="button" className={`${s.futureDay} ${bandClass(forecast.status)}`} onClick={() => setSelectedDate(forecast.date)} aria-pressed={day.date === forecast.date} aria-label={`${formatMonthDayYear(forecast.date)}: ${bandLabel(forecast.status)}`}>
-            <span className={s.futureDayName}>{dateLabel(forecast.date, true)}</span>
+            <span className={s.futureDayName}>{forecast.date === yesterdayDate ? "Yesterday" : shortWeekday(forecast.date)}</span>
             <span className={s.futureDate}>{dateLabel(forecast.date)}</span>
-            <strong>{STATUS_BAND[forecast.status].short} risk</strong>
+            <strong className={s.futureIndex}><b>{neptuneIndex(forecast.probability)}</b><span>{STATUS_BAND[forecast.status].short}</span></strong>
           </button>
         ))}</div>
-        {forecasts.some((forecast) => forecast.locked) && <a className={s.futureUnlockButton} href="#sandbox-pro" onClick={() => lockedClicked("three_day_forecast", forecasts.find((forecast) => forecast.locked)!.date, "forecast_unlock")}>Access 3-day forecast <ArrowRight size={18} aria-hidden="true" /></a>}
+        {forecasts.some((forecast) => forecast.locked) && <a className={s.futureUnlockButton} href="#sandbox-pro" onClick={() => lockedClicked("three_day_forecast", forecasts.find((forecast) => forecast.locked)!.date, "forecast_unlock")}>Access the Pro forecast <ArrowRight size={18} aria-hidden="true" /></a>}
       </> : <p className={s.supporting}>The next three days’ forecasts are not available yet.</p>}
     </section>
 
@@ -238,7 +228,7 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
         <BeachLocationMap beach={beach} neighbors={nearby} onSelect={onSelect} />
         {onOpenMap && <button type="button" className={s.locationMapOpen} onClick={onOpenMap}><Maximize2 size={14} aria-hidden="true" /> Open in map</button>}
       </div>
-      {nearby.length > 0 && <ul className={s.beaches}>{nearby.map((neighbor) => <li key={neighbor.code}><button onClick={() => onSelect(neighbor.code)}><span className={s.neighborInfo}><span className={s.beachName}>{neighbor.name}</span><span className={s.neighborMeta}>{(3958.8 * 2 * Math.asin(Math.sqrt(Math.min(1, distanceScore(beach, neighbor))))).toFixed(1)} mi away · {neighbor.probability < beach.probability ? "Lower" : neighbor.probability > beach.probability ? "Higher" : "Same"} predicted risk</span></span><span className={`${s.band} ${s.listReading} ${bandClass(neighbor.status)}`}><span>{STATUS_BAND[neighbor.status].short} risk</span></span><ArrowRight size={16} aria-hidden="true" /></button></li>)}</ul>}
+      {nearby.length > 0 && <ul className={s.beaches}>{nearby.map((neighbor) => <li key={neighbor.code}><button onClick={() => onSelect(neighbor.code)}><span className={s.neighborInfo}><span className={s.beachName}>{neighbor.name}</span><span className={s.neighborMeta}>{(3958.8 * 2 * Math.asin(Math.sqrt(Math.min(1, distanceScore(beach, neighbor))))).toFixed(1)} mi away · {neighbor.probability < beach.probability ? "Lower" : neighbor.probability > beach.probability ? "Higher" : "Same"} predicted risk</span></span><span className={`${s.band} ${s.listReading} ${bandClass(neighbor.status)}`}><span>{neighbor.status === "Sensitive" ? "Caution" : STATUS_BAND[neighbor.status].short}</span></span><ArrowRight size={16} aria-hidden="true" /></button></li>)}</ul>}
     </section>}
     {/* Past prediction accuracy, after the beaches around it. */}
     <div className={s.slotAccuracy}><ForecastAccuracy accuracy={beach.accuracy} hidePercent={false} showOverallPercent /></div>

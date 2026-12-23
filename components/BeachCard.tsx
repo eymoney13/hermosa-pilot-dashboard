@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AlertTriangle, CircleCheck, Lock, MapPin } from "lucide-react";
 import {
+  neptuneIndex,
   RISK_TIERS,
   STATUS_BAND,
   STATUS_BAND_TEXT,
@@ -41,13 +42,18 @@ function weekdayLong(iso: string): string {
 }
 
 const STATUS_TINT: Record<Status, { bg: string; deep: string; mid: string }> = {
-  Normal: { bg: "bg-[#e8f5ee]", deep: "text-[#173404]", mid: "text-[#2d8a4e]" },
-  "Slightly elevated": {
+  Good: { bg: "bg-[#e8f5ee]", deep: "text-[#173404]", mid: "text-[#2d8a4e]" },
+  Moderate: {
     bg: "bg-[#F5F2D8]",
     deep: "text-[#6B5F0E]",
     mid: "text-[#8A7D2A]",
   },
-  "Not recommended": {
+  Sensitive: {
+    bg: "bg-[#fcebd8]",
+    deep: "text-[#5a2d05]",
+    mid: "text-[#b9600d]",
+  },
+  Unhealthy: {
     bg: "bg-[#fce8e8]",
     deep: "text-[#412402]",
     mid: "text-[#cc3333]",
@@ -114,9 +120,10 @@ function LocationHeader({
 // ---------------------------------------------------------------------------
 
 const STATUS_ICON_COLOR: Record<Status, string> = {
-  Normal: "#3B6D11",
-  "Slightly elevated": "#6B5F0E",
-  "Not recommended": "#9B2C2C",
+  Good: "#3B6D11",
+  Moderate: "#6B5F0E",
+  Sensitive: "#8A4B08",
+  Unhealthy: "#9B2C2C",
 };
 
 const THRESHOLD_TOOLTIP_BODY =
@@ -143,11 +150,11 @@ function predictionSubtitle(
   }
   // Guarded on the absence of a verdict, not on the tier alone: Boston can pair
   // a Good verdict with this tier, and that day should keep reading as Good.
-  if (!verdict && status === "Slightly elevated") {
-    return `Predicted to be slightly elevated but still below the EPA swimming threshold ${when}.`;
+  if (!verdict && status === "Moderate") {
+    return `Bacteria levels are elevated and may exceed the EPA swimming threshold ${when}.`;
   }
   const verb =
-    status === "Not recommended"
+    status === "Sensitive" || status === "Unhealthy"
       ? "Predicted to exceed"
       : "Predicted to be below";
   return `${verb} the EPA swimming threshold ${when}.`;
@@ -188,7 +195,7 @@ function StatusHero({
 }) {
   const toneStatus = verdict ? VERDICT_AS_STATUS[verdict] : status;
   const tint = STATUS_TINT[toneStatus];
-  const Icon = toneStatus === "Not recommended" ? AlertTriangle : CircleCheck;
+  const Icon = toneStatus === "Sensitive" || toneStatus === "Unhealthy" ? AlertTriangle : CircleCheck;
   const subtitle = predictionSubtitle(toneStatus, when, verdict);
 
   // The status + subtitle block, identical in both layouts. When the index is
@@ -212,7 +219,7 @@ function StatusHero({
     return <div className={`${tint.bg} rounded-lg p-5`}>{statusBlock}</div>;
   }
 
-  const index = Math.round(Math.max(0, Math.min(1, probability)) * 100);
+  const index = neptuneIndex(probability);
 
   return (
     <div className={`${tint.bg} rounded-lg p-5`}>
@@ -233,14 +240,14 @@ function StatusHero({
             Neptune Index
             <InfoTooltip
               title="Neptune Index"
-              body="A 0 to 100 score for how likely bacteria are to exceed the EPA safe-swimming threshold today. Higher means a greater chance the water tests unsafe. It is the same figure as the probability of unsafe bacteria levels under “What’s affecting the water quality?”."
+              body="A 1 to 10 score for how likely bacteria are to exceed the EPA safe-swimming threshold today: the chance in tens, rounded down, so 29% is a 2. Higher means a greater chance the water tests unsafe. 1–3 is Good, 4–5 Moderate, 6–7 Unhealthy for sensitive groups and 8–10 Unhealthy."
               iconClassName="h-3.5 w-3.5"
               ariaLabel="About the Neptune Index"
             />
           </span>
           <span
             className="mt-0.5 text-6xl font-semibold tabular-nums"
-            style={{ color: riskTier(index).textColor }}
+            style={{ color: riskTier(Math.round(Math.max(0, Math.min(1, probability)) * 100)).textColor }}
           >
             {index}
           </span>
@@ -257,8 +264,8 @@ function StatusHero({
 function exceedanceBody(pct: number): string {
   const article = articleFor(pct);
 
-  // Tier 1: Low (0-29%)
-  if (pct < 30) {
+  // Good (0-39%, index 1-3)
+  if (pct < 40) {
     // "and the large majority", not the moderate band's "though most". "Though"
     // marks a contrast this band has nothing to contrast, and reusing "most"
     // would make the cleanest days sound exactly as reassuring as the middle
@@ -267,17 +274,17 @@ function exceedanceBody(pct: number): string {
     return `Bacteria levels are likely low. There's ${article} ${pct}% chance the water has an unsafe amount of bacteria, and the large majority of samples in this range test below the EPA threshold.`;
   }
 
-  // Tier 2: Moderate (30-49%)
-  if (pct < 50) {
-    return `Bacteria levels are likely moderate. There's ${article} ${pct}% chance the water has an unsafe amount of bacteria, though most samples in this range still test below the EPA threshold.`;
+  // Moderate (40-59%, index 4-5)
+  if (pct < 60) {
+    return `Bacteria levels are likely moderate. There's ${article} ${pct}% chance the water has an unsafe amount of bacteria.`;
   }
 
-  // Tier 3: High (50-74%)
-  if (pct < 75) {
+  // Unhealthy for sensitive groups (60-79%, index 6-7)
+  if (pct < 80) {
     return `Bacteria levels are likely high. There's ${article} ${pct}% chance the water has an unsafe amount of bacteria, and most samples in this range test above the EPA safe-swimming threshold.`;
   }
 
-  // Tier 4: Very high (75-100%)
+  // Unhealthy (80-100%, index 8-10)
   return `Bacteria levels are very likely high. There's ${article} ${pct}% chance the water has an unsafe amount of bacteria, well above the EPA safe-swimming threshold.`;
 }
 
@@ -524,7 +531,7 @@ function SevenDayWindow({
           // The tooltip and screen-reader text, which name the band AND the
           // number whichever the cell itself is showing.
           const cellSummary =
-            verdict ?? `${STATUS_LABEL[day.status]} · ${pct}%`;
+            verdict ?? `${STATUS_LABEL[day.status]} · Neptune Index ${neptuneIndex(day.probability)}`;
 
           return (
             <button
@@ -590,8 +597,7 @@ function SevenDayWindow({
                   </span>
                 ) : (
                   <span className="text-[10px] font-medium text-gray-900">
-                    {pct}
-                    {hidePercent ? "" : "%"}
+                    {neptuneIndex(day.probability)}
                   </span>
                 )}
               </div>

@@ -19,9 +19,9 @@ const { classifyNewsItem, activeSpills, spillImpacts, applySpillOverrides } = sp
 let n = 0;
 const check = (label, fn) => { fn(); console.log(`ok ${++n} - ${label}`); };
 const item = (title, snippet, published, url = `https://publichealth.lacounty.gov/${Math.random()}`) => ({ id: url, title, url, source: "Example News", published, snippet });
-const day = (date, probability, status = "Normal") => ({ date, probability, status, drivers: [{ factor: "Solar radiation", direction: "decreasing risk" }] });
+const day = (date, probability, status = "Good") => ({ date, probability, status, drivers: [{ factor: "Solar radiation", direction: "decreasing risk" }] });
 const beach = (code, latitude, longitude) => ({
-  code, name: code, latitude, longitude, predictionDate: "2026-12-04", probability: 0.1, status: "Normal", verdict: "Good",
+  code, name: code, latitude, longitude, predictionDate: "2026-12-04", probability: 0.1, status: "Good", verdict: "Good",
   factors: ["Solar radiation"], drivers: [{ factor: "Solar radiation", direction: "decreasing risk" }],
   pastDays: [day("2026-12-03", 0.12)], forecast: [day("2026-12-05", 0.1), day("2026-12-06", 0.08)],
 });
@@ -51,7 +51,7 @@ check("Malibu closure (Dec 3-4): Surfrider gets the nearby notice, ~11 mi, predi
   assert.match(s.place, /El Matador/);
   assert.ok(s.miles > 10 && s.miles < 12.5, `miles ${s.miles}`);
   const o = out.find((b) => b.code === "DPH 002B");
-  assert.equal(o.status, "Normal");
+  assert.equal(o.status, "Good");
   assert.equal(o.probability, 0.1);
   assert.equal(Object.keys(impacts).length, 1);
 });
@@ -62,16 +62,16 @@ check("A spill at Hermosa overrides both Hermosa stations to high with the spill
   for (const code of ["DHS114", "DHS115"]) {
     assert.equal(impacts[code].tier, "closure");
     const o = out.find((b) => b.code === code);
-    assert.equal(o.status, "Not recommended");
+    assert.equal(o.status, "Unhealthy");
     assert.equal(o.probability, 0.95);
     assert.equal(o.verdict, "Poor");
     assert.equal(o.drivers[0].factor, "Sewage spill");
     assert.equal(o.factors[0], "Sewage spill");
-    assert.ok(o.forecast.every((d) => d.status === "Not recommended" && d.probability === 0.95 && d.drivers[0].factor === "Sewage spill"));
+    assert.ok(o.forecast.every((d) => d.status === "Unhealthy" && d.probability === 0.95 && d.drivers[0].factor === "Sewage spill"));
     assert.equal(o.pastDays[0].probability, 0.12, "past days are left as predicted");
   }
   assert.equal(impacts["DHS113"].tier, "nearby", "Manhattan is ~2.3 mi away: notice, no override");
-  assert.equal(out.find((b) => b.code === "DHS113").status, "Normal");
+  assert.equal(out.find((b) => b.code === "DHS113").status, "Good");
   assert.equal(impacts["OSB04"], undefined);
 });
 
@@ -95,7 +95,7 @@ check("Bare 'Malibu' mention only ever gives a nearby notice", () => {
   const { impacts, out } = run([item("Sewage spill reported in Malibu", "Officials are investigating.", "2026-12-04T10:00:00Z")]);
   assert.equal(impacts["DPH 002B"].tier, "nearby");
   assert.equal(impacts["DPH 002B"].vague, true);
-  assert.equal(out.find((b) => b.code === "DPH 002B").status, "Normal");
+  assert.equal(out.find((b) => b.code === "DPH 002B").status, "Good");
 });
 
 check("'Malibu beaches reopen' clears a Leo Carrillo spill", () => {
