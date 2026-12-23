@@ -51,7 +51,7 @@ export function BeachRow({ beach, eyebrow, meta }: { beach: BeachSummary; eyebro
         ) : null}
       </View>
       <Text style={{ fontFamily: font.semibold, fontSize: 12, color: tone.fg }}>
-        {STATUS_SHORT[beach.status]} risk
+        {STATUS_SHORT[beach.status]}
       </Text>
       <SymbolView name="chevron.right" size={12} weight="semibold" tintColor={tone.fg} />
     </Pressable>

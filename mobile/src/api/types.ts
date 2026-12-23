@@ -1,7 +1,9 @@
 // What /api/v1 returns. Hand-copied from the web app's lib/mobileApi.ts and
 // lib/data.ts (the server is the source of truth): change both together.
 
-export type Status = 'Normal' | 'Slightly elevated' | 'Not recommended';
+// The four Neptune Index bands (lib/data.ts): 1–3 Good, 4–5 Moderate,
+// 6–7 Unhealthy for sensitive groups, 8–10 Unhealthy.
+export type Status = 'Good' | 'Moderate' | 'Sensitive' | 'Unhealthy';
 export type Verdict = 'Good' | 'Moderate' | 'Poor';
 export type FactorDirection = 'increasing risk' | 'decreasing risk';
 

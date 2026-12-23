@@ -8,7 +8,7 @@ export const colors = {
   secondaryLabel: '#607174',
   tertiaryLabel: '#8a9799',
   separator: '#dce5e2',
-  background: '#f1f3f2', // page
+  background: '#fbfaf7', // page: warm white, as on the site
   card: '#ffffff',
   fill: '#eef2f0', // pressed rows
   tint: '#2c8487', // teal: buttons, links, the tab bar
@@ -22,32 +22,37 @@ export const colors = {
   marker: '#053563', // the Neptune mark on the scale
 };
 
-// Solid tier fills (lib/data.ts RISK_TIERS), for the percentage squares and
-// map pins, so a beach is the same colour on the site and in the app.
+// Solid band fills (lib/data.ts PIN_COLOR), for the index squares and map
+// pins, so a beach is the same colour on the site and in the app.
 export const STATUS_FILL: Record<Status, string> = {
-  Normal: '#97C459',
-  'Slightly elevated': '#D5C82E',
-  'Not recommended': '#E24B4A',
+  Good: '#2d8a4e',
+  Moderate: '#D5C82E',
+  Sensitive: '#EF9F27',
+  Unhealthy: '#cc3333',
 };
 
+// The number on a fill (lib/data.ts PIN_TEXT).
 export const STATUS_ON_FILL: Record<Status, string> = {
-  Normal: '#173404',
-  'Slightly elevated': '#3f3a05',
-  'Not recommended': '#ffffff',
+  Good: '#ffffff',
+  Moderate: '#3f3a05',
+  Sensitive: '#3d2402',
+  Unhealthy: '#ffffff',
 };
 
-// Soft tones for cards and labels (.low / .moderate / .high on the web).
+// Soft tones for labels (.low / .moderate / .sensitive / .high on the web).
 export const TONE: Record<Status, { fg: string; bg: string }> = {
-  Normal: { fg: '#3c6435', bg: '#edf4e7' },
-  'Slightly elevated': { fg: '#786016', bg: '#f8f0d7' },
-  'Not recommended': { fg: '#a63d36', bg: '#fbece7' },
+  Good: { fg: '#3c6435', bg: '#edf4e7' },
+  Moderate: { fg: '#786016', bg: '#f8f0d7' },
+  Sensitive: { fg: '#8f4a0a', bg: '#fcebd8' },
+  Unhealthy: { fg: '#a63d36', bg: '#fbece7' },
 };
 
-// The scale bar under today's reading: four equal quarters (RISK_TIERS).
-export const SCALE = [
-  { label: 'Low', color: '#97C459', text: '#2D5A0B' },
-  { label: 'Moderate', color: '#D5C82E', text: '#6B5F0E' },
-  { label: 'High', color: '#E24B4A', text: '#7A1F1F' },
-  { label: 'Very high', color: '#A32D2D', text: '#5A1414' },
+// The ten steps under today's reading, each in its band's fill, with the
+// band names under them (the web's scale: "Caution" for sensitive groups).
+export const SCALE_STEPS: Status[] = ['Good', 'Good', 'Good', 'Moderate', 'Moderate', 'Sensitive', 'Sensitive', 'Unhealthy', 'Unhealthy', 'Unhealthy'];
+export const SCALE_LABELS = [
+  { label: 'Good', steps: 3 },
+  { label: 'Moderate', steps: 2 },
+  { label: 'Caution', steps: 2 },
+  { label: 'Unhealthy', steps: 3 },
 ] as const;
-export const SCALE_TICKS = [0, 30, 50, 75, 100] as const;

@@ -10,9 +10,9 @@ import { BeachRow, RowDivider } from '@/components/beach-row';
 import { Card, CardTitle, Eyebrow } from '@/components/card';
 import { LoadError, Loading } from '@/components/load-state';
 import { FREE_STAR_LIMIT, useMyBeaches } from '@/state/my-beaches';
-import { colors, SCALE, SCALE_TICKS, TONE } from '@/theme/colors';
+import { colors, SCALE_LABELS, SCALE_STEPS, STATUS_FILL, STATUS_ON_FILL, TONE } from '@/theme/colors';
 import { font } from '@/theme/fonts';
-import { longDate, monthDay, percent, STATUS_SHORT, weekdayShort } from '@/utils/format';
+import { longDate, monthDay, neptuneIndex, percent, STATUS_LABEL, STATUS_SHORT, weekdayShort } from '@/utils/format';
 
 const ADVISORY_URL = 'http://publichealth.lacounty.gov/phcommon/public/eh/water_quality/beach_grades.cfm';
 // lib/data.ts ACCURACY_MIN_SAMPLES: below this, no percentage is claimed.
@@ -20,9 +20,10 @@ const ACCURACY_MIN_SAMPLES = 5;
 
 // components/sandbox/riskTone.ts riskSummary: the line under the heading.
 const RISK_SUMMARY: Record<Status, string> = {
-  Normal: 'Likely below the swimming limit',
-  'Slightly elevated': 'May be elevated, likely still below the limit',
-  'Not recommended': 'Likely above the swimming limit',
+  Good: 'Likely below the swimming limit',
+  Moderate: 'May be above the swimming limit',
+  Sensitive: 'Likely above the swimming limit',
+  Unhealthy: 'Very likely above the swimming limit',
 };
 
 /** One beach: today's reading, the next days, why, and how often we've been right. */
@@ -135,7 +136,7 @@ function StarButton({ code, name, pro }: { code: string; name: string; pro: bool
 }
 
 function SpillNotice({ spill }: { spill: NonNullable<BeachDetail['spill']> }) {
-  const tone = TONE['Not recommended'];
+  const tone = TONE.Unhealthy;
   return (
     <View
       style={{
@@ -159,79 +160,94 @@ function SpillNotice({ spill }: { spill: NonNullable<BeachDetail['spill']> }) {
   );
 }
 
-/** Today's reading on a card tinted by its band, with the scale underneath. */
+/**
+ * Today's Neptune Index, as on the site: a band-coloured tile with the
+ * number, the band and what it means beside it, the ten-step scale, and the
+ * percentage in small print. No tinted card behind it.
+ */
 function TodayHero({ beach }: { beach: BeachDetail }) {
-  const tone = TONE[beach.status];
+  const index = neptuneIndex(beach.probability);
   return (
-    <View style={{ backgroundColor: tone.bg, borderRadius: 16, borderCurve: 'continuous', padding: 20, gap: 14 }}>
-      <Eyebrow color={tone.fg}>Today</Eyebrow>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Text
-          style={{ flex: 1, fontFamily: font.headingSemi, fontSize: 34, lineHeight: 39, letterSpacing: -1, color: tone.fg }}>
-          {STATUS_SHORT[beach.status]} risk
-        </Text>
-        <View style={{ alignItems: 'flex-end' }}>
-          <Text style={{ fontFamily: font.bold, fontSize: 28, color: tone.fg, fontVariant: ['tabular-nums'] }}>
-            {percent(beach.probability)}
+    <View style={{ gap: 14 }}>
+      <Text style={{ fontFamily: font.heading, fontSize: 17, color: colors.ink }}>Neptune Index</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View
+          accessibilityLabel={`Neptune Index ${index} of 10`}
+          style={{
+            width: 84,
+            height: 84,
+            borderRadius: 16,
+            borderCurve: 'continuous',
+            backgroundColor: STATUS_FILL[beach.status],
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+          <Text style={{ fontFamily: font.headingHeavy, fontSize: 40, lineHeight: 44, color: STATUS_ON_FILL[beach.status] }}>
+            {index}
           </Text>
-          <Text style={{ fontFamily: font.medium, fontSize: 11, lineHeight: 14, color: tone.fg, textAlign: 'right' }}>
-            chance of unsafe{'\n'}bacteria levels
+          <Text style={{ fontFamily: font.heading, fontSize: 11, color: STATUS_ON_FILL[beach.status] }}>of 10</Text>
+        </View>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Eyebrow color={colors.secondaryLabel}>Today</Eyebrow>
+          <Text style={{ fontFamily: font.heading, fontSize: 22, lineHeight: 26, color: colors.ink }}>
+            {STATUS_LABEL[beach.status]}
+          </Text>
+          <Text style={{ fontFamily: font.body, fontSize: 14, lineHeight: 20, color: colors.ink }}>
+            {RISK_SUMMARY[beach.status]}
           </Text>
         </View>
       </View>
-      <Text style={{ fontFamily: font.body, fontSize: 16, lineHeight: 24, color: tone.fg }}>
-        {RISK_SUMMARY[beach.status]}
-        {beach.noRecentSample ? '. No recent lab sample here, so this rests on weather and ocean conditions.' : ''}
-      </Text>
-      <Scale probability={beach.probability} />
-      <Text style={{ fontFamily: font.body, fontSize: 12, lineHeight: 18, color: tone.fg }}>
-        Neptune model prediction. Always follow official beach advisories.
-      </Text>
+      <Scale index={index} />
+      {beach.noRecentSample ? (
+        <Text style={{ fontFamily: font.body, fontSize: 13, lineHeight: 19, color: colors.secondaryLabel }}>
+          No recent lab sample here, so this rests on weather and ocean conditions.
+        </Text>
+      ) : null}
+      <View
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          paddingBottom: 14,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.separator,
+        }}>
+        <Text style={{ fontFamily: font.body, fontSize: 12, color: colors.secondaryLabel }}>
+          {percent(beach.probability)} chance of unsafe bacteria
+        </Text>
+        <Pressable onPress={() => openBrowserAsync(ADVISORY_URL)} accessibilityRole="link" hitSlop={8}>
+          <Text style={{ fontFamily: font.semibold, fontSize: 12, color: colors.ink, textDecorationLine: 'underline' }}>
+            Advisories ↗
+          </Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
 
-// Where a probability sits on the bar: its tier's quarter, then how far
-// through the tier's range (components/sandbox/SandboxBeachDetail.tsx).
-function scalePosition(probability: number): number {
-  const pct = Math.max(0, Math.min(1, probability)) * 100;
-  const i = Math.max(0, [30, 50, 75, Infinity].findIndex((max) => pct < max));
-  const low = SCALE_TICKS[i];
-  const high = SCALE_TICKS[i + 1];
-  return (i + Math.min(1, (pct - low) / (high - low))) * 25;
-}
-
-function Scale({ probability }: { probability: number }) {
-  const left = scalePosition(probability);
+/** Ten steps in their band colours; the reading's step is taller, the ones
+ *  after it faded. Band names sit under their steps. */
+function Scale({ index }: { index: number }) {
   return (
     <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ gap: 6 }}>
-      <View style={{ height: 22, justifyContent: 'center' }}>
-        <View style={{ flexDirection: 'row', height: 8, borderRadius: 999, overflow: 'hidden', gap: 2 }}>
-          {SCALE.map((tier) => (
-            <View key={tier.label} style={{ flex: 1, backgroundColor: tier.color }} />
-          ))}
-        </View>
-        <View
-          style={{
-            position: 'absolute',
-            left: `${left}%`,
-            width: 22,
-            height: 22,
-            marginLeft: -11,
-            borderRadius: 11,
-            backgroundColor: '#ffffff',
-            borderWidth: 2.5,
-            borderColor: colors.marker,
-            boxShadow: '0 1px 3px rgba(0,0,0,0.25)',
-          }}
-        />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, height: 14 }}>
+        {SCALE_STEPS.map((band, i) => (
+          <View
+            key={i}
+            style={{
+              flex: 1,
+              height: i + 1 === index ? 14 : 8,
+              borderRadius: 3,
+              backgroundColor: STATUS_FILL[band],
+              opacity: i + 1 <= index ? 1 : 0.28,
+            }}
+          />
+        ))}
       </View>
-      <View style={{ flexDirection: 'row' }}>
-        {SCALE.map((tier) => (
-          <Text
-            key={tier.label}
-            style={{ flex: 1, textAlign: 'center', fontFamily: font.semibold, fontSize: 11, color: tier.text }}>
-            {tier.label}
+      <View style={{ flexDirection: 'row', gap: 3 }}>
+        {SCALE_LABELS.map((band) => (
+          <Text key={band.label} style={{ flex: band.steps, fontFamily: font.semibold, fontSize: 10, color: colors.secondaryLabel }}>
+            {band.label}
           </Text>
         ))}
       </View>
@@ -239,22 +255,31 @@ function Scale({ probability }: { probability: number }) {
   );
 }
 
-/** The forecast days after today, as cards. Locked days show a blank reading. */
+/** Yesterday and the next days, as on the site's Pro forecast. Locked days
+ *  show the same two grey bars, so nothing can be read from them. */
 function NextDays({ beach }: { beach: BeachDetail }) {
-  if (beach.forecast.length === 0) return null;
-  const anyLocked = beach.forecast.some((d) => d.locked);
+  const yesterday = beach.pastDays.find((d) => d.date === shiftDate(beach.predictionDate, -1));
+  const days = [...(yesterday ? [yesterday] : []), ...beach.forecast.slice(0, 3)];
+  if (days.length === 0) return null;
+  const anyLocked = days.some((d) => d.locked);
   return (
     <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {beach.forecast.map((day) => (
-          <DayCard key={day.date} day={day} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <Text style={{ fontFamily: font.heading, fontSize: 17, color: colors.ink }}>Pro forecast</Text>
+        <Text style={{ fontFamily: font.body, fontSize: 12, color: colors.secondaryLabel }}>
+          {yesterday ? 'Yesterday + next 3 days' : 'Next 3 days'}
+        </Text>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {days.map((day) => (
+          <DayCard key={day.date} day={day} yesterday={day === yesterday} />
         ))}
       </View>
       {anyLocked ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 2 }}>
           <SymbolView name="lock.fill" size={12} tintColor={colors.secondaryLabel} />
           <Text style={{ fontFamily: font.medium, fontSize: 13, color: colors.secondaryLabel }}>
-            The 3-day forecast is included with Neptune Pro.
+            Yesterday and the 3-day forecast are included with Neptune Pro.
           </Text>
         </View>
       ) : null}
@@ -262,43 +287,55 @@ function NextDays({ beach }: { beach: BeachDetail }) {
   );
 }
 
-function DayCard({ day }: { day: Day }) {
+/** The ISO date `days` either side of `iso`. */
+function shiftDate(iso: string, days: number): string {
+  const date = new Date(`${iso}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function DayCard({ day, yesterday }: { day: Day; yesterday: boolean }) {
   const shared = {
     flex: 1,
-    gap: 6,
-    padding: 12,
+    gap: 4,
+    padding: 10,
     borderRadius: 12,
     borderCurve: 'continuous' as const,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.separator,
   };
+  const name = yesterday ? 'Yest.' : weekdayShort(day.date);
   if (day.locked) {
     return (
-      <View
-        accessibilityLabel={`${longDate(day.date)}: included with Neptune Pro`}
-        style={{ ...shared, backgroundColor: colors.card, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.separator }}>
-        <DayHeading date={day.date} color={colors.ink} />
-        <Text style={{ fontFamily: font.bold, fontSize: 20, color: colors.separator }}>––%</Text>
-        <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.locked }} />
+      <View accessibilityLabel={`${longDate(day.date)}: included with Neptune Pro`} style={shared}>
+        <DayHeading name={name} date={day.date} />
+        <View style={{ width: 22, height: 20, marginTop: 4, borderRadius: 4, backgroundColor: '#dfe5e3' }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <View style={{ flex: 1, height: 12, borderRadius: 4, backgroundColor: '#dfe5e3' }} />
+          <SymbolView name="lock.fill" size={10} tintColor={colors.tertiaryLabel} />
+        </View>
       </View>
     );
   }
-  const tone = TONE[day.status];
+  const index = neptuneIndex(day.probability);
   return (
-    <View
-      accessibilityLabel={`${longDate(day.date)}: ${percent(day.probability)}, ${STATUS_SHORT[day.status]} risk`}
-      style={{ ...shared, backgroundColor: tone.bg }}>
-      <DayHeading date={day.date} color={tone.fg} />
-      <Text style={{ fontFamily: font.bold, fontSize: 20, color: tone.fg, fontVariant: ['tabular-nums'] }}>
-        {percent(day.probability)}
+    <View accessibilityLabel={`${longDate(day.date)}: Neptune Index ${index} of 10, ${STATUS_LABEL[day.status]}`} style={shared}>
+      <DayHeading name={name} date={day.date} />
+      <Text style={{ fontFamily: font.heading, fontSize: 22, marginTop: 2, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+        {index}
       </Text>
-      <Text style={{ fontFamily: font.semibold, fontSize: 12, color: tone.fg }}>{STATUS_SHORT[day.status]} risk</Text>
+      <Text numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 11, color: TONE[day.status].fg }}>
+        {STATUS_SHORT[day.status]}
+      </Text>
     </View>
   );
 }
 
-function DayHeading({ date, color }: { date: string; color: string }) {
+function DayHeading({ name, date }: { name: string; date: string }) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-      <Text style={{ fontFamily: font.bold, fontSize: 15, color }}>{weekdayShort(date)}</Text>
+    <View>
+      <Text numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 13, color: colors.ink }}>{name}</Text>
       <Text style={{ fontFamily: font.body, fontSize: 11, color: colors.secondaryLabel }}>{monthDay(date)}</Text>
     </View>
   );
@@ -326,13 +363,13 @@ function Factors({ beach }: { beach: BeachDetail }) {
                   borderRadius: 13,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: up ? TONE['Not recommended'].bg : TONE.Normal.bg,
+                  backgroundColor: up ? TONE.Unhealthy.bg : TONE.Good.bg,
                 }}>
                 <SymbolView
                   name={up ? 'arrow.up' : 'arrow.down'}
                   size={13}
                   weight="bold"
-                  tintColor={up ? TONE['Not recommended'].fg : TONE.Normal.fg}
+                  tintColor={up ? TONE.Unhealthy.fg : TONE.Good.fg}
                 />
               </View>
               <View style={{ flex: 1, gap: 2 }}>
@@ -382,7 +419,7 @@ function Accuracy({ beach }: { beach: BeachDetail }) {
               <SymbolView
                 name={s.match ? 'checkmark.circle.fill' : 'xmark.circle.fill'}
                 size={22}
-                tintColor={s.match ? '#4f8a3c' : TONE['Not recommended'].fg}
+                tintColor={s.match ? '#4f8a3c' : TONE.Unhealthy.fg}
               />
               <Text style={{ fontFamily: font.body, fontSize: 10, color: colors.secondaryLabel }}>{monthDay(s.date)}</Text>
             </View>

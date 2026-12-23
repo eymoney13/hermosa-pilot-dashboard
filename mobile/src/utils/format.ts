@@ -1,17 +1,27 @@
 import type { Status } from '@/api/types';
 
-// The web board's wording (lib/data.ts TIER_LABEL / STATUS_LABEL).
+// The web board's wording (lib/data.ts STATUS_LABEL / STATUS_BAND).
 export const STATUS_LABEL: Record<Status, string> = {
-  Normal: 'Low bacteria levels',
-  'Slightly elevated': 'Moderate bacteria levels',
-  'Not recommended': 'High bacteria levels',
+  Good: 'Good',
+  Moderate: 'Moderate',
+  Sensitive: 'Unhealthy for sensitive groups',
+  Unhealthy: 'Unhealthy',
 };
 
+// Short enough for a list row or a day card ("Caution", as the web's lists).
 export const STATUS_SHORT: Record<Status, string> = {
-  Normal: 'Low',
-  'Slightly elevated': 'Moderate',
-  'Not recommended': 'High',
+  Good: 'Good',
+  Moderate: 'Moderate',
+  Sensitive: 'Caution',
+  Unhealthy: 'Unhealthy',
 };
+
+/** The Neptune Index, 1–10: the chance of unsafe bacteria in tens, rounded
+ *  down, never below 1 (lib/data.ts neptuneIndex). 0.29 → 2. */
+export function neptuneIndex(probability: number): number {
+  const pct = Math.round(Math.max(0, Math.min(1, probability)) * 100);
+  return Math.min(10, Math.max(1, Math.floor(pct / 10)));
+}
 
 /** 0-1 probability as a whole percent, e.g. 0.4407 → "44%". */
 export function percent(probability: number): string {

@@ -3,9 +3,9 @@ import { Text, View } from 'react-native';
 import type { Status } from '@/api/types';
 import { STATUS_FILL, STATUS_ON_FILL } from '@/theme/colors';
 import { font } from '@/theme/fonts';
-import { percent } from '@/utils/format';
+import { neptuneIndex } from '@/utils/format';
 
-/** The percentage in a solid tier-coloured square, as in the site's lists. */
+/** The Neptune Index in a solid band-coloured square, as in the site's lists. */
 export function ReadingSquare({ status, probability, size = 40 }: { status: Status; probability: number; size?: number }) {
   return (
     <View
@@ -20,12 +20,12 @@ export function ReadingSquare({ status, probability, size = 40 }: { status: Stat
       }}>
       <Text
         style={{
-          fontFamily: font.bold,
-          fontSize: size >= 40 ? 13 : 11,
+          fontFamily: font.headingHeavy,
+          fontSize: Math.round(size * 0.45),
           color: STATUS_ON_FILL[status],
           fontVariant: ['tabular-nums'],
         }}>
-        {percent(probability)}
+        {neptuneIndex(probability)}
       </Text>
     </View>
   );

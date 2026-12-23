@@ -7,7 +7,7 @@ import type { BeachListResponse } from '@/api/types';
 import { useApi } from '@/api/use-api';
 import { LoadError, Loading } from '@/components/load-state';
 import { colors, STATUS_FILL } from '@/theme/colors';
-import { percent, STATUS_SHORT } from '@/utils/format';
+import { neptuneIndex, STATUS_SHORT } from '@/utils/format';
 
 // The web map's opening view when it can't locate the reader (South Bay).
 const START = { latitude: 33.895, longitude: -118.42 };
@@ -23,7 +23,7 @@ export function BeachMap() {
         .map((b) => ({
           id: b.slug,
           coordinates: { latitude: b.latitude, longitude: b.longitude },
-          title: `${b.name} · ${percent(b.probability)} ${STATUS_SHORT[b.status]}`,
+          title: `${b.name} · ${neptuneIndex(b.probability)}/10 ${STATUS_SHORT[b.status]}`,
           tintColor: STATUS_FILL[b.status],
         })),
     [data],
