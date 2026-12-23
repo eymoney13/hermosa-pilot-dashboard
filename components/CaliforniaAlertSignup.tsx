@@ -7,6 +7,22 @@ import { addBeachAlerts } from "@/app/actions/sandboxAlerts";
 import s from "./sandbox/SandboxDashboard.module.css";
 import styles from "./CaliforniaAlertSignup.module.css";
 
+/** The alerts call to action: a quiet card in the page's own style (white,
+ *  hairline border, teal), with a bell, what it does, and a small button.
+ *  Shared by the signed-in signup and the no-account gate. */
+export function AlertCard({ onClick, beach }: { onClick: () => void; beach: boolean }) {
+  return (
+    <button type="button" className={s.alertCard} onClick={onClick}>
+      <span className={s.alertCardIcon}><Bell size={18} aria-hidden="true" /></span>
+      <span className={s.alertCardText}>
+        <strong>{beach ? "Get alerts for this beach" : "Get alerts for your beach"}</strong>
+        <span>We’ll email you when bacteria levels rise.</span>
+      </span>
+      <span className={s.alertCardCta} aria-hidden="true">Turn on</span>
+    </button>
+  );
+}
+
 export interface CaliforniaAlertSignupHandle { open: () => void }
 
 export default function CaliforniaAlertSignup({ beaches, beach, pro, source, onSaved, ref, actionClassName }: {
@@ -63,7 +79,7 @@ export default function CaliforniaAlertSignup({ beaches, beach, pro, source, onS
   return <Root className={actionClassName ? undefined : styles.signup}>
     {actionClassName
       ? <button type="button" className={actionClassName} onClick={openSignup} title="Email me when this beach has elevated bacteria levels"><Bell size={16} aria-hidden="true" /><span data-wide>Get alerts</span><span data-narrow>Alerts</span></button>
-      : <button className={s.primary} onClick={openSignup}>{beach ? "Email me when this beach has elevated bacteria levels" : "Email me when my beach has elevated bacteria levels"}</button>}
+      : <AlertCard onClick={openSignup} beach={!!beach} />}
     <dialog ref={dialog} className={styles.dialog} aria-labelledby="california-alert-title">
       <button type="button" className={styles.close} onClick={() => dialog.current?.close()} aria-label="Close signup">×</button>
       <h2 id="california-alert-title">Elevated bacteria email alerts</h2>

@@ -694,9 +694,6 @@
 /* The beach page's email-alert button: a small pill under the latest lab
    result, not a full-width banner. */
 .slotAlert > section { padding: 0; margin: 0; border: 0; }
-.slotAlert > section > button:first-child { display: inline-flex; align-items: center; justify-content: center; text-align: center; width: auto; min-height: 38px; padding: 8px 18px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #edf9bd 0%, #dfeead 52%, #cadf95 100%); color: #12332c; font-size: 13px; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -1px 0 rgba(18,51,44,.10); filter: none; transition: filter .15s; }
-.slotAlert > section > button:first-child:hover { transform: none; filter: brightness(.97); background: linear-gradient(180deg, #edf9bd 0%, #dfeead 52%, #cadf95 100%); color: #12332c; box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -1px 0 rgba(18,51,44,.10); }
-.slotAlert > section > button:first-child:active { transform: none; box-shadow: none; }
 
 /* Beach page colour and depth: the homepage's grey ground, white cards for
    each panel, and today's risk colour (--tone, set on .detail) as the accent. */
@@ -1049,4 +1046,22 @@
 @media (max-width: 360px) {
   .beachTitleRow .beachHeading { font-size: 24px; }
   .beachActions { gap: 6px; margin-block: calc((1.15 * 24px - 40px) / 2); }
+}
+
+/* Alerts call to action: a card in the page's own language (white, hairline
+   border, teal) rather than a lime pill. */
+.alertCard { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border: 1px solid #e3e9e6; border-radius: 16px; background: #fff; color: var(--ink, #173a3c); text-align: left; font: inherit; cursor: pointer; box-shadow: 0 1px 2px rgba(23,58,60,.05); transition: border-color .15s, box-shadow .15s; }
+.alertCard:hover { border-color: #c9dcd8; box-shadow: 0 2px 8px rgba(23,58,60,.08); }
+.alertCard:focus-visible { outline: 3px solid #2c8487; outline-offset: 2px; }
+.alertCardIcon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: #e3f1f0; color: #246f72; }
+.alertCardText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.alertCardText strong { font-size: 15px; font-weight: 600; color: #173a3c; }
+.alertCardText span { font-size: 13px; color: #607174; line-height: 1.35; }
+.alertCardCta { flex: none; padding: 7px 14px; border-radius: 999px; background: #2c8487; color: #fff; font-size: 13px; font-weight: 600; }
+.alertCard:hover .alertCardCta { background: #246f72; }
+@media (prefers-reduced-motion: reduce) { .alertCard { transition: none; } }
+@media (max-width: 360px) {
+  .alertCard { gap: 10px; padding: 12px; }
+  .alertCardIcon { width: 34px; height: 34px; border-radius: 10px; }
+  .alertCardCta { padding: 6px 12px; }
 }

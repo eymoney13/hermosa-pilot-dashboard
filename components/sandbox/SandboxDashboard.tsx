@@ -23,7 +23,7 @@ import SandboxProOffer from "./SandboxProOffer";
 import TrustWelcome from "./TrustWelcome";
 import AccountGate, { type GateTrigger } from "./AccountGate";
 import SandboxMenu from "./SandboxMenu";
-import CaliforniaAlertSignup, { type CaliforniaAlertSignupHandle } from "@/components/CaliforniaAlertSignup";
+import CaliforniaAlertSignup, { AlertCard, type CaliforniaAlertSignupHandle } from "@/components/CaliforniaAlertSignup";
 import alertStyles from "@/components/CaliforniaAlertSignup.module.css";
 import SandboxYourNeptune from "./SandboxYourNeptune";
 import NearbyBeaches from "./NearbyBeaches";
@@ -355,7 +355,7 @@ export default function SandboxDashboard({ beaches, predictionDate, updatedAt = 
   const userLocation = useMemo<[number, number] | null>(() => originSource === "device" ? [userLatitude, userLongitude] : null, [originSource, userLatitude, userLongitude]);
   // Without an account, the alert button asks for one (the gate promises alerts).
   const alertSignup = alertsEnabled && view !== "news" && gated ? (
-    <section className={alertStyles.signup}><button type="button" className={s.primary} onClick={() => setGate("alerts")}>{active ? "Email me when this beach has elevated bacteria levels" : "Email me when my beach has elevated bacteria levels"}</button></section>
+    <section className={alertStyles.signup}><AlertCard onClick={() => setGate("alerts")} beach={!!active} /></section>
   ) : alertsEnabled && view !== "news" ? <CaliforniaAlertSignup ref={alertSignupRef} key={active?.code ?? view} beaches={beaches.map(b => ({code:b.code,name:b.name}))} beach={active?.code} pro={entitled} onSaved={() => setAlertsRevision(value => value + 1)} source={active ? "california_beach" : `california_${view}`} /> : null;
 
   // The landing view: a sidebar of cards on the left, the map filling the
