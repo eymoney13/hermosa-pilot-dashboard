@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import posthog from "posthog-js";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Lock, Maximize2 } from "lucide-react";
 import Link from "next/link";
-import { formatMonthDayYear, RISK_TIERS, STATUS_BAND, TIER_LABEL, type BeachData, type Status } from "@/lib/data";
+import { formatMonthDayYear, neptuneIndex, RISK_TIERS, STATUS_BAND, STATUS_LABEL, TIER_LABEL, type BeachData, type Status } from "@/lib/data";
 import { buildWindowCells } from "@/lib/window";
 import { haversineScore } from "@/lib/geo";
 import SpillNotice from "./SpillNotice";
@@ -16,8 +16,8 @@ import BeachLocationMap from "../BeachLocationMapClient";
 import s from "./SandboxDashboard.module.css";
 import NeptuneMark from "./NeptuneMark";
 
-export const bandLabel = (status: Status) => `${STATUS_BAND[status].short} bacteria`;
-export const bandClass = (status: Status) => status === "Normal" ? s.low : status === "Slightly elevated" ? s.moderate : s.high;
+export const bandLabel = (status: Status) => STATUS_LABEL[status];
+export const bandClass = (status: Status) => status === "Good" ? s.low : status === "Moderate" ? s.moderate : status === "Sensitive" ? s.sensitive : s.high;
 
 export function dateLabel(iso: string, weekday = false) {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
@@ -33,11 +33,11 @@ export function shortWeekday(iso: string) {
 const distanceScore = haversineScore;
 
 // Short names for RISK_TIERS, in the same order.
-export const TIER_SHORT = [TIER_LABEL.low.short, TIER_LABEL.moderate.short, TIER_LABEL.high.short, TIER_LABEL.veryHigh.short];
-export const TIER_ABBR = [TIER_LABEL.low.abbr, TIER_LABEL.moderate.abbr, TIER_LABEL.high.abbr, TIER_LABEL.veryHigh.abbr];
+export const TIER_SHORT = [TIER_LABEL.good.short, TIER_LABEL.moderate.short, TIER_LABEL.sensitive.short, TIER_LABEL.unhealthy.short];
+export const TIER_ABBR = [TIER_LABEL.good.abbr, TIER_LABEL.moderate.abbr, TIER_LABEL.sensitive.abbr, TIER_LABEL.unhealthy.abbr];
 
-// The ruler under the bar: where each tier starts, then 100.
-export const SCALE_TICKS = [0, ...RISK_TIERS.slice(0, -1).map((tier) => tier.maxExclusive), 100];
+// The ruler under the bar, in Neptune Index: where each band starts, then 10.
+export const SCALE_TICKS = [...RISK_TIERS.map((tier) => Number(tier.indexRange.split("–")[0])), 10];
 
 // The scale bar gives each tier an equal quarter, in the tier's colour, with a
 // short blend between neighbours, so the labels can sit evenly beneath it.
@@ -154,8 +154,8 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
         <span>{`${dateLabel(day.date, true)}, ${dateLabel(day.date)}`}</span>
       </div>}
       <div className={s.heroReading}>
-        <h3>{STATUS_BAND[day.status].short} risk</h3>
-        <div className={s.heroProbability}><strong>{pct}%</strong><span>chance of unsafe<br />bacteria levels</span></div>
+        <h3>{STATUS_LABEL[day.status]}</h3>
+        <div className={s.heroProbability}><strong>{neptuneIndex(day.probability)}<small>/10</small></strong><span>Neptune<br />Index</span></div>
       </div>
       <p className={s.predictionExplanation}>{explanation}</p>
       <div className={s.predictionNote}>
@@ -165,14 +165,14 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
             <NeptuneMark className={s.scaleMarkerLogo} />
           </div>
         </div>
-        {/* A ruler right under the bar: the tier boundaries (0, 30, 50, 75, 100)
-            on tick marks at the quarter marks, and each tier's name halfway
-            between its two numbers, in the darker shade of its colour. */}
+        {/* A ruler right under the bar: where each band starts on the Neptune
+            Index (1, 4, 6, 8) and 10, on tick marks at the quarter marks, and
+            each band's name halfway between, in the darker shade of its colour. */}
         <div className={s.scaleRuler}>
           {SCALE_TICKS.map((tick, i) => <span key={tick} className={s.scaleTick} style={{ left: `${i * 25}%` }} aria-hidden="true">{tick}</span>)}
-          {RISK_TIERS.map((tier, i) => <span key={tier.range} className={s.scaleName} style={{ left: `${i * 25 + 12.5}%`, color: tier.textColor }}><span className={s.srOnly}>{tier.range}%: </span><span className={s.scaleNameFull}>{TIER_SHORT[i]}</span><span className={s.scaleNameAbbr} aria-hidden="true">{TIER_ABBR[i]}</span></span>)}
+          {RISK_TIERS.map((tier, i) => <span key={tier.range} className={s.scaleName} style={{ left: `${i * 25 + 12.5}%`, color: tier.textColor }}><span className={s.srOnly}>Neptune Index {tier.indexRange}: </span><span className={s.scaleNameFull}>{TIER_SHORT[i]}</span><span className={s.scaleNameAbbr} aria-hidden="true">{TIER_ABBR[i]}</span></span>)}
         </div>
-        <p>{spillClosure ? "Raised to high because of a reported sewage spill." : "Neptune model prediction."} <a href={advisory.href} target="_blank" rel="noopener noreferrer" title={advisory.label}>Always follow official beach advisories. <ArrowUpRight size={16} aria-hidden="true" /></a></p>
+        <p>{pct}% chance of unsafe bacteria levels. {spillClosure ? "Raised to Unhealthy because of a reported sewage spill." : "Neptune model prediction."} <a href={advisory.href} target="_blank" rel="noopener noreferrer" title={advisory.label}>Always follow official beach advisories. <ArrowUpRight size={16} aria-hidden="true" /></a></p>
         {reliability}
       </div>
     </section>
@@ -188,14 +188,14 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
               <span className={s.futureLockedDay}>{shortWeekday(forecast.date)}</span>
               <span className={s.futureDate}>{dateLabel(forecast.date)}</span>
             </span>
-            <strong className={s.futureLockedPct} aria-hidden="true">––%</strong>
+            <strong className={s.futureLockedPct} aria-hidden="true">–</strong>
             <i className={s.futureLockedBar} aria-hidden="true" />
           </a>
         ) : (
           <button key={forecast.date} type="button" className={`${s.futureDay} ${bandClass(forecast.status)}`} onClick={() => setSelectedDate(forecast.date)} aria-pressed={day.date === forecast.date} aria-label={`${formatMonthDayYear(forecast.date)}: ${bandLabel(forecast.status)}`}>
             <span className={s.futureDayName}>{dateLabel(forecast.date, true)}</span>
             <span className={s.futureDate}>{dateLabel(forecast.date)}</span>
-            <strong>{STATUS_BAND[forecast.status].short} risk</strong>
+            <strong>{neptuneIndex(forecast.probability)} · {STATUS_BAND[forecast.status].short}</strong>
           </button>
         ))}</div>
         {forecasts.some((forecast) => forecast.locked) && <a className={s.futureUnlockButton} href="#sandbox-pro" onClick={() => lockedClicked("three_day_forecast", forecasts.find((forecast) => forecast.locked)!.date, "forecast_unlock")}>Access 3-day forecast <ArrowRight size={18} aria-hidden="true" /></a>}
@@ -238,7 +238,7 @@ export default function SandboxBeachDetail({ beach, beaches, onSelect, onOpenMap
         <BeachLocationMap beach={beach} neighbors={nearby} onSelect={onSelect} />
         {onOpenMap && <button type="button" className={s.locationMapOpen} onClick={onOpenMap}><Maximize2 size={14} aria-hidden="true" /> Open in map</button>}
       </div>
-      {nearby.length > 0 && <ul className={s.beaches}>{nearby.map((neighbor) => <li key={neighbor.code}><button onClick={() => onSelect(neighbor.code)}><span className={s.neighborInfo}><span className={s.beachName}>{neighbor.name}</span><span className={s.neighborMeta}>{(3958.8 * 2 * Math.asin(Math.sqrt(Math.min(1, distanceScore(beach, neighbor))))).toFixed(1)} mi away · {neighbor.probability < beach.probability ? "Lower" : neighbor.probability > beach.probability ? "Higher" : "Same"} predicted risk</span></span><span className={`${s.band} ${s.listReading} ${bandClass(neighbor.status)}`}><span>{STATUS_BAND[neighbor.status].short} risk</span></span><ArrowRight size={16} aria-hidden="true" /></button></li>)}</ul>}
+      {nearby.length > 0 && <ul className={s.beaches}>{nearby.map((neighbor) => <li key={neighbor.code}><button onClick={() => onSelect(neighbor.code)}><span className={s.neighborInfo}><span className={s.beachName}>{neighbor.name}</span><span className={s.neighborMeta}>{(3958.8 * 2 * Math.asin(Math.sqrt(Math.min(1, distanceScore(beach, neighbor))))).toFixed(1)} mi away · {neighbor.probability < beach.probability ? "Lower" : neighbor.probability > beach.probability ? "Higher" : "Same"} predicted risk</span></span><span className={`${s.band} ${s.listReading} ${bandClass(neighbor.status)}`}><span>{STATUS_BAND[neighbor.status].short}</span></span><ArrowRight size={16} aria-hidden="true" /></button></li>)}</ul>}
     </section>}
     {/* Past prediction accuracy, after the beaches around it. */}
     <div className={s.slotAccuracy}><ForecastAccuracy accuracy={beach.accuracy} hidePercent={false} showOverallPercent /></div>

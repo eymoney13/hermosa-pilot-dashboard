@@ -10,7 +10,7 @@
 // because "elevated" on its own tells a reader nothing about whether this is
 // borderline or severe.
 
-import { formatMonthDayYear, type Status } from "./data";
+import { formatMonthDayYear, neptuneIndex, STATUS_LABEL, type Status } from "./data";
 
 // The dashboard a "see the full forecast" link points at.
 const SITE_ORIGIN = "https://dashboard.projectneptune.co";
@@ -37,14 +37,12 @@ export interface ComposedEmail {
   text: string;
 }
 
-function pct(probability: number): number {
-  return Math.round(probability * 100);
+// A beach is mailed when its Neptune Index reaches 6 (Unhealthy for sensitive
+// groups or Unhealthy), and again when it falls back to Good. Each row names
+// its own band beside its index, so a 6 and a 9 are told apart.
+function reading(b: AlertedBeach): string {
+  return `${STATUS_LABEL[b.status]}: ${neptuneIndex(b.probability)}/10`;
 }
-
-// Every beach in an alert is there because it crossed into the top tier, so the
-// reading is always "High" - it is a label for the number beside it, not a
-// varying grade. If a lower tier ever becomes mailable this has to become
-// conditional, or it will call a 31% beach High.
 
 // Escape anything interpolated into the HTML body. Beach names come from our
 // own config today, but this function must stay safe if a name ever arrives
@@ -124,17 +122,17 @@ export function composeAlertEmail(
     ? (cleared.length ? `${highLead} ${clearedLead}` : highLead)
     : clearedLead;
 
-  const row = (b: AlertedBeach, label: string, colour: string) => `      <tr>
+  const row = (b: AlertedBeach, colour: string) => `      <tr>
         <td style="padding:10px 14px;border-bottom:1px solid #eee;font-size:15px;color:#0f172a;">${esc(b.name)}</td>
-        <td style="padding:10px 14px;border-bottom:1px solid #eee;font-size:15px;color:${colour};font-weight:600;text-align:right;white-space:nowrap;">${label} ${pct(b.probability)}%</td>
+        <td style="padding:10px 14px;border-bottom:1px solid #eee;font-size:15px;color:${colour};font-weight:600;text-align:right;white-space:nowrap;">${reading(b)}</td>
       </tr>`;
 
-  const rows = beaches.map((b) => row(b, "High", "#7A1F1F")).join("\n");
+  const rows = beaches.map((b) => row(b, "#7A1F1F")).join("\n");
   // Appended only when there is something to append, so the high-only email is
   // byte-for-byte unchanged.
   const clearedRows = cleared.length
     ? `\n    <table style="width:100%;border-collapse:collapse;margin:0 0 20px;">\n` +
-      cleared.map((b) => row(b, "Low", "#15607A")).join("\n") +
+      cleared.map((b) => row(b, "#15607A")).join("\n") +
       `\n    </table>`
     : "";
 
@@ -149,7 +147,7 @@ export function composeAlertEmail(
 ${rows}
     </table>${clearedRows}
     <p style="margin:0 0 22px;font-size:15px;line-height:1.55;color:#475569;">
-      The percentage is our estimated chance that bacteria exceed the EPA safe-swimming limit. It is a forecast, not an actual test result.
+      Each reading is a Neptune Index from 1 to 10: our estimated chance that bacteria exceed the EPA safe-swimming limit, in tens. 1–3 is Good, 4–5 Moderate, 6–7 Unhealthy for sensitive groups and 8–10 Unhealthy. It is a forecast, not an actual test result.
     </p>
     <a href="${esc(boardUrl)}" style="display:inline-block;background:#2C8487;color:#ffffff;text-decoration:none;font-size:15px;font-weight:500;padding:11px 20px;border-radius:6px;">See the full forecast</a>
     <p style="margin:24px 0 0;padding-top:16px;border-top:1px solid #eee;font-size:12px;line-height:1.6;color:#94a3b8;">
@@ -169,11 +167,13 @@ ${rows}
     "",
     lead,
     "",
-    ...beaches.map((b) => `  ${b.name}: High ${pct(b.probability)}%`),
-    ...cleared.map((b) => `  ${b.name}: Low ${pct(b.probability)}%`),
+    ...beaches.map((b) => `  ${b.name}: ${reading(b)}`),
+    ...cleared.map((b) => `  ${b.name}: ${reading(b)}`),
     "",
-    "The percentage is our estimated chance that bacteria exceed the EPA",
-    "safe-swimming limit. It is a forecast, not an actual test result.",
+    "Each reading is a Neptune Index from 1 to 10: our estimated chance that",
+    "bacteria exceed the EPA safe-swimming limit, in tens. 1-3 is Good, 4-5 Moderate,",
+    "6-7 Unhealthy for sensitive groups and 8-10 Unhealthy. It is a forecast,",
+    "not an actual test result.",
     "",
     `See the full forecast: ${boardUrl}`,
     "",

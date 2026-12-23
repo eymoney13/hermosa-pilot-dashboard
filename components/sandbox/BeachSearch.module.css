@@ -15,6 +15,7 @@
 .empty { padding: 12px 10px; font-size: 13px; color: #607174; }
 .low { --fill: #2d8a4e; --on-fill: #fff; }
 .moderate { --fill: #D5C82E; --on-fill: #3f3a05; }
+.sensitive { --fill: #EF9F27; --on-fill: #3d2402; }
 .high { --fill: #cc3333; --on-fill: #fff; }
 @media (prefers-reduced-motion: reduce) { .root input { transition: none; } }
 

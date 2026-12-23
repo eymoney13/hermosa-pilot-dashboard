@@ -6,7 +6,7 @@ import posthog from "posthog-js";
 import { trackMapInteractions } from "@/lib/mapInteractionTracking";
 import { LocateFixed, LoaderCircle } from "lucide-react";
 import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
-import { STATUS_BAND, VERDICT_AS_STATUS, type BeachData } from "@/lib/data";
+import { neptuneIndex, PIN_COLOR, PIN_TEXT, STATUS_BAND, VERDICT_AS_STATUS, type BeachData } from "@/lib/data";
 import {
   BASEMAP_ATTRIBUTION,
   BASEMAP_MAX_ZOOM,
@@ -16,14 +16,12 @@ import {
 import styles from "./OverviewMap.module.css";
 
 function colorFor(status: BeachData["status"]) {
-  if (status === "Not recommended") return "#cc3333";
-  if (status === "Slightly elevated") return "#D5C82E";
-  return "#2d8a4e";
+  return PIN_COLOR[status];
 }
 
-// Dark yellow text needs a dark number for contrast; the green/red dots take white.
+// Yellow and orange need a dark number for contrast; the green/red dots take white.
 function textColorFor(status: BeachData["status"]) {
-  return status === "Slightly elevated" ? "#3f3a05" : "#ffffff";
+  return PIN_TEXT[status];
 }
 
 // A pill-shaped marker with today's prediction number inside — the at-a-glance
@@ -36,6 +34,13 @@ function textColorFor(status: BeachData["status"]) {
 // longest of the three words, so every pin on a board is the same width and the
 // label placement below has one box to avoid rather than one per beach.
 const BAND_DOT: [number, number] = [64, 22];
+// The band word on a pill: one word each, so all four fit the same pill.
+const PIN_BAND: Record<BeachData["status"], string> = {
+  Good: "Good",
+  Moderate: "Moderate",
+  Sensitive: "Sensitive",
+  Unhealthy: "Unhealthy",
+};
 const PLAIN_DOT: [number, number] = [20, 20];
 // The "ring" style: a solid dot in the band colour (thin white edge so it
 // reads on the basemap) holding today's risk percentage. Sized to fit "100%"
@@ -50,8 +55,8 @@ function dotIcon(beach: BeachData, binaryVerdict: boolean, markerStyle: MarkerSt
   const bg = colorFor(status);
   if (!verdict && markerStyle === "ring") {
     const [w, h] = RING_DOT;
-    // Same rounding as the beach page's headline figure, so the two agree.
-    const pct = Math.round(Math.max(0, Math.min(1, beach.probability)) * 100);
+    // The Neptune Index, the same figure the beach page leads with.
+    const index = neptuneIndex(beach.probability);
     const fg = textColorFor(status);
     return L.divIcon({
       // Inline styles, like outlookIcon: they travel with the marker and don't
@@ -64,9 +69,9 @@ function dotIcon(beach: BeachData, binaryVerdict: boolean, markerStyle: MarkerSt
         `<div class="nb-overview-ring ${styles.dot}" style="box-sizing:border-box;width:${w}px;height:${h}px;` +
         `border-radius:9999px;border:2px solid #ffffff;background:${bg};color:${fg};` +
         `display:flex;align-items:center;justify-content:center;` +
-        `font-size:${pct >= 100 ? 9.5 : 11}px;font-weight:700;line-height:1;letter-spacing:-0.03em;` +
+        `font-size:${index >= 10 ? 11 : 13}px;font-weight:700;line-height:1;letter-spacing:-0.03em;` +
         `font-variant-numeric:tabular-nums;` +
-        `box-shadow:0 1px 3px rgba(0,0,0,0.3);cursor:pointer">${pct}%</div></div>`,
+        `box-shadow:0 1px 3px rgba(0,0,0,0.3);cursor:pointer">${index}</div></div>`,
       className: "nb-overview-icon",
       iconSize: [w, h],
       iconAnchor: [w / 2, h / 2],
@@ -77,7 +82,7 @@ function dotIcon(beach: BeachData, binaryVerdict: boolean, markerStyle: MarkerSt
   // and "Moderate" answers "should I swim here" without the reader first
   // having to know where 34% falls on a scale whose key is on another tab.
   // The exact figure is still a tap away in the popup.
-  const label = verdict ? "" : STATUS_BAND[status].short;
+  const label = verdict ? "" : PIN_BAND[status];
   const [w, h] = verdict ? PLAIN_DOT : BAND_DOT;
   const cls = verdict ? "nb-overview-dot nb-overview-dot--plain" : "nb-overview-dot nb-overview-dot--band";
   const html = `<div class="${cls}" style="background:${bg};color:${fg}">${label}</div>`;
@@ -1031,7 +1036,7 @@ export default function OverviewMap({
           keyboard
           // The ring carries only the number, so the risk band goes in the
           // title for hover and screen readers.
-          title={markerStyle === "ring" && !binaryVerdict ? `${b.name}: ${Math.round(Math.max(0, Math.min(1, b.probability)) * 100)}%, ${STATUS_BAND[b.status].short} risk` : b.name}
+          title={markerStyle === "ring" && !binaryVerdict ? `${b.name}: Neptune Index ${neptuneIndex(b.probability)}, ${STATUS_BAND[b.status].short}` : b.name}
         />
       ))}
       {/* Labels are a separate layer so they can be positioned around the dots

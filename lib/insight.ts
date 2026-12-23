@@ -7,12 +7,12 @@ import { EPA_MPN_THRESHOLD, type Status } from "./data";
 export function normalizeInsight(insight: string, status: Status): string {
   if (!insight) return "";
 
-  // Slightly-elevated is a middle band — let the model describe it in its own
-  // words rather than forcing it into the binary safe/unsafe lexicon.
-  if (status === "Slightly elevated") return insight;
+  // Moderate is a middle band — let the model describe it in its own words
+  // rather than forcing it into the binary safe/unsafe lexicon.
+  if (status === "Moderate") return insight;
 
   const replacements: Array<[RegExp, string]> =
-    status === "Not recommended"
+    status === "Sensitive" || status === "Unhealthy"
       ? [
           // High-risk words: keep meaning, normalize wording to "Not recommended"
           [/\bNot Recommended\b/g, "Not recommended"],

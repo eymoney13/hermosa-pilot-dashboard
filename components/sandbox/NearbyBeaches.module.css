@@ -23,6 +23,7 @@
 /* Fills match the map dots; the label colours are the darker text tones. */
 .low { --fill: #2d8a4e; --on-fill: #fff; --tone: #2f6b3a; }
 .moderate { --fill: #D5C82E; --on-fill: #3f3a05; --tone: #7a6512; }
+.sensitive { --fill: #EF9F27; --on-fill: #3d2402; --tone: #9a520c; }
 .high { --fill: #cc3333; --on-fill: #fff; --tone: #a63d36; }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } .list button { transition: none; } }
 @media (max-width: 600px) {

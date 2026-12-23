@@ -5,7 +5,7 @@ import { ArrowRight, ChevronRight, Lock, LoaderCircle, MapPin } from "lucide-rea
 import { isBeachInCity, type CoastalCity } from "@/lib/coastalCities";
 import { STATUS_BAND, type BeachData } from "@/lib/data";
 import type { BeachSite } from "@/lib/outlooks/types";
-import { riskExplanation, riskPercent, riskTone } from "./riskTone";
+import { riskExplanation, riskIndex, riskTone } from "./riskTone";
 import { formatMiles, milesBetween, useNearestBeaches, type BeachOrigin, type Origin } from "./useBeachOrigin";
 import s from "./NearbyBeaches.module.css";
 
@@ -106,13 +106,13 @@ export default function NearbyBeaches({ beaches, location, counties, onSelect, p
         return (
           <li key={beach.code}>
             <button type="button" className={s[riskTone(beach.status)]} onClick={() => onSelect(beach.code)}>
-              <span className={s.badge} aria-hidden="true">{riskPercent(beach.probability)}%</span>
+              <span className={s.badge} aria-hidden="true">{riskIndex(beach.probability)}</span>
               <span className={s.info}>
                 <span className={s.name}>{beach.name}</span>
                 <span className={s.meta}>{formatMiles(miles)} away{county ? ` · ${county}` : ""}{beach.spill && <> · <span className={s.spill}>{beach.spill.tier === "closure" ? "Sewage spill" : "Spill nearby"}</span></>}</span>
               </span>
               {/* The chevron says the row opens the beach. */}
-              <span className={`${s.risk} ${s.rowRisk}`}>{STATUS_BAND[beach.status].short} risk<ChevronRight size={16} aria-hidden="true" /></span>
+              <span className={`${s.risk} ${s.rowRisk}`}>{STATUS_BAND[beach.status].short}<ChevronRight size={16} aria-hidden="true" /></span>
             </button>
           </li>
         );
@@ -155,6 +155,7 @@ export default function NearbyBeaches({ beaches, location, counties, onSelect, p
 const TEASE: Record<ReturnType<typeof riskTone>, string> = {
   low: "Find out why the water looks clean today",
   moderate: "See what’s pushing risk up today",
+  sensitive: "See what’s behind today’s elevated risk",
   high: "See what’s behind today’s high risk",
 };
 
@@ -174,12 +175,12 @@ function FeaturedBeach({ item: { beach, miles }, county, onSelect }: { item: Ran
   return (
     <article className={`${s.featured} ${s[tone]}`} aria-label={`${beach.name}: today’s forecast`}>
       <div className={s.featuredTop}>
-        <span className={s.featuredBadge}>{riskPercent(beach.probability)}%</span>
+        <span className={s.featuredBadge}>{riskIndex(beach.probability)}</span>
         <div className={s.info}>
           <h3 className={s.featuredName}>{beach.name}</h3>
           <span className={s.meta}>{formatMiles(miles)} away{county ? ` · ${county}` : ""}</span>
         </div>
-        <span className={s.risk}>{STATUS_BAND[beach.status].short} risk</span>
+        <span className={s.risk}>{STATUS_BAND[beach.status].short}</span>
       </div>
       <p className={s.featuredText}>{riskExplanation(beach.status, spillClosure)}</p>
       {/* What is driving the reading is held back for the beach page: a line

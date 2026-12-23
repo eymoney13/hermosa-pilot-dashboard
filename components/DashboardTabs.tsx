@@ -17,9 +17,10 @@ import BeachNeighborNav from "./BeachNeighborNav";
 import BoardHeading from "./BoardHeading";
 
 const STATUS_UNDERLINE: Record<string, string> = {
-  Normal: "bg-[#2d8a4e]",
-  "Slightly elevated": "bg-[#D5C82E]",
-  "Not recommended": "bg-[#cc3333]",
+  Good: "bg-[#2d8a4e]",
+  Moderate: "bg-[#D5C82E]",
+  Sensitive: "bg-[#EF9F27]",
+  Unhealthy: "bg-[#cc3333]",
 };
 
 // Sentinel tab values — neither is a real station code.

@@ -607,24 +607,26 @@ const VERDICT_VOCAB: Vocabulary = {
 // The key's own words, lowercased for mid-sentence use. Kept in step with
 // TIER_LABEL in lib/data.ts: the paragraph sits under the card's label and the
 // key sits beside it, so a reader meets the same three words in both places.
+//
+// The prose has three ratings where the Neptune Index has four bands: both
+// Unhealthy bands read "elevated bacteria levels", which is true of either and
+// never contradicts "Unhealthy for sensitive groups" on the card above it.
 const TIER_VOCAB: Vocabulary = {
   phrase: {
     Good: "low bacteria levels",
     Moderate: "moderate bacteria levels",
-    Poor: "high bacteria levels",
+    Poor: "elevated bacteria levels",
   },
-  word: { Good: "low", Moderate: "moderate", Poor: "high" },
+  word: { Good: "low", Moderate: "moderate", Poor: "elevated" },
 };
 
-// The shared risk tiers onto the three ratings the prose is built around. The
-// mapping is 1:1, since Status is the internal 3-tier value. The key's fourth
-// band ("Very high bacteria levels", above 75%) needs no separate word here:
-// Status does not distinguish it either, so the paragraph says "high bacteria
-// levels" wherever the card's own label does.
+// The four Neptune Index bands onto the three ratings the prose is built
+// around: both Unhealthy bands are "Poor" (see TIER_VOCAB).
 const VERDICT_OF_STATUS: Record<Status, Verdict> = {
-  Normal: "Good",
-  "Slightly elevated": "Moderate",
-  "Not recommended": "Poor",
+  Good: "Good",
+  Moderate: "Moderate",
+  Sensitive: "Poor",
+  Unhealthy: "Poor",
 };
 
 // Sentence 1: the call, in words.

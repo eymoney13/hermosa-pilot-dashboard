@@ -2,7 +2,8 @@ import Image from "next/image";
 import { montserrat } from "@/lib/fonts/montserrat";
 import LocalPageEditor from "@/components/local-editor/LocalPageEditor";
 import { readHowItWorksDraft } from "@/lib/local-editor/howItWorksDraft";
-import { EPA_MPN_THRESHOLD, RISK_TIERS } from "@/components/california-sandbox/lib/data";
+import { EPA_MPN_THRESHOLD } from "@/components/california-sandbox/lib/data";
+import { RISK_TIERS } from "@/lib/data";
 import s from "./HowItWorks.module.css";
 
 // How Neptune Works, in the bold block style of the Dec 2026 redesign: solid
@@ -17,10 +18,10 @@ import s from "./HowItWorks.module.css";
 // The bands' fills here are darker than the board's swatches so white and dark
 // text both read on them; the ranges come from RISK_TIERS.
 const BAND_STYLE = [
-  { background: "#2E8B4E", color: "#FFFFFF", name: "Low" },
+  { background: "#2E8B4E", color: "#FFFFFF", name: "Good" },
   { background: "#D4C62E", color: "#2E2A08", name: "Moderate" },
-  { background: "#D03434", color: "#FFFFFF", name: "High" },
-  { background: "#8E1B1B", color: "#FFFFFF", name: "Very high" },
+  { background: "#EF9F27", color: "#3d2402", name: "Unhealthy for sensitive groups" },
+  { background: "#D03434", color: "#FFFFFF", name: "Unhealthy" },
 ];
 
 const WATCHES = ["Rainfall", "Tides", "Waves", "River discharge", "Sunlight", "Water temperature"];
@@ -128,11 +129,11 @@ export default async function HowItWorks() {
       <section className={`${s.band} ${s.orange}`}>
         <div className={s.inner}>
           <h2>That chance becomes the Neptune Index.</h2>
-          <p className={s.lead}>It’s a percentage: how likely the water is to be over the limit. Four bands make it easy to read at a glance.</p>
+          <p className={s.lead}>A score from 1 to 10: the chance the water is over the limit, in tens, rounded down. A 29% chance is a 2. Four bands make it easy to read at a glance.</p>
           <ul className={s.bands}>
             {RISK_TIERS.map((tier, i) => (
               <li key={tier.range} style={{ background: BAND_STYLE[i].background, color: BAND_STYLE[i].color }}>
-                <strong>{BAND_STYLE[i].name}</strong><span>{tier.range}%</span>
+                <strong>{BAND_STYLE[i].name}</strong><span>{tier.indexRange}</span>
               </li>
             ))}
           </ul>

@@ -3,24 +3,22 @@
 import { useEffect, useMemo } from "react";
 import L from "leaflet";
 import { MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
-import { STATUS_BAND, type BeachData } from "@/lib/data";
+import { neptuneIndex, PIN_COLOR, PIN_TEXT, STATUS_BAND, type BeachData } from "@/lib/data";
 import { BASEMAP_ATTRIBUTION, BASEMAP_MAX_ZOOM, BASEMAP_SUBDOMAINS, BASEMAP_URL } from "@/lib/basemap";
 
 function colorFor(status: BeachData["status"]) {
-  if (status === "Not recommended") return "#cc3333";
-  if (status === "Slightly elevated") return "#D5C82E";
-  return "#2d8a4e";
+  return PIN_COLOR[status];
 }
 
-const pct = (beach: BeachData) => Math.round(Math.max(0, Math.min(1, beach.probability)) * 100);
+const index = (beach: BeachData) => neptuneIndex(beach.probability);
 
 // This beach: a large dot in today's risk colour with the figure inside,
 // ringed in the logo teal so it stands out from its neighbours.
 function mainIcon(beach: BeachData) {
   const size = 40;
-  const fg = beach.status === "Slightly elevated" ? "#3f3a05" : "#fff";
+  const fg = PIN_TEXT[beach.status];
   return L.divIcon({
-    html: `<div style="box-sizing:border-box;width:${size}px;height:${size}px;border-radius:9999px;border:3px solid #fff;background:${colorFor(beach.status)};color:${fg};display:flex;align-items:center;justify-content:center;font:700 12px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 0 0 3px #2c8487,0 2px 6px rgba(0,0,0,.35)">${pct(beach)}%</div>`,
+    html: `<div style="box-sizing:border-box;width:${size}px;height:${size}px;border-radius:9999px;border:3px solid #fff;background:${colorFor(beach.status)};color:${fg};display:flex;align-items:center;justify-content:center;font:700 12px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 0 0 3px #2c8487,0 2px 6px rgba(0,0,0,.35)">${index(beach)}</div>`,
     className: "nb-overview-icon",
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
@@ -78,7 +76,7 @@ export default function BeachLocationMap({ beach, neighbors, onSelect }: {
           key={n.code}
           position={[n.latitude, n.longitude]}
           icon={neighborIcon(n)}
-          title={`${n.name}: ${pct(n)}%, ${STATUS_BAND[n.status].short} risk`}
+          title={`${n.name}: Neptune Index ${index(n)}, ${STATUS_BAND[n.status].short}`}
           eventHandlers={{ click: () => onSelect(n.code) }}
         />
       ))}

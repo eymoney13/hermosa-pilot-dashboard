@@ -2,6 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import {
+  neptuneIndex,
   STATUS_BAND,
   STATUS_BAND_TEXT,
   STATUS_LABEL,
@@ -21,16 +22,16 @@ import BoardHeading from "./BoardHeading";
 // rather than the glance it is meant to be.
 
 const TIER_CELL_COLOR: Record<BeachData["status"], string> = {
-  Normal: "#97C459",
-  "Slightly elevated": "#D5C82E",
-  "Not recommended": "#E24B4A",
+  Good: "#97C459",
+  Moderate: "#D5C82E",
+  Sensitive: "#EF9F27",
+  Unhealthy: "#E24B4A",
 };
 
 export default function BeachList({
   beaches,
   locationLabel,
   binaryVerdict,
-  hidePercent,
   onSelect,
 }: {
   beaches: BeachData[];
@@ -38,7 +39,8 @@ export default function BeachList({
   // Boards whose model publishes its own Safe/Unsafe call read Good/Poor here,
   // and show no number, exactly as the card and map do.
   binaryVerdict: boolean;
-  hidePercent: boolean;
+  /** Unused since the Neptune Index replaced the percentage; kept so callers needn't change. */
+  hidePercent?: boolean;
   onSelect: (code: string) => void;
 }) {
   if (beaches.length === 0) return null;
@@ -81,9 +83,9 @@ export default function BeachList({
       <ul className="divide-y divide-gray-100">
         {beaches.map((beach) => {
           const verdict = binaryVerdict ? beach.verdict : null;
-          const pct = Math.round(beach.probability * 100);
+          const index = neptuneIndex(beach.probability);
           const status = verdict ? VERDICT_AS_STATUS[verdict] : beach.status;
-          const pctText = `${pct}${hidePercent ? "" : "%"}`;
+          const pctText = String(index);
           // A binary board's cell is the verdict alone; it publishes no
           // percentage to stack anything under.
           const label =

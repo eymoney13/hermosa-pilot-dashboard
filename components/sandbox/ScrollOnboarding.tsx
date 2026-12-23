@@ -4,10 +4,12 @@ import { useState } from "react";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import s from "./ScrollOnboarding.module.css";
 
+// The four bands of the Neptune Index (1–10), as on the beach page.
 const readings = [
-  { label: "Low risk", color: "#426c39", background: "#edf4e7", title: "A lower predicted bacteria risk.", text: "The model detects conditions linked to lower bacteria risk and predicts a low chance of exceeding water-quality standards. Check your beach’s details and official advisories before heading in." },
-  { label: "Moderate risk", color: "#806316", background: "#f8f0d7", title: "A reason to use caution.", text: "The model detects conditions linked to elevated bacteria risk and predicts a moderate chance of exceeding water-quality standards. Use caution and check official advisories before heading in." },
-  { label: "High risk", color: "#a63d36", background: "#fbece7", title: "Reconsider getting in the water.", text: "The model detects conditions linked to higher bacteria risk and predicts a greater than 50% chance of exceeding water-quality standards. Check official advisories and consider another beach or another day." },
+  { label: "Good · 1–3", color: "#426c39", background: "#edf4e7", title: "A lower predicted bacteria risk.", text: "The model detects conditions linked to lower bacteria risk and predicts a low chance of exceeding water-quality standards. Check your beach’s details and official advisories before heading in." },
+  { label: "Moderate · 4–5", color: "#806316", background: "#f8f0d7", title: "A reason to use caution.", text: "The model detects conditions linked to elevated bacteria risk and predicts a 40–59% chance of exceeding water-quality standards. Use caution and check official advisories before heading in." },
+  { label: "Sensitive · 6–7", color: "#8f4a0a", background: "#fcebd8", title: "Unhealthy for sensitive groups.", text: "The model predicts a 60–79% chance of exceeding water-quality standards. Children, older adults and anyone with a weakened immune system or open cuts should stay out. Check official advisories." },
+  { label: "Unhealthy · 8–10", color: "#a63d36", background: "#fbece7", title: "Reconsider getting in the water.", text: "The model predicts an 80% or greater chance of exceeding water-quality standards. Check official advisories and consider another beach or another day." },
 ];
 
 export default function ScrollOnboarding() {
