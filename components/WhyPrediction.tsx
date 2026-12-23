@@ -170,31 +170,6 @@ function factorIcon(factor: string) {
   return FACTOR_ICONS.find((f) => f.test.test(factor)) ?? { Icon: Activity, color: "#4d6a6c", bg: "#e8eeee" };
 }
 
-// How far a factor's bar reaches from the centre line. The model publishes a
-// ranked list with a direction for each factor, not a size, so the length
-// follows the rank: the top factor reaches the end, each one after a little
-// less. It shows order and direction, never a measured strength.
-const RANK_REACH = [100, 78, 60, 46, 36, 28];
-
-function ImpactBar({ direction, rank }: { direction: FactorDirection; rank: number }) {
-  const reach = RANK_REACH[Math.min(rank, RANK_REACH.length - 1)] / 2;
-  const up = direction === "increasing risk";
-  const { color } = DIRECTION_STYLE[direction];
-  return (
-    <span className="relative block h-2 rounded-full bg-[#eceeec]" aria-hidden="true">
-      <span
-        className="absolute inset-y-0"
-        style={{
-          background: color,
-          width: `${reach}%`,
-          ...(up ? { left: "50%", borderRadius: "0 999px 999px 0" } : { right: "50%", borderRadius: "999px 0 0 999px" }),
-        }}
-      />
-      <span className="absolute -inset-y-[3px] left-1/2 -ml-px w-0.5 bg-[#173a3c]" />
-    </span>
-  );
-}
-
 // "↑ Raises" / "↓ Lowers" as a small tinted pill. The words carry the meaning
 // for screen readers and anyone who can't tell the red from the green.
 function DirectionTag({ direction }: { direction: FactorDirection | undefined }) {
@@ -393,12 +368,6 @@ export default function WhyPrediction({
                   {updatedTime && <> Updated at {updatedTime}.</>}
                 </p>
                 <div className={factorsLock ? "relative" : undefined}>
-                {factors.some((f) => directions.has(f)) && (
-                  <div className="mb-1 flex justify-between text-[11px] font-semibold" aria-hidden="true">
-                    <span style={{ color: DIRECTION_STYLE["decreasing risk"].color }}>← Lowers risk</span>
-                    <span style={{ color: DIRECTION_STYLE["increasing risk"].color }}>Raises risk →</span>
-                  </div>
-                )}
                 <ol className={`text-sm text-gray-700${factorsLock ? " blur-[6px] select-none pointer-events-none" : ""}`} inert={factorsLock ? true : undefined} aria-hidden={factorsLock ? true : undefined}>
                   {factors.map((factor, i) => {
                     // Explanation sits under its own factor rather than in one
@@ -408,7 +377,7 @@ export default function WhyPrediction({
                     const effect = notes.get(factor) ?? factorEffect(factor, direction, conditions);
                     const { Icon, color, bg } = factorIcon(factor);
                     return (
-                      <li key={`${factor}-${i}`} className="flex flex-col gap-2 border-b border-[#e9ece9] py-3 last:border-b-0">
+                      <li key={`${factor}-${i}`} className="flex flex-col gap-1.5 border-b border-[#e9ece9] py-3 last:border-b-0">
                         <span className="flex items-center gap-2.5">
                           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px]" style={{ background: bg, color }}>
                             <Icon className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -416,7 +385,6 @@ export default function WhyPrediction({
                           <span className="min-w-0 flex-1 text-[15px] font-semibold text-[#173a3c]">{factor}</span>
                           <DirectionTag direction={direction} />
                         </span>
-                        {direction && <ImpactBar direction={direction} rank={i} />}
                         {effect && <span className="text-[13px] leading-snug text-gray-600">{effect}</span>}
                       </li>
                     );
