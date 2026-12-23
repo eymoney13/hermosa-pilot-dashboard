@@ -1002,3 +1002,18 @@
 .beachShare:hover { background: #eef6f5; }
 .beachShare:focus-visible { outline: 3px solid #2c8487; outline-offset: 2px; }
 @media (max-width: 640px) { .beachShare { margin-top: 0; width: 40px; height: 40px; } }
+
+/* The beach's name: the page's one big heading, set tight so a two-line name
+   reads as one block, then its county, then straight into the Neptune Index.
+   The star and share icons centre on the name's first line. */
+.beachTitleRow { align-items: flex-start; }
+.beachTitleRow .beachHeading { margin: 20px 0 0; font-size: clamp(27px, 4vw, 36px); font-weight: 700; line-height: 1.12; letter-spacing: -.03em; text-wrap: balance; }
+.beachTitleRow > span { margin-top: 24px; }
+.beachTitleRow .beachShare { margin-top: 18px; }
+.beachTitleRow + .beachSub { margin: 6px 0 22px; font-size: 14px; }
+@media (max-width: 640px) {
+  .beachTitleRow .beachHeading { margin-top: 4px; font-size: 27px; }
+  .beachTitleRow > span { margin-top: 7px; }
+  .beachTitleRow .beachShare { margin-top: 0; }
+  .beachTitleRow + .beachSub { margin: 4px 0 18px; font-size: 13px; }
+}
